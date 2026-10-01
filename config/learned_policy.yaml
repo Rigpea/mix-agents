@@ -1,0 +1,42 @@
+generated_at: '2026-10-01T06:03:59Z'
+min_runs: 3
+margin: 0.25
+source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
+task_classes:
+  bug_diagnosis:
+    fleet_pass_rate: 1.0
+    worker_direct_pass_rate: 0.5
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 8
+  design:
+    fleet_pass_rate: 0.8
+    worker_direct_pass_rate: 1.0
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 0.8
+    evidence_runs: 20
+    answer_tier: cheap
+    gap_vs_best_frontier: 0.2
+  explanation:
+    fleet_pass_rate: 0.857
+    worker_direct_pass_rate: 0.857
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 26
+    answer_tier: cheap
+    gap_vs_best_frontier: 0.143
+  feature_coding:
+    fleet_pass_rate: 1.0
+    worker_direct_pass_rate: 1.0
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 42
+    gap_vs_best_frontier: 0.0
+  maths_reasoning:
+    fleet_pass_rate: 0.917
+    worker_direct_pass_rate: 1.0
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 43
+    answer_tier: cheap
+    gap_vs_best_frontier: 0.083

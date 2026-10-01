@@ -42,9 +42,24 @@ def learned_policy(path: Path = POLICY_PATH) -> dict:
     return _cache["data"]
 
 
-def summarize(results_path: Path, suite: str | None = None) -> dict:
-    """Aggregate recorded runs: per (category, arm) and per (task_class, arm)."""
+NOTES_PATH = settings.CONFIG_DIR / "bench_notes.yaml"
+
+
+def excluded_runs(notes_path: Path = NOTES_PATH) -> set[tuple]:
+    """(suite, task_id, arm) of recorded runs whose caveat says exclude_from_learning: true. Such runs stay in the
+    results file and the report (with their caveat); they are superseded by a re-run and must not drive policy."""
+    if not notes_path.exists():
+        return set()
+    notes = (yaml.safe_load(notes_path.read_text()) or {}).get("notes", [])
+    return {(n.get("suite"), n["task_id"], n["arm"]) for n in notes if n.get("exclude_from_learning")}
+
+
+def summarize(results_path: Path, suite: str | None = None, *, exclude_noted: bool = True) -> dict:
+    """Aggregate recorded runs: per (category, arm) and per (task_class, arm). Runs flagged exclude_from_learning in
+    config/bench_notes.yaml are skipped when exclude_noted is True (the default, used for learning)."""
     rows = []
+    skip = excluded_runs(NOTES_PATH) if exclude_noted else set()
+    n_excluded = 0
     if results_path.exists():
         for line in results_path.read_text().splitlines():
             try:
@@ -52,6 +67,9 @@ def summarize(results_path: Path, suite: str | None = None) -> dict:
             except json.JSONDecodeError:
                 continue
             if suite and d.get("suite") != suite:
+                continue
+            if (d.get("suite"), d.get("task_id"), d.get("arm")) in skip:
+                n_excluded += 1
                 continue
             rows.append(d)
     by_cat: dict[tuple, list] = defaultdict(list)
@@ -73,7 +91,7 @@ def summarize(results_path: Path, suite: str | None = None) -> dict:
                 "avg_cheap_tokens": round(sum(r["tokens_cheap"] for r in rs) / n) if n else None,
                 "avg_latency_s": round(sum(r["latency_s"] for r in rs) / n, 1) if n else None,
                 "statuses": dict(sorted(((s, sum(1 for r in rs if r["status"] == s)) for s in {r["status"] for r in rs})))}
-    return {"runs": len(rows), "suites": sorted({r["suite"] for r in rows}),
+    return {"runs": len(rows), "excluded_runs": n_excluded, "suites": sorted({r["suite"] for r in rows}),
             "by_category": {f"{c}|{a}": agg(rs) for (c, a), rs in sorted(by_cat.items())},
             "by_task_class": {f"{c}|{a}": agg(rs) for (c, a), rs in sorted(by_class.items())}}
 

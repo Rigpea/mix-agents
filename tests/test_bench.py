@@ -62,3 +62,18 @@ def test_set_score_targets_latest_row_of_role_and_feeds_ranking(tmp_path):
     assert [r["score"] for r in rows] == [None, None, 0.4]                 # latest front_desk row only
     st = ts.model_stats("front_desk")
     assert st["qwen/a"]["n"] == 2 and st["qwen/a"]["successes"] == 1          # scored 0.4 counts as a failure; unscored as success
+
+
+def test_excluded_runs_do_not_drive_policy(tmp_path, monkeypatch):
+    from mix_agents.bench import learn as L
+    notes = tmp_path / "notes.yaml"
+    notes.write_text("notes:\n  - {suite: s, task_id: math_x, arm: fleet, exclude_from_learning: true, note: harness bug}\n")
+    monkeypatch.setattr(L, "NOTES_PATH", notes)
+    rp = tmp_path / "r.jsonl"
+    base = {"suite": "s", "category": "maths", "task_class": "maths_reasoning", "score": 1.0, "passed": True, "status": "succeeded",
+            "latency_s": 1.0, "api_cost_usd": 0.0, "nominal_subscription_usd": 0.0, "tokens_frontier": 0, "tokens_cheap": 0}
+    rows = [dict(base, task_id="math_x", arm="fleet", score=0.0, passed=False), dict(base, task_id="math_y", arm="fleet"), dict(base, task_id="math_z", arm="fleet")]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    s = L.summarize(rp)
+    assert s["excluded_runs"] == 1 and s["by_task_class"]["maths_reasoning|fleet"]["pass_rate"] == 1.0
+    assert L.summarize(rp, exclude_noted=False)["by_task_class"]["maths_reasoning|fleet"]["runs"] == 3
