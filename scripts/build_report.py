@@ -45,11 +45,24 @@ def report_data() -> dict:
         "learned_policy": learned_policy(),
         "telemetry_summary": ts.summary(),
         "by_objective": ts.by_objective()[:12],
+        "provider_health": _provider_health(ts),
         "lessons": ts._rows("SELECT capability, task_class, text, count, origin FROM lessons ORDER BY count DESC LIMIT 12"),
         "commits": commits,
         "test_count": n_tests,
         "budget": {"keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"},
     }
+
+
+def _provider_health(ts) -> list[dict]:
+    from mix_agents.routing import CapabilityMap
+    from mix_agents.routing.provider_health import ProviderHealth, ProviderHealthPolicy
+    cmap = CapabilityMap.load(settings.CONFIG_DIR / "capabilities.yaml")
+    health = ProviderHealth(ts, ProviderHealthPolicy.load(settings.CONFIG_DIR / "policies.yaml"))
+    out = []
+    for model in dict.fromkeys(c.model for static in cmap.capabilities.values() for c in static):
+        for row in health.explain(model):
+            out.append({"model": model, **row})
+    return out
 
 
 def main() -> int:

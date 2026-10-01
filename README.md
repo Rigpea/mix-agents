@@ -10,9 +10,19 @@ sufficiently high demonstrated probability of completing the task correctly.**
 
 ## Status
 
-Phase 0 (bootstrap) in progress. See `docs/ARCHITECTURE.md` for the living
-decision record and `docs/PROVIDERS.md` for per-provider setup, budget-control
-facts and verified model availability.
+Phases 0-13 built and tested (providers, budget guard, ADK control plane, Manager
+loop, sandboxed workers, usage-limit scheduling, telemetry, evals, adaptive
+routing, dashboard, reliability suite). Overnight phases: A (long-task
+capability: tool-using workers, harness-run evidence, two-tier review,
+checkpoints/resume, budget profiles), B (4-arm benchmark harness + learned
+policy), C (report page + provider health), D (continuous `improve` loop).
+
+- `docs/ARCHITECTURE.md`: living decision record (read the decision log first).
+- `docs/PROVIDERS.md`: per-provider setup, budget-control facts, verified models.
+- `docs/report/index.html` (also `/report` on the dashboard): what was built,
+  why, benchmark results with costs and tokens, what they mean, what changed.
+- `uv run python scripts/fleet.py bench|learn|improve|report-build`: measure,
+  turn results into policy, repeat.
 
 ## Secrets
 
@@ -119,8 +129,10 @@ mix-agents/
     dashboard/     FastAPI server + static page: floors, budget, routing, lessons (live)
     reliability/   invariants + fault-injection scenarios (offline) and live soak
     entry/         chat entry point: front desk -> objective, per-prompt receipts
-  config/          capabilities.yaml, prices_openrouter.json
-  scripts/         secret store, OpenRouter admin, price refresh, checks
+    bench/         4-arm benchmark harness (fleet / Fable / Opus / cheap worker) + learn.py (results -> learned_policy.yaml)
+    routing/provider_health.py  exclude hosts telemetry shows are far slower than the fastest host for a model
+  config/          capabilities.yaml, policies.yaml, learned_policy.yaml (written by bench), prices_openrouter.json, bench_tasks/, eval_tasks/
+  scripts/         fleet.py (CLI), secret store, OpenRouter admin, price refresh, build_report.py
   docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)
   tests/           unit tests (fake transport) + opt-in live smoke
   state/local/     ledger + telemetry JSONL (git-ignored)

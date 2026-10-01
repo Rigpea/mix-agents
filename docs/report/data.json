@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-09-30 23:53:22",
+ "generated_at": "2026-09-30 23:57:33",
  "bench": {
   "summary": {
    "runs": 6,
@@ -265,14 +265,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 51,
-   "succeeded": 51,
+   "runs": 53,
+   "succeeded": 53,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 14.313,
-   "input_tokens": 162,
-   "output_tokens": 49334,
+   "avg_latency_s": 14.246,
+   "input_tokens": 166,
+   "output_tokens": 51316,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -295,6 +295,22 @@
    "avg_manager_score": 0.59
   },
   {
+   "capability": "coding_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 12,
+   "succeeded": 12,
+   "success_rate": 1.0,
+   "cost_usd": 0.020466,
+   "avg_cost_usd": 0.001706,
+   "avg_latency_s": 32.282,
+   "input_tokens": 107833,
+   "output_tokens": 12474,
+   "tool_calls": 62,
+   "tests_passed": 98,
+   "tests_failed": 0,
+   "avg_manager_score": 0.915
+  },
+  {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
    "runs": 12,
@@ -309,22 +325,6 @@
    "tests_passed": 102,
    "tests_failed": 0,
    "avg_manager_score": 0.9116666666666666
-  },
-  {
-   "capability": "coding_worker",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 11,
-   "succeeded": 11,
-   "success_rate": 1.0,
-   "cost_usd": 0.019315,
-   "avg_cost_usd": 0.001756,
-   "avg_latency_s": 33.787,
-   "input_tokens": 97169,
-   "output_tokens": 11095,
-   "tool_calls": 58,
-   "tests_passed": 98,
-   "tests_failed": 0,
-   "avg_manager_score": 0.91
   },
   {
    "capability": "technical_ceo",
@@ -343,6 +343,22 @@
    "avg_manager_score": 0.03571428571428571
   },
   {
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 7,
+   "succeeded": 7,
+   "success_rate": 1.0,
+   "cost_usd": 0.003383,
+   "avg_cost_usd": 0.000483,
+   "avg_latency_s": 1.217,
+   "input_tokens": 12146,
+   "output_tokens": 317,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "senior_engineer",
    "model": "claude-sonnet-5-5",
    "runs": 7,
@@ -357,22 +373,6 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.3416666666666666
-  },
-  {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 6,
-   "succeeded": 6,
-   "success_rate": 1.0,
-   "cost_usd": 0.003309,
-   "avg_cost_usd": 0.000552,
-   "avg_latency_s": 1.197,
-   "input_tokens": 10546,
-   "output_tokens": 275,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
   },
   {
    "capability": "coding_worker",
@@ -505,6 +505,13 @@
  ],
  "by_objective": [
   {
+   "objective_id": "bench-coding_csvstats-8750c4",
+   "runs": 6,
+   "cost_usd": 0.00173,
+   "succeeded": 6,
+   "subscription_calls": 2
+  },
+  {
    "objective_id": "bench-coding_csvstats-3bd3b6",
    "runs": 2,
    "cost_usd": 2.5e-05,
@@ -580,13 +587,80 @@
    "cost_usd": 0.005101,
    "succeeded": 6,
    "subscription_calls": 0
+  }
+ ],
+ "provider_health": [
+  {
+   "model": "qwen/qwen3-coder-next",
+   "provider": "Parasail",
+   "n": 114,
+   "avg_latency_s": 2.96,
+   "max_latency_s": 54.8,
+   "avg_cost_usd": 0.000403,
+   "ignored": false
   },
   {
-   "objective_id": "eval-20260930-220402",
-   "runs": 2,
-   "cost_usd": 0.000126,
-   "succeeded": 1,
-   "subscription_calls": 0
+   "model": "qwen/qwen3-coder-flash",
+   "provider": "Alibaba",
+   "n": 13,
+   "avg_latency_s": 3.49,
+   "max_latency_s": 31.7,
+   "avg_cost_usd": 0.000438,
+   "ignored": false
+  },
+  {
+   "model": "qwen/qwen3-coder-30b-a3b-instruct",
+   "provider": "Novita",
+   "n": 21,
+   "avg_latency_s": 4.27,
+   "max_latency_s": 14.4,
+   "avg_cost_usd": 0.000115,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Together",
+   "n": 104,
+   "avg_latency_s": 2.12,
+   "max_latency_s": 30.9,
+   "avg_cost_usd": 0.000895,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "CoreWeave",
+   "n": 14,
+   "avg_latency_s": 2.13,
+   "max_latency_s": 15.7,
+   "avg_cost_usd": 0.000618,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Relace",
+   "n": 9,
+   "avg_latency_s": 2.5,
+   "max_latency_s": 15.7,
+   "avg_cost_usd": 0.000347,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "OpenInference",
+   "n": 14,
+   "avg_latency_s": 34.25,
+   "max_latency_s": 291.2,
+   "avg_cost_usd": 0.000263,
+   "ignored": true
+  },
+  {
+   "model": "qwen/qwen3.7-flash",
+   "provider": "Alibaba",
+   "n": 10,
+   "avg_latency_s": 9.56,
+   "max_latency_s": 36.9,
+   "avg_cost_usd": 0.000115,
+   "ignored": false
   }
  ],
  "lessons": [
@@ -669,6 +743,16 @@
   }
  ],
  "commits": [
+  {
+   "hash": "49ac37e",
+   "date": "2026-09-30",
+   "subject": "Provider health: exclude measured-slow hosts per model (telemetry-driven provider.ignore); fleet.py routing shows it"
+  },
+  {
+   "hash": "0bc2cb5",
+   "date": "2026-09-30",
+   "subject": "bench: judge tokens are measurement cost, not arm cost; report test count"
+  },
   {
    "hash": "f9004f0",
    "date": "2026-09-30",
@@ -760,7 +844,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 111,
+ "test_count": 113,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

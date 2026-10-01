@@ -363,3 +363,51 @@ machine-read configuration.
   reasoning roles tool-less in an empty scratch dir removed the Claude Code
   repository context from every call), 3.5k output. Workers: $0.0077 API.
   Nominal subscription usage fell from ~$1.50 (failed) to ~$0.26 (succeeded).
+- **2026-10-01** **Phase A (overnight): long-task capability.** Workers get a
+  tool loop in the sandbox (list/read/search/find/edit_file/run_command,
+  allow-listed, clean env), a repo map in every prompt, and the harness runs
+  the tests itself after every sandboxed task (`collect_evidence`). Review is
+  two-tier: a cheap screener (reviewer capability) first, Opus only confirms
+  accepts; rejections never reach Opus. Reviews may add follow-up tasks; an
+  integration run of the whole suite triggers bounded replanning. Objectives
+  checkpoint every step and resume by id. Budget profiles small/medium/large
+  bound tasks, rounds, replans and dollars (profile cap can only tighten the
+  global cap). Measured on the Stack prompt: 67 s, Opus 4 calls, ~$0.149
+  nominal, $0.0045 API (vs 112 s / $0.26 nominal before two-tier review).
+- **2026-10-01** **Phase B: benchmark harness + learned policy.** 33 tasks in
+  `config/bench_tasks/` (12 coding with hidden tests, 10 maths with verified
+  exact answers, 6 explanation and 5 design rubrics judged blind by Opus).
+  Four arms run the same task: `fleet` (this pipeline), `fable_direct`,
+  `opus_direct` (one tool-less subscription call each), `worker_direct` (one
+  cheap model, no manager). Per run we record pass, score, API dollars,
+  nominal subscription dollars, frontier tokens, cheap tokens, latency and
+  the per-LLM lines; the blind judge's own tokens are a measurement cost and
+  are excluded from the arm's totals. `bench/learn.py` writes
+  `config/learned_policy.yaml`: for each task class, with >= 3 runs per arm,
+  if the pipeline trails the best frontier arm by >= 0.25 pass-rate points the
+  class is routed up (coding classes -> `prefer_role: senior_engineer`, Q&A
+  classes -> `answer_tier: frontier`); the override is removed when later
+  data closes the gap. The Manager applies `prefer_role` when validating
+  plans; the chat front desk and the bench Q&A path apply `answer_tier`.
+- **2026-10-01** **Provider health (found by the benchmark).** With OpenRouter
+  `sort: price`, deepseek-v4.1-flash was served by a host averaging 34 s per
+  call (max 291 s) while two other hosts averaged 2.1 s at near-identical
+  price; the first night1 objective had made no progress in 17 minutes.
+  `routing/provider_health.py` reads per-host latency from telemetry (last 7
+  days, API rows incl. tool rounds) and, for hosts with >= 5 calls, excludes
+  any whose average is > 5x the fastest host's and > 10 s, by sending
+  `provider.ignore` on the request. With no data nothing is excluded. Visible
+  in `fleet.py routing`. Price sort is kept; this only removes outliers.
+- **2026-10-01** **Phase C: report.** `mix_agents/dashboard/static/report.html`
+  (served at `/report`, snapshot built to `docs/report/index.html` by
+  `scripts/build_report.py`) explains every component and why it exists, the
+  prompt flow, the benchmark tables (pass rate, cost, frontier tokens per
+  arm), a plain-language reading of each category's result generated from the
+  numbers, the learned policy and lessons currently in force, and
+  telemetry totals. Nothing on the page is typed in by hand.
+- **2026-10-01** **Phase D: continuous improvement.** `fleet.py improve`
+  samples tasks per category, runs fleet + worker_direct (+ frontier arms
+  with `--frontier`), re-learns the policy, prints pass-rate deltas, runs the
+  offline reliability suite and rebuilds the report. It is meant to be run on
+  a schedule; every cycle adds evidence to the ranker, lessons and policy.
+

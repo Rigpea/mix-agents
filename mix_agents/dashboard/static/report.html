@@ -131,6 +131,9 @@
 <div id="policy"></div>
 <p>In addition, every benchmark run is a telemetry row, so the adaptive ranker's per-model success and cost statistics include it, and every failed hidden test becomes a lesson in the next prompt of that task class.</p>
 <div id="lessons"></div>
+<h3>Provider health (found by the benchmark)</h3>
+<p>OpenRouter serves one model from several hosts and the fleet asks for the cheapest. The first full benchmark run stalled because the cheapest host for one model was more than ten times slower than the others at almost the same price. The router now reads per-host latency from telemetry and excludes hosts that are far slower than the fastest one for that model. Only measured outliers are excluded; price order is otherwise kept.</p>
+<div id="providers"></div>
 </section>
 
 <section id="costs"><h2>Costs and tokens across all recorded work</h2><div id="telemetry"></div><div id="objectives"></div></section>
@@ -213,6 +216,9 @@ function render(d) {
     pk.map(k => { const e = pol[k]; const dec = e.prefer_role ? `prefer ${e.prefer_role}` : e.answer_tier ? `answer tier: ${e.answer_tier}` : "cheap path kept"; return `<tr><td>${esc(k)}</td><td class="num">${pct(e.fleet_pass_rate)}</td><td class="num">${pct(e.worker_direct_pass_rate)}</td><td class="num">${pct(e.fable_direct_pass_rate)}</td><td class="num">${pct(e.opus_direct_pass_rate)}</td><td>${esc(dec)} <span class="muted">(${e.evidence_runs} runs${e.gap_vs_best_frontier != null ? ", gap " + e.gap_vs_best_frontier : ""})</span></td></tr>`; }).join("") + "</table>"
     : "<p class='muted'>No learned policy yet.</p>";
   $("lessons").innerHTML = d.lessons.length ? `<h3>Lessons currently injected into worker prompts</h3><table>` + d.lessons.map(l => `<tr><td><span class="pill">${esc(l.capability)}</span> <span class="muted">${esc(l.task_class || "any")}</span></td><td>${esc(l.text)}</td><td class="num">${l.count}×</td></tr>`).join("") + "</table>" : "";
+  const ph = d.provider_health || [];
+  $("providers").innerHTML = ph.length ? `<table><tr><th>model</th><th>host</th><th class="num">calls</th><th class="num">avg s</th><th class="num">max s</th><th class="num">avg $/call</th><th>routing</th></tr>` +
+    ph.map(h => `<tr><td>${esc(h.model)}</td><td>${esc(h.provider)}</td><td class="num">${h.n}</td><td class="num">${h.avg_latency_s}</td><td class="num">${h.max_latency_s}</td><td class="num">${usd(h.avg_cost_usd, 6)}</td><td>${h.ignored ? '<span class="pill bad">excluded (measured slow)</span>' : '<span class="pill good">eligible</span>'}</td></tr>`).join("") + "</table>" : "<p class='muted'>No per-host data yet.</p>";
   $("telemetry").innerHTML = `<table><tr><th>capability</th><th>model</th><th class="num">runs</th><th class="num">success</th><th class="num">avg cost</th><th class="num">avg s</th></tr>` +
     d.telemetry_summary.map(r => `<tr><td>${esc(r.capability)}</td><td>${esc(r.model)}</td><td class="num">${r.runs}</td><td class="num">${pct(r.success_rate)}</td><td class="num">${r.avg_cost_usd ? usd(r.avg_cost_usd, 6) : "subscription"}</td><td class="num">${(r.avg_latency_s || 0).toFixed(1)}</td></tr>`).join("") + "</table>";
   $("objectives").innerHTML = d.by_objective.length ? `<h3>Recent objectives</h3><table><tr><th>objective</th><th class="num">runs</th><th class="num">succeeded</th><th class="num">API $</th><th class="num">subscription calls</th></tr>` + d.by_objective.map(o => `<tr><td>${esc(o.objective_id)}</td><td class="num">${o.runs}</td><td class="num">${o.succeeded}</td><td class="num">${usd(o.cost_usd, 5)}</td><td class="num">${o.subscription_calls}</td></tr>`).join("") + "</table>" : "";
