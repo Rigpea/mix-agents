@@ -34,12 +34,14 @@ class AdaptivePolicy:
     threshold: float = 0.8
     explore_rate: float = 0.1
     min_class_samples: int = 3   # below this, use capability-level stats instead of task-class stats
+    explore_rate_when_qualified: float = 0.03   # a qualified leader exists: explore rarely (measured: exploration cost wrong answers)
 
     @classmethod
     def load(cls, path: Path) -> "AdaptivePolicy":
         d = (yaml.safe_load(path.read_text()) or {}).get("adaptive_routing") or {}
         return cls(bool(d.get("enabled", True)), int(d.get("min_samples", 5)), float(d.get("threshold", 0.8)),
-                   float(d.get("explore_rate", 0.1)), int(d.get("min_class_samples", 3)))
+                   float(d.get("explore_rate", 0.1)), int(d.get("min_class_samples", 3)),
+                   float(d.get("explore_rate_when_qualified", 0.03)))
 
 
 @dataclass
@@ -98,7 +100,8 @@ class AdaptiveRanker:
         rest.sort(key=lambda r: (-r.p_success, static.index(r.candidate)))
         ordered = qualified + rest
         under = [r for r in ordered if r.n < pol.min_samples]
-        if under and self.rng.random() < pol.explore_rate:
+        rate = pol.explore_rate_when_qualified if qualified else pol.explore_rate
+        if under and self.rng.random() < rate:
             pick = self.rng.choice(under)
             pick.explored = True
             ordered.remove(pick)

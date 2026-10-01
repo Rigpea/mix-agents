@@ -50,7 +50,7 @@ def test_ranker_demotes_model_that_fails_evals_and_reviews():
 
 def test_ranker_falls_back_to_static_without_data_and_explores_deterministically():
     ts = TelemetryStore()
-    rk = AdaptiveRanker(ts, AdaptivePolicy(explore_rate=1.0), rng=random.Random(1))
+    rk = AdaptiveRanker(ts, AdaptivePolicy(explore_rate=1.0, explore_rate_when_qualified=1.0), rng=random.Random(1))
     assert [c.model for c in rk.rank("coding_worker", "feature_coding", [PRICEY, CHEAP])] == ["pricey/model", "cheap/model"]
     seed(ts, "pricey/model", 6, 0, 0.01)
     order = [c.model for c in rk.rank("coding_worker", "feature_coding", [PRICEY, CHEAP])]
@@ -158,3 +158,23 @@ def test_model_skill_on_a_task_class_transfers_across_capability_labels(tmp_path
     ex = ranker.explain("front_desk", "design", static)
     assert [r.candidate.model for r in ex] == ["ds/flash", "new/model", "qwen/flash"]
     assert ex[0].basis == "model_class" and ex[0].n == 7 and ex[0].p_success > 0.7 and ex[2].basis == "task_class" and not ex[2].qualified
+
+
+def test_exploration_is_rare_when_a_qualified_leader_exists(tmp_path):
+    import random, time
+    from mix_agents.routing import Candidate
+    from mix_agents.routing.adaptive import AdaptivePolicy, AdaptiveRanker
+    from mix_agents.telemetry import ExecutionRecord, TelemetryStore
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    for _ in range(8):
+        ts.write(ExecutionRecord(task_id="t", agent_id="a", agent_role="front_desk", capability="front_desk", model="ds/flash", provider="o/H",
+                                 task_class="explanation", source="bench", score=1.0, started_at=time.time(), ended_at=time.time()).finish("succeeded"))
+    static = [Candidate("ds/flash", "K"), Candidate("new/model", "K")]
+    pol = AdaptivePolicy(min_samples=5, threshold=0.8, explore_rate=1.0, explore_rate_when_qualified=0.0)
+    r = AdaptiveRanker(ts, pol, rng=random.Random(1))
+    assert all(r.rank("front_desk", "explanation", static)[0].model == "ds/flash" for _ in range(20))   # never explores past a qualified leader
+    for _ in range(3):   # some design evidence, but nobody qualified yet -> full exploration rate applies
+        ts.write(ExecutionRecord(task_id="t", agent_id="a", agent_role="front_desk", capability="front_desk", model="ds/flash", provider="o/H",
+                                 task_class="design", source="bench", score=1.0, started_at=time.time(), ended_at=time.time()).finish("succeeded"))
+    pol2 = AdaptivePolicy(min_samples=5, threshold=0.8, explore_rate=1.0, explore_rate_when_qualified=0.0)
+    assert AdaptiveRanker(ts, pol2, rng=random.Random(1)).explain("front_desk", "design", static)[0].explored   # no qualified leader: explores

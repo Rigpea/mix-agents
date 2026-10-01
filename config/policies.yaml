@@ -60,7 +60,8 @@ adaptive_routing:
   enabled: true
   min_samples: 5          # a model needs this many measured runs to be "qualified"
   threshold: 0.8          # smoothed success probability required to be preferred
-  explore_rate: 0.1       # chance to try an under-sampled candidate first (budget-capped)
+  explore_rate: 0.1       # chance to try an under-sampled candidate first (budget-capped) when NO candidate is qualified
+  explore_rate_when_qualified: 0.03   # when a qualified leader exists (measured: a 10% explore put a coding model on maths/explanations)
   min_class_samples: 3    # below this, fall back from task-class stats to capability stats
 
 # Eval harness (Phase 10)
