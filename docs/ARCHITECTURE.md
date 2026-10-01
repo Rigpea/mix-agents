@@ -430,4 +430,15 @@ machine-read configuration.
   guessed. The cheap-worker arm's summary row is now written to telemetry
   with its measured score (same contract as the eval harness), so benchmark
   outcomes feed the adaptive ranker.
+- **2026-10-01** **Rubric judge deducts for material errors.** On night1 the
+  blind judge wrote "covers every item, but has technical errors" and still
+  scored 1.0, because rubric scoring was pure coverage. The judge now also
+  lists material technical errors (wrong statements an engineer would act on;
+  not style, omissions, or alternative valid designs) and each costs 0.2 on
+  top of coverage (floor 0). Night1 results stay as recorded (all arms were
+  scored the same way inside that suite); later suites use the new scorer.
+  Known limit of rubric scoring, kept on purpose: an answer that solves the
+  task by a different valid design can score low (Opus alone on
+  design_migration chose a compatibility view and scored 0.4). The rubrics
+  state the intended approach; the score measures agreement with it.
 

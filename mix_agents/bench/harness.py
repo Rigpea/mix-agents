@@ -143,8 +143,10 @@ def _score_exact(answer_text: str, expected: str) -> tuple[float, str]:
 
 
 JUDGE_SYSTEM = ("You are an impartial grader. You will see a task, a rubric, and an answer. For EACH rubric item decide 1 (clearly satisfied) "
-                "or 0 (not satisfied). Be strict about factual correctness. Answer with ONLY a JSON object: "
-                "{\"items\": [0 or 1, ...] (same order as the rubric), \"note\": \"<= 30 words\"}")
+                "or 0 (not satisfied). Separately list MATERIAL technical errors: statements that are factually wrong and would mislead "
+                "an engineer acting on them (not style, not omissions, not alternative valid designs). Answer with ONLY a JSON object: "
+                "{\"items\": [0 or 1, ...] (same order as the rubric), \"errors\": [\"<= 15 words each\", ...], \"note\": \"<= 30 words\"}")
+ERROR_PENALTY = 0.2   # per material error, on top of rubric coverage (floor 0); coverage alone let wrong answers score 1.0
 
 
 async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technical_manager") -> tuple[float, str]:
@@ -158,9 +160,18 @@ async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technic
     rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
     fleet.telemetry.write(rec.finish("succeeded"))
     d = parse_json_block(res.text)
-    items = [1 if int(x) else 0 for x in (d.get("items") or [])][:len(task.rubric)]
-    items += [0] * (len(task.rubric) - len(items))
-    return (sum(items) / len(items) if items else 0.0), f"{items} {d.get('note', '')}"
+    return score_rubric(d, len(task.rubric))
+
+
+def score_rubric(d: dict, n_items: int) -> tuple[float, str]:
+    """Coverage (items satisfied / items) minus ERROR_PENALTY per material error, floored at 0. Pure, for tests."""
+    items = [1 if int(x) else 0 for x in (d.get("items") or [])][:n_items]
+    items += [0] * (n_items - len(items))
+    errors = [str(e) for e in (d.get("errors") or []) if str(e).strip()]
+    coverage = sum(items) / len(items) if items else 0.0
+    score = max(0.0, coverage - ERROR_PENALTY * len(errors))
+    detail = f"{items}" + (f" errors={len(errors)}: {'; '.join(errors)[:160]}" if errors else "") + f" {d.get('note', '')}"
+    return score, detail
 
 
 # ---- arms ------------------------------------------------------------------------------------------------------------

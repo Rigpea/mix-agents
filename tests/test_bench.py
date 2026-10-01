@@ -1,4 +1,5 @@
 import json
+import pytest
 
 from mix_agents.bench.harness import _score_exact, _account
 from mix_agents.bench.learn import learn_policy, summarize
@@ -39,3 +40,12 @@ def test_learn_policy_overrides_only_with_evidence_and_margin(tmp_path):
     assert tc["explanation"]["answer_tier"] == "frontier" and "answer_tier" not in tc["sparse"] and "prefer_role" not in tc["sparse"]
     s = summarize(rp)
     assert s["by_category"]["coding|fleet"]["runs"] == 10
+
+
+def test_rubric_score_penalises_material_errors():
+    from mix_agents.bench.harness import score_rubric
+    assert score_rubric({"items": [1, 1, 1, 1, 1]}, 5)[0] == 1.0
+    s, d = score_rubric({"items": [1, 1, 1, 1, 1], "errors": ["ADD COLUMN rewrites the table on Postgres"]}, 5)
+    assert s == 0.8 and "errors=1" in d
+    assert score_rubric({"items": [1, 0], "errors": ["a", "b", "c"]}, 2)[0] == 0.0       # floored
+    assert score_rubric({"items": [1]}, 3)[0] == pytest.approx(1 / 3)                   # short lists padded with 0
