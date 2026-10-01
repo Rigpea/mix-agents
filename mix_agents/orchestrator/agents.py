@@ -91,6 +91,70 @@ def _guard_test_writing(sb, task: dict, ev: dict, reverted: list[str] | None = N
     return ev
 
 
+async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
+    """Run one API-worker task (tool loop in its sandbox when one is given) and return the task_result payload.
+    Shared by the ADK WorkerAgent and the Manager's parallel waves, so both paths record identical telemetry."""
+    from mix_agents.agents.lessons import lessons_block
+    system = task.get("system") or ("You are a careful software engineer. Be concise."
+                                    + lessons_block(fleet.telemetry, capability, task.get("task_class")))
+    messages = [Message("system", system), Message("user", task["prompt"])]
+    loop = asyncio.get_running_loop()
+    runner = None
+    sandbox_path = task.get("sandbox")
+    if sandbox_path:
+        from mix_agents.tools import Sandbox, ToolRunner
+        sb = Sandbox(root=Path(sandbox_path))
+        _checkpoint_before_task(sb, task)
+        runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
+        messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
+                              "commands inside a workspace. Make the changes in the workspace files and run the tests; "
+                              "when done, reply with a short summary of what you changed and the test result.")
+    act = getattr(fleet.telemetry, "set_activity", None)
+    if act:
+        act(task["id"], role=capability, model=None, status="running", detail=task.get("title") or task["prompt"][:80],
+            objective_id=task.get("parent_id"))
+    try:
+        if runner is not None:
+            result, rec = await loop.run_in_executor(
+                None, lambda: fleet.router.complete_with_tools(
+                    capability, messages, tools=runner.specs(), tool_executor=runner.call,
+                    task_id=task["id"], task_class=task.get("task_class", "unspecified"),
+                    parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens"),
+                    max_rounds=int(task.get("max_rounds", 12))))
+        else:
+            result, rec = await loop.run_in_executor(
+                None, lambda: fleet.router.complete(
+                    capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
+                    parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
+    except (BudgetExceeded, ProviderCreditExhausted) as e:
+        if act: act(task["id"], role=capability, model=None, status="budget_blocked", detail=str(e)[:120])
+        return {"status": "budget_blocked", "error": str(e), "_escalate": True}
+    except NoEligibleCandidate as e:
+        if act: act(task["id"], role=capability, model=None, status="failed", detail=str(e)[:120])
+        return {"status": "failed", "error": str(e), "_escalate": True}
+    payload = {
+        "status": "succeeded" if rec.final_status == "succeeded" else "failed", "capability": capability,
+        "model": rec.model, "provider": rec.provider, "content": result.content, "input_tokens": rec.input_tokens,
+        "cached_tokens": rec.cached_tokens, "output_tokens": rec.output_tokens, "cost_usd": rec.cost_usd,
+        "latency_s": rec.latency_s, "tool_calls": rec.tool_calls, "rounds": rec.retries, "error": rec.error,
+    }
+    if act:
+        act(task["id"], role=capability, model=rec.model, status=payload["status"], detail=f"{rec.provider}",
+            tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
+    if runner is not None:
+        from mix_agents.tools import collect_evidence
+        # A test-writing task may not change the code under test (measured: workers "fixed" the code to make their own
+        # tests pass, were rejected repeatedly and escalated). Non-test edits since the pre-task checkpoint are discarded
+        # BEFORE the tests run, so the evidence reflects the original code; failing tests then expose the bug.
+        pre = await loop.run_in_executor(None, lambda: _guard_test_writing(runner.sb, task, {}))
+        ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
+        ev = _guard_test_writing(runner.sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
+        payload.update(ev, tool_errors=runner.stats.errors)
+        rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
+        fleet.telemetry.write(rec)
+    return payload
+
+
 class WorkerAgent(BaseAgent):
     """Runs one API-worker request for its capability through the budget-guarded router."""
 
@@ -100,68 +164,12 @@ class WorkerAgent(BaseAgent):
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         task = _task_from_state(ctx)
-        from mix_agents.agents.lessons import lessons_block
-        system = task.get("system") or ("You are a careful software engineer. Be concise."
-                                        + lessons_block(self.fleet.telemetry, self.capability, task.get("task_class")))
-        messages = [Message("system", system)]
-        messages.append(Message("user", task["prompt"]))
-        loop = asyncio.get_running_loop()
-        runner = None
-        sandbox_path = task.get("sandbox")
-        if sandbox_path:
-            from mix_agents.tools import Sandbox, ToolRunner
-            sb = Sandbox(root=Path(sandbox_path))
-            _checkpoint_before_task(sb, task)
-            runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
-            messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
-                                  "commands inside a workspace. Make the changes in the workspace files and run the tests; "
-                                  "when done, reply with a short summary of what you changed and the test result.")
-        act = getattr(self.fleet.telemetry, "set_activity", None)
-        if act:
-            act(task["id"], role=self.capability, model=None, status="running", detail=task.get("title") or task["prompt"][:80],
-                objective_id=task.get("parent_id"))
-        try:
-            if runner is not None:
-                result, rec = await loop.run_in_executor(
-                    None, lambda: self.fleet.router.complete_with_tools(
-                        self.capability, messages, tools=runner.specs(), tool_executor=runner.call,
-                        task_id=task["id"], task_class=task.get("task_class", "unspecified"),
-                        parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens"),
-                        max_rounds=int(task.get("max_rounds", 12))))
-            else:
-                result, rec = await loop.run_in_executor(
-                    None, lambda: self.fleet.router.complete(
-                        self.capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
-                        parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
-        except (BudgetExceeded, ProviderCreditExhausted) as e:
-            if act: act(task["id"], role=self.capability, model=None, status="budget_blocked", detail=str(e)[:120])
-            yield _event(ctx, self.name, f"BUDGET STOP: {e}", {"task_result": {"status": "budget_blocked", "error": str(e)}}, escalate=True)
+        payload = await execute_worker_task(self.fleet, self.capability, task)
+        if payload.pop("_escalate", False):
+            label = "BUDGET STOP" if payload["status"] == "budget_blocked" else "FAILED"
+            yield _event(ctx, self.name, f"{label}: {payload.get('error')}", {"task_result": payload}, escalate=True)
             return
-        except NoEligibleCandidate as e:
-            if act: act(task["id"], role=self.capability, model=None, status="failed", detail=str(e)[:120])
-            yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
-            return
-        payload = {
-            "status": "succeeded" if rec.final_status == "succeeded" else "failed", "capability": self.capability,
-            "model": rec.model, "provider": rec.provider, "content": result.content, "input_tokens": rec.input_tokens,
-            "cached_tokens": rec.cached_tokens, "output_tokens": rec.output_tokens, "cost_usd": rec.cost_usd,
-            "latency_s": rec.latency_s, "tool_calls": rec.tool_calls, "rounds": rec.retries, "error": rec.error,
-        }
-        if act:
-            act(task["id"], role=self.capability, model=rec.model, status=payload["status"], detail=f"{rec.provider}",
-                tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
-        if runner is not None:
-            from mix_agents.tools import collect_evidence
-            # A test-writing task may not change the code under test (measured: workers "fixed" the code to make their own
-            # tests pass, were rejected repeatedly and escalated). Non-test edits since the pre-task checkpoint are discarded
-            # BEFORE the tests run, so the evidence reflects the original code; failing tests then expose the bug.
-            pre = await loop.run_in_executor(None, lambda: _guard_test_writing(runner.sb, task, {}))
-            ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
-            ev = _guard_test_writing(runner.sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
-            payload.update(ev, tool_errors=runner.stats.errors)
-            rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
-            self.fleet.telemetry.write(rec)
-        yield _event(ctx, self.name, result.content or "", {"task_result": payload})
+        yield _event(ctx, self.name, payload.get("content") or "", {"task_result": payload})
 
 
 class ClaudeRoleAgent(BaseAgent):

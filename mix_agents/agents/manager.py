@@ -56,6 +56,7 @@ class Profile:
     max_tasks: int = 8
     max_rounds: int = 20
     max_replans: int = 2
+    parallel: int | None = None   # independent worker-tier tasks run concurrently (None = policy default)
 
 
 @dataclass
@@ -74,13 +75,15 @@ class Policy:
     review_final: str = "opus"            # opus | cheap
     screener_capability: str = "reviewer"
     review_auto_accept: str = "off"       # off | evidence  (evidence: screener accept + harness-run tests passing => no Opus confirm)
+    parallel_tasks: int = 1               # independent worker-tier tasks executed concurrently in private worktrees (1 = sequential)
 
     @classmethod
     def load(cls, path: Path) -> "Policy":
         d = yaml.safe_load(path.read_text()) or {}
         m, e, r = d.get("manager", {}), d.get("escalation", {}), d.get("review", {})
         profiles = {name: Profile(name=name, objective_cap_usd=v.get("objective_cap_usd"), max_tasks=int(v.get("max_tasks", 8)),
-                                  max_rounds=int(v.get("max_rounds", 20)), max_replans=int(v.get("max_replans", 2)))
+                                  max_rounds=int(v.get("max_rounds", 20)), max_replans=int(v.get("max_replans", 2)),
+                                  parallel=(int(v["parallel"]) if v.get("parallel") is not None else None))
                     for name, v in (d.get("budget_profiles") or {}).items()}
         return cls(runtime_role=m.get("runtime_role", "technical_manager"), max_tasks=int(m.get("max_tasks_per_objective", 12)),
                    max_retries=int(m.get("max_retries_per_task", 2)), max_attempts=int(m.get("max_attempts_per_task", 4)),
@@ -90,7 +93,7 @@ class Policy:
                    profiles=profiles, default_profile=d.get("default_profile", "medium"),
                    review_first_pass=r.get("first_pass", "cheap"), review_final=r.get("final", "opus"),
                    screener_capability=r.get("screener_capability", "reviewer"),
-                   review_auto_accept=str(r.get("auto_accept", "off")))
+                   review_auto_accept=str(r.get("auto_accept", "off")), parallel_tasks=int(m.get("parallel_tasks", 1)))
 
     def profile(self, name: str | None) -> Profile:
         if name and name in self.profiles:
@@ -403,6 +406,23 @@ class ManagerAgent(BaseAgent):
                                       {"plan": plan.tasks})
                             continue
                     break
+                par = profile.parallel if profile.parallel is not None else self.policy.parallel_tasks
+                wave = []
+                if par > 1 and sandbox is not None:
+                    ready = [t for t in pending if all(d in done for d in (t.get("depends_on") or []))]
+                    wave = [t for t in ready if t["required_role"] in self.fleet.router.cmap.capabilities][:par]
+                if len(wave) > 1:
+                    # 2b. parallel wave: first attempts of independent worker-tier tasks run concurrently, each in a private
+                    # worktree forked from the sandbox HEAD; results are merged and reviewed one at a time, in plan order.
+                    yield _ev(ctx, self.name, f"PARALLEL {len(wave)} tasks: " + ", ".join(t['key'] for t in wave))
+                    firsts = await self._parallel_wave(wave, done, obj_id, sandbox, wmap, profile)
+                    for spec in wave:
+                        fr = firsts.get(spec["key"])
+                        async for ev in self._run_task(ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary,
+                                                       first_result=fr["payload"] if fr else None, task_row=fr["task"] if fr else None):
+                            yield ev
+                        save("running", plan.tasks, sandbox)
+                    continue
                 spec = pending[0]
                 async for ev in self._run_task(ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary):
                     yield ev
@@ -424,28 +444,79 @@ class ManagerAgent(BaseAgent):
         finally:
             self.fleet.router.guard.set_objective_cap(obj_id, None)
 
-    async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary) -> AsyncGenerator[Event, None]:
+    def _task_dict(self, spec, t, obj_id, role, attempt, feedback, prior, done, sandbox, wmap, profile) -> dict:
+        upstream = {k: done[k] for k in (spec.get("depends_on") or []) if k in done}
+        task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
+                "system": (ROLE_PROMPTS.get(role) or "") + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
+                "allowed_tools": spec.get("allowed_tools") or None, "max_rounds": profile.max_rounds,
+                "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream, wmap)}
+        if sandbox is not None:
+            task["sandbox"] = str(sandbox.root)
+        else:
+            task["allowed_tools"] = spec.get("allowed_tools", [])
+        return task
+
+    async def _parallel_wave(self, wave, done, obj_id, sandbox, wmap, profile) -> dict:
+        """Run the first attempt of each wave task concurrently in a private fork of the sandbox. Returns, per task key,
+        {"task": Task row, "payload": merged-evidence payload} or None when the task's patch did not apply cleanly (it then
+        runs through the normal sequential path). Reviews are NOT done here."""
+        import asyncio as _aio
+        from mix_agents.orchestrator.agents import _checkpoint_before_task, execute_worker_task
+        from mix_agents.tools import collect_evidence
+        rows, forks, coros = {}, {}, []
+        for spec in wave:
+            t = self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
+                                          required_role=spec["required_role"], spec=spec, parent_id=obj_id))
+            rows[spec["key"]] = t
+            fork = sandbox.fork(t.id)
+            forks[spec["key"]] = fork
+            task = self._task_dict(spec, t, obj_id, spec["required_role"], 1, None, None, done, fork, wmap, profile)
+            coros.append(execute_worker_task(self.fleet, spec["required_role"], task))
+        results = await _aio.gather(*coros, return_exceptions=True)
+        out = {}
+        for spec, res in zip(wave, results):
+            key, fork, t = spec["key"], forks[spec["key"]], rows[spec["key"]]
+            try:
+                if isinstance(res, BaseException):
+                    out[key] = None
+                    continue
+                payload = dict(res)
+                if payload.get("status") in ("budget_blocked", "waiting_runtime"):
+                    out[key] = {"task": t, "payload": payload}
+                    continue
+                patch = fork.patch()
+                # merge into the shared sandbox from a checkpoint, so this task's evidence is its own
+                _checkpoint_before_task(sandbox, {"id": t.id})
+                if not sandbox.apply_patch(patch):
+                    payload["merge_conflict"] = True
+                    out[key] = None                     # re-run sequentially on the merged state
+                    continue
+                ev = collect_evidence(sandbox)
+                payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
+                out[key] = {"task": t, "payload": payload}
+            finally:
+                fork.remove()
+        return out
+
+    async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
+                        task_row=None) -> AsyncGenerator[Event, None]:
         role, attempt, feedback, prior = spec["required_role"], 0, None, None
         chain = list(self.policy.reassign_chain.get(role, []))
         retries_left = self.policy.max_retries
         ceo_advised = False
-        t = self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
-                                      required_role=role, spec=spec, parent_id=obj_id))
+        t = task_row or self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
+                                                  required_role=role, spec=spec, parent_id=obj_id))
         final: dict | None = None
         while True:
             attempt += 1
-            upstream = {k: done[k] for k in (spec.get("depends_on") or []) if k in done}
-            task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
-                    "system": (ROLE_PROMPTS.get(role) or "") + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
-                    "allowed_tools": spec.get("allowed_tools") or None, "max_rounds": profile.max_rounds,
-                    "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream, wmap)}
-            if sandbox is not None:
-                task["sandbox"] = str(sandbox.root)
+            task = self._task_dict(spec, t, obj_id, role, attempt, feedback, prior, done, sandbox, wmap, profile)
+            if attempt == 1 and first_result is not None:
+                r = first_result                        # executed in a parallel wave; merged evidence already collected
+                yield _ev(ctx, self.name, f"MERGED {t.id} ({spec['key']}) from parallel wave: {r.get('status')}")
             else:
-                task["allowed_tools"] = spec.get("allowed_tools", [])
-            async for ev in self._dispatch(ctx, task):
-                yield ev
-            r = ctx.session.state.get("task_result") or {}
+                async for ev in self._dispatch(ctx, task):
+                    yield ev
+                r = ctx.session.state.get("task_result") or {}
             if r.get("status") in ("budget_blocked", "waiting_runtime"):
                 t.status, t.result = r["status"], r
                 self.fleet.store.update(t)

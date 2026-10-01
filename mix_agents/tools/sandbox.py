@@ -92,6 +92,36 @@ class Sandbox:
                 out.append(line[3:].strip().strip('"'))
         return sorted(out)
 
+    # ---- parallel task isolation -------------------------------------------------------------
+    def fork(self, label: str = "task") -> "Sandbox":
+        """A private, detached worktree of this sandbox's repository at its current HEAD, for one parallel task.
+        Its changes come back as a patch (see patch/apply_patch); remove() detaches it again."""
+        root = Path(tempfile.mkdtemp(prefix=f"mix-fork-{label}-")).resolve()
+        root.rmdir()   # git wants to create the directory itself
+        r = subprocess.run(["git", "-C", str(self.root), "worktree", "add", "--detach", str(root), "HEAD"], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SandboxError(f"git worktree add (fork) failed: {r.stderr.strip()}")
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+        return Sandbox(root=root, repo=self.root, branch="(detached-fork)", created=True, base_rev=base)
+
+    def patch(self) -> str:
+        """This workspace's uncommitted changes (including new files) as a git patch, caches excluded."""
+        subprocess.run(["git", "add", "-A", "-N", "--", ".", ":(exclude)**/__pycache__/**", ":(exclude)*.pyc", ":(exclude).pytest_cache/**"],
+                       cwd=self.root, check=False, capture_output=True)
+        r = subprocess.run(["git", "diff", "--binary", "--no-color", "--", ".", ":(exclude)**/__pycache__/**", ":(exclude)*.pyc", ":(exclude).pytest_cache/**"],
+                           cwd=self.root, capture_output=True, text=True)
+        return r.stdout
+
+    def apply_patch(self, patch: str) -> bool:
+        """Apply a patch produced by patch(); False when it does not apply cleanly (nothing is changed then)."""
+        if not patch.strip():
+            return True
+        chk = subprocess.run(["git", "apply", "--check", "--whitespace=nowarn", "-"], cwd=self.root, input=patch, text=True, capture_output=True)
+        if chk.returncode != 0:
+            return False
+        r = subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], cwd=self.root, input=patch, text=True, capture_output=True)
+        return r.returncode == 0
+
     def revert(self, paths: list[str]) -> list[str]:
         """Discard the agent's changes to the given paths (tracked files restored from HEAD, untracked ones deleted).
         Returns the paths actually reverted."""

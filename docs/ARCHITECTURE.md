@@ -588,4 +588,18 @@ machine-read configuration.
   min, $0.063 API, no frontier. The task was solvable by every arm, so it
   measures cost and time, not correctness. Caps were raised for this suite
   with the user's authorisation (hard $15, objective $8, task $2).
+- **2026-10-01** **Parallel execution of independent tasks.** The long-task
+  benchmark showed the pipeline 3x slower than Opus alone because plan tasks
+  ran one after another. `manager.parallel_tasks` (default 1 = unchanged)
+  and the profile field `parallel` (large: 3) let the Manager run the first
+  attempt of up to N ready worker-tier tasks concurrently, each in a
+  private detached worktree forked from the sandbox HEAD
+  (`Sandbox.fork/patch/apply_patch`). Results are merged back one at a time
+  in plan order from a checkpoint commit, evidence is re-collected on the
+  merged state, and the usual screener/Opus review, retry and reassign path
+  follows (`_run_task(first_result=...)`). A patch that does not apply
+  cleanly sends that task through the normal sequential path. Worker
+  execution is factored into `execute_worker_task`, shared by the ADK
+  WorkerAgent and the wave so telemetry is identical. Tests: measured time
+  overlap of the two first attempts, conflict fallback, sequential default.
 
