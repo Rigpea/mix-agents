@@ -246,7 +246,12 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
         res, rec = fleet.router.complete_with_tools("coding_worker", [Message("system", sys_prompt), Message("user", task.prompt)], tools=tr.specs(),
                                                     tool_executor=tr.call, task_id=f"bench-{task.id}-worker", task_class=task.task_class,
                                                     max_rounds=task.max_rounds, forced=cand, source="eval")
-        return ("succeeded" if rec.final_status == "succeeded" else "failed"), res.content or ""
+        # complete_with_tools returns the summary row but does not persist it (the fleet's WorkerAgent does that);
+        # record it here so the arm's outcome feeds the adaptive ranker like any other eval run.
+        fleet.telemetry.write(rec)
+        if rec.final_status != "succeeded":
+            return ("rounds_exhausted" if "rounds" in (rec.error or "") else "failed"), res.content or ""
+        return "succeeded", res.content or ""
     res, _ = fleet.router.complete("debug_worker", [Message("system", sys_prompt), Message("user", task.prompt)], task_id=f"bench-{task.id}-worker",
                                    task_class=task.task_class, max_tokens=task.max_tokens, forced=cand, source="eval")
     return "succeeded", res.content or ""
@@ -279,6 +284,9 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             score, detail = _score_exact(out, task.answer or "")
         elif task.scoring == "rubric":
             score, detail = await _judge(fleet, task, out, judge_role)
+        if arm == "worker_direct" and sb is not None and hasattr(ts, "set_verdict"):
+            # attach the measured score to the worker arm's summary row (same contract as the eval harness)
+            ts.set_verdict(f"bench-{task.id}-worker", "accept" if score >= 1.0 else "reject", score, role="coding_worker")
     except BudgetExceeded as e:
         status, detail = "budget_blocked", str(e)
     except RuntimeLimited as e:
