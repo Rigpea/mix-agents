@@ -13,6 +13,9 @@ import asyncio
 import json
 import sys
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # run from a checkout without installing
 
 from google.adk.runners import InMemoryRunner
 from google.genai import types
