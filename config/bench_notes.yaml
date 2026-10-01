@@ -5,3 +5,7 @@ notes:
     task_id: coding_eventbus
     arm: fable_direct
     note: "Spec ambiguity, not a capability gap: the prompt did not state the handler signature; Fable chose handler(topic, payload), the hidden test calls handler(payload). Prompt clarified afterwards; task re-run in a follow-up suite."
+  - suite: night1
+    task_id: coding_eventbus
+    arm: worker_direct
+    note: "Same prompt ambiguity suspected (handler signature); the worker reported its own 8 tests passing but the hidden test failed. Cause not verified (sandbox not retained). Re-run in a follow-up suite with the clarified prompt."
