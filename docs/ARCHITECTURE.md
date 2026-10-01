@@ -580,4 +580,12 @@ machine-read configuration.
   drives the answering call in the benchmark's pipeline arm and the chat
   front desk (classification stays a separate JSON call), and the
   verification revision no longer asks for concision.
+- **2026-10-01** **Long-task benchmark, suite long1 (8-module job queue, 17
+  hidden tests, all four arms):** pipeline 17/17, 9.0 min, $0.243 nominal,
+  13k frontier tokens (one Opus plan call; all six tasks accepted on evidence),
+  409k cheap tokens; Opus alone 17/17, 2.8 min, $0.80, 174k frontier; Fable
+  alone 17/17, 3.2 min, $1.86, 287k frontier; cheap worker alone 17/17, 5.3
+  min, $0.063 API, no frontier. The task was solvable by every arm, so it
+  measures cost and time, not correctness. Caps were raised for this suite
+  with the user's authorisation (hard $15, objective $8, task $2).
 
