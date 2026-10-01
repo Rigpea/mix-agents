@@ -56,3 +56,9 @@ notes:
   note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
     was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
   exclude_from_learning: true
+- suite: improve-20261001-0232
+  task_id: debug_binary_search
+  arm: fleet
+  exclude_from_learning: true
+  note: 'Harness defect, not a capability gap: the task''s starting files were written after the sandbox''s base commit, so the evidence diff showed them as new files and a diagnose-only task with a ''no
+    files modified'' criterion was rejected 4 times (each attempt re-ran the hanging test for 120 s). Fixed: setup files are now committed as the baseline. Re-run in the next improve cycle.'
