@@ -654,4 +654,10 @@ machine-read configuration.
   mode). `max_attempts_per_task` 4 -> 8 and `max_consults_per_objective`
   10 are safety stops against runaway loops, not restraint. Measured cost
   of the previous defaults vs these is recorded in the next suite.
+- **2026-10-01** **Oversight mode measured (suite oversight1, job queue, pipeline
+  arm):** 17/17, 5.5 min, $1.156 nominal (Fable plan review $0.27, Opus
+  plan $0.26, Opus 9 reviews $0.63), 38k frontier tokens; all nine tasks
+  first-try, so no guidance calls. Cost mode had been $0.237 / 12.7k; Opus
+  alone $0.80 / 174k. Oversight is the default by the owner's decision;
+  cost mode remains a configuration.
 

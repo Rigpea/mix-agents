@@ -227,3 +227,17 @@ findings:
   changed: 'Long-task phase closed: caps restored to normal levels and the small improve loop resumed. The long
     category stays in the benchmark set for future improve cycles (one long task per cycle would cost ~$0.5 nominal,
     so they run on demand rather than every cycle).'
+- date: '2026-10-01'
+  suite: oversight1
+  title: 'Full senior oversight measured on the job queue: 17/17, 9/9 tasks first try, $1.16 nominal, 38k frontier
+    tokens'
+  text: 'Owner''s decision: Fable reviews every plan (medium/large), guides every struggling attempt, diagnoses
+    integration failures; Opus evaluates every accepted task. On the job queue (parallel): 17/17 in 5.5 min, $1.156
+    nominal (Fable plan review $0.27; Opus plan $0.26; Opus 9 reviews $0.63), 38k frontier tokens, $0.018 API. All
+    nine tasks passed on the first attempt, so no guidance calls were needed. Previous cost-mode run: 17/17, $0.237,
+    12.7k frontier tokens. Opus alone: 17/17, $0.80, 174k frontier tokens.'
+  changed: 'Oversight mode is the default now. Reading: it costs about 5x the cost mode in nominal subscription
+    on a task that needed no guidance, and sits above Opus alone in nominal dollars while still using 4.6x fewer
+    frontier tokens. Its value is on work that struggles, where the earlier defaults left the senior models out;
+    config/policies.yaml review.auto_accept: evidence and escalation.plan_review_profiles: [] switch back to cost
+    mode.'
