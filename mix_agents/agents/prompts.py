@@ -100,6 +100,9 @@ def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str
         "only for genuinely hard pieces. Each prompt must be self-contained. Do NOT add a separate 'verify' or 'run the "
         "suite' task: the harness runs the whole test suite itself after the last task and re-plans on failure, and such "
         "tasks measured as the most expensive step (open-ended re-running). Fold any checking into the task that writes the tests.\n"
+        "Dependencies: set depends_on ONLY where a task must import or read code that another task produces. Independent "
+        "modules (separate files with no imports between them) must NOT depend on each other; the runtime executes "
+        "independent tasks in parallel, so prefer several small independent tasks over one chain.\n"
         f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}"
     )
 
