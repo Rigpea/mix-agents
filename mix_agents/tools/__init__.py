@@ -1,2 +1,2 @@
 from .sandbox import Sandbox, SandboxError  # noqa: F401
-from .worker_tools import WORKER_TOOL_SPECS, ToolRunner, collect_evidence  # noqa: F401
+from .worker_tools import WORKER_TOOL_SPECS, ToolRunner, collect_evidence, repo_map  # noqa: F401

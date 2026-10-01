@@ -75,6 +75,19 @@ class BudgetGuard:
         self._reserved_by_task: dict[str, float] = {}
         self._reserved_by_objective: dict[str, float] = {}
         self._reservation_objective: dict[str, str] = {}
+        self._objective_caps: dict[str, float] = {}      # per-objective override (budget profiles)
+
+    def set_objective_cap(self, objective_id: str, cap_usd: float | None) -> None:
+        with self._lock:
+            if cap_usd is None:
+                self._objective_caps.pop(objective_id, None)
+            else:
+                self._objective_caps[objective_id] = float(cap_usd)
+
+    def objective_cap(self, objective_id: str | None) -> float | None:
+        if objective_id and objective_id in self._objective_caps:
+            return self._objective_caps[objective_id]
+        return self.per_objective_cap
 
     # ---- ledger -----------------------------------------------------------
     def _read_ledger(self) -> list[dict]:
@@ -111,10 +124,11 @@ class BudgetGuard:
             task_spent = self.spent_for_task(task_id) + self._reserved_by_task.get(task_id, 0.0)
             if task_spent + est > self.per_task_cap:
                 raise BudgetExceeded(f"task {task_id}", est, task_spent, self.per_task_cap)
-            if objective_id and self.per_objective_cap is not None:
+            cap = self.objective_cap(objective_id)
+            if objective_id and cap is not None:
                 obj_spent = self.spent_for_objective(objective_id) + self._reserved_by_objective.get(objective_id, 0.0)
-                if obj_spent + est > self.per_objective_cap:
-                    raise BudgetExceeded(f"objective {objective_id}", est, obj_spent, self.per_objective_cap)
+                if obj_spent + est > cap:
+                    raise BudgetExceeded(f"objective {objective_id}", est, obj_spent, cap)
                 self._reserved_by_objective[objective_id] = self._reserved_by_objective.get(objective_id, 0.0) + est
             rid = f"{task_id}:{time.time_ns()}"
             self._reserved[rid] = est

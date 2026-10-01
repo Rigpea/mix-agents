@@ -119,3 +119,24 @@ async def test_scheduler_runs_queued_worker_tasks_immediately():
 
     await s.run(max_ticks=3, sleep=fake_sleep)
     assert ran == [t.id] and slept == []
+
+
+@pytest.mark.asyncio
+async def test_scheduler_probes_service_for_unknown_reset_before_acting():
+    from mix_agents.providers.claude_runtime import RuntimeLimited
+    fleet = Fleet()
+    name = fleet.runtimes["technical_ceo"].name
+    fleet.availability.mark_limited(name, resets_at=None, limit_type=None, reason="no timestamp")
+    t = fleet.store.add(Task(title="arch", task_class="architecture", required_role="technical_ceo"))
+    t.status, t.blocked_on_runtime = "waiting_runtime", name
+    fleet.store.update(t)
+    probes = []
+
+    async def probe(n):   # the service answers the probe with an exact reset 900s away
+        probes.append(n)
+        fleet.availability.refresh_from_service(n, lambda: (_ for _ in ()).throw(RuntimeLimited(n, time.time() + 900, "five_hour", "still limited")))
+
+    s = Scheduler(fleet, lambda task: None, SchedulerPolicy(poll_floor_s=60, poll_ceiling_s=1800), probe=probe)
+    tick = await s.tick()
+    assert probes == [name] and tick.unknown_reset == [] and 890 <= tick.next_wake_s <= 900   # exact, from the service
+    assert fleet.store.runtime(name).status == "unavailable" and "usage resets at" in fleet.store.runtime(name).human()

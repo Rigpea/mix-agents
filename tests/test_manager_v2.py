@@ -1,0 +1,133 @@
+"""Two-tier review, follow-up tasks, integration replanning, checkpoints/resume, budget profiles."""
+import json
+from pathlib import Path
+
+import pytest
+
+from mix_agents import settings
+from mix_agents.agents.manager import Policy
+from mix_agents.budgets.guard import Price
+from mix_agents.orchestrator.agents import FleetContext, build_fleet_director
+from mix_agents.reliability.fakes import ScriptedClient, ScriptedRuntime, result
+from mix_agents.reliability.scenarios import PLAN2, submit, verdict
+from mix_agents.routing import Candidate, CapabilityMap, RetryPolicy, Router
+from mix_agents.state import RuntimeAvailability, TaskStore
+from mix_agents.telemetry import TelemetryStore
+
+
+def tool_call(cid, name, args):
+    return {"id": cid, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def make(tmp_path, guard, *, worker, screener=None, manager, senior=(), ceo=(), policy=None):
+    cmap = CapabilityMap(defaults={"max_tokens": 100, "temperature": 0.0}, capabilities={
+        "coding_worker": [Candidate("cheap/model", "K")], "debug_worker": [Candidate("cheap/model", "K")],
+        "visual_worker": [Candidate("cheap/model", "K")], "eval_worker": [Candidate("cheap/model", "K")],
+        **({"reviewer": [Candidate("screen/model", "K")]} if screener is not None else {})})
+    guard.prices._p["screen/model"] = Price(0.02, 0.4)
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    clients = {"cheap/model": ScriptedClient(worker), "screen/model": ScriptedClient(screener or [])}
+    router = Router(cmap, guard, ts, client_factory=lambda c: clients[c.model], has_key=lambda k: True, retry=RetryPolicy(max_attempts=1))
+    store = TaskStore(tmp_path / "f.sqlite3")
+    runtimes = {"technical_manager": ScriptedRuntime("technical_manager", manager),
+                "senior_engineer": ScriptedRuntime("senior_engineer", list(senior)),
+                "technical_ceo": ScriptedRuntime("technical_ceo", list(ceo))}
+    fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts, runtimes=runtimes)
+    return fleet, clients, (policy or Policy.load(settings.CONFIG_DIR / "policies.yaml"))
+
+
+def test_policy_loads_profiles_and_review_tiers():
+    p = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    assert p.profiles["small"].objective_cap_usd == 0.5 and p.profiles["large"].max_tasks == 16
+    assert p.profile(None).name == "medium" and p.profile("bogus").name == "medium"
+    assert p.review_first_pass == "cheap" and p.review_final == "opus"
+
+
+@pytest.mark.asyncio
+async def test_screener_rejections_never_reach_opus(tmp_path, guard):
+    fleet, clients, policy = make(tmp_path, guard,
+                                  worker=[result(content="bad"), result(content="good"), result(content="t2")],
+                                  screener=[result(content=verdict("retry", 0.2, "missing edge case"), model="screen/model"),
+                                            result(content=verdict("accept", 0.9), model="screen/model"),
+                                            result(content=verdict("accept", 0.9), model="screen/model")],
+                                  manager=[PLAN2, verdict("accept", 0.95), verdict("accept", 0.95)])
+    state, _ = await submit(fleet, {"objective": "x"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and r["tasks"]["t1"]["attempts"] == 2
+    assert len(fleet.runtimes["technical_manager"].prompts) == 3           # decompose + 2 final reviews, not 3
+    assert "missing edge case" in clients["cheap/model"].requests[1].messages[-1].content
+    tiers = [r["task_class"] for r in fleet.telemetry.read_all() if r["task_class"] in ("screen", "review")]
+    assert tiers.count("screen") == 3 and tiers.count("review") == 2
+
+
+@pytest.mark.asyncio
+async def test_cheap_final_mode_uses_no_frontier_review(tmp_path, guard):
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="a"), result(content="b")],
+                                  screener=[result(content=verdict("accept", 0.9), model="screen/model")] * 2,
+                                  manager=[PLAN2])
+    policy.review_final = "cheap"
+    state, _ = await submit(fleet, {"objective": "x"}, policy)
+    assert state["objective_result"]["status"] == "succeeded"
+    assert len(fleet.runtimes["technical_manager"].prompts) == 1          # decompose only
+
+
+@pytest.mark.asyncio
+async def test_review_can_add_follow_up_tasks(tmp_path, guard):
+    follow = {"key": "t3", "title": "add docs", "task_class": "docs", "required_role": "coding_worker", "prompt": "write README", "acceptance_criteria": ["exists"]}
+    v_with = json.dumps({"verdict": "accept", "score": 0.9, "feedback": "", "escalation_reason": None, "new_tasks": [follow]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="a"), result(content="b"), result(content="docs")],
+                                  manager=[PLAN2, v_with, verdict("accept"), verdict("accept")])
+    state, _ = await submit(fleet, {"objective": "x"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and set(r["outputs"]) == {"t1", "t2", "t3"}
+    assert "t1" in next(t for t in state["plan"] if t["key"] == "t3")["depends_on"]
+
+
+@pytest.mark.asyncio
+async def test_integration_failure_triggers_replan_then_succeeds(tmp_path, guard):
+    # worker 1 writes a module with a bug + a test that fails; replan adds a fix task; worker 2 fixes it
+    w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "m.py", "content": "def f(): return 1\n"}),
+                                               tool_call("c2", "write_file", {"path": "test_m.py", "content": "from m import f\ndef test_f(): assert f() == 2\n"})]
+    w1_done = result(content="wrote m.py and test")
+    w2 = result(content=None); w2.tool_calls = [tool_call("c3", "edit_file", {"path": "m.py", "old_text": "return 1", "new_text": "return 2"})]
+    w2_done = result(content="fixed")
+    plan1 = json.dumps({"tasks": [{"key": "t1", "title": "impl", "task_class": "feature_coding", "required_role": "coding_worker",
+                                   "prompt": "write m.py and test_m.py", "acceptance_criteria": ["x"], "depends_on": []}]})
+    replan = json.dumps({"tasks": [{"key": "fix1", "title": "fix f", "task_class": "bug_diagnosis", "required_role": "coding_worker",
+                                    "prompt": "make f return 2", "acceptance_criteria": ["tests pass"], "depends_on": ["t1"]}]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[w1, w1_done, w2, w2_done],
+                                  manager=[plan1, verdict("accept", 0.9), replan, verdict("accept", 0.9)])
+    state, _ = await submit(fleet, {"objective": "x", "sandbox_temp": True}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and set(r["outputs"]) == {"t1", "fix1"}
+    assert r["integration"]["tests_failed"] == 0 and r["integration"]["tests_passed"] == 1
+    assert [p for p in fleet.runtimes["technical_manager"].prompts if "Integration check" in p]   # replan prompt was used
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_resume_skips_accepted_tasks(tmp_path, guard):
+    # first run: t1 accepted, then the worker's second task hits the budget -> objective stops with a checkpoint
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="t1 done", cost=0.2), result(content="t2 done", cost=0.001)],
+                                  manager=[PLAN2, verdict("accept", 0.9), verdict("accept", 0.9)])
+    guard.per_objective_cap = 0.2 + 1e-5   # t1's cost fills the objective cap; t2 cannot be reserved
+    state, _ = await submit(fleet, {"objective": "x", "id": "obj-resume"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "budget_blocked" and fleet.store.get_objective("obj-resume")["done"] == {"t1": "t1 done"}
+    assert len(clients["cheap/model"].requests) == 1
+    # second run with the same id: raise the cap, resume; t1 is not re-run, no new decompose
+    guard.per_objective_cap = 5.0
+    state2, _ = await submit(fleet, {"objective": "x", "id": "obj-resume"}, policy)
+    r2 = state2["objective_result"]
+    assert r2["status"] == "succeeded" and r2["outputs"] == {"t1": "t1 done", "t2": "t2 done"}
+    assert len(clients["cheap/model"].requests) == 2
+    assert fleet.runtimes["technical_manager"].prompts.count(fleet.runtimes["technical_manager"].prompts[0]) == 1  # one decompose
+    assert fleet.store.get_objective("obj-resume")["status"] == "succeeded"
+
+
+@pytest.mark.asyncio
+async def test_profile_caps_tasks_and_objective_spend(tmp_path, guard):
+    big_plan = json.dumps({"tasks": [{"key": f"t{i}", "title": f"t{i}", "task_class": "x", "required_role": "coding_worker", "prompt": "p"} for i in range(6)]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="x")] * 6, manager=[big_plan] + [verdict("accept")] * 6)
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)     # small: max_tasks 4
+    assert state["objective_result"]["status"] == "failed" and "6 tasks > max 4" in state["objective_result"]["message"]
+    assert guard.objective_cap("anything") == guard.per_objective_cap                    # cap override released after the run

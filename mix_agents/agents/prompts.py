@@ -59,7 +59,28 @@ REVIEW_SCHEMA = {
     "score": "0.0-1.0 confidence that acceptance criteria are met",
     "feedback": "what is wrong and exactly what to change (empty if accept)",
     "escalation_reason": "architecture_decision | security_sensitive | unresolved_disagreement | major_refactor | null",
+    "new_tasks": "optional: list of follow-up tasks (same shape as plan tasks) discovered during review, e.g. missing tests; usually []",
 }
+
+
+SCREENER_SYSTEM = (
+    "You are a strict first-pass code reviewer. You judge ONLY the diff and the test evidence given to you; you cannot "
+    "read files or run anything. Reject attempts that do not meet the acceptance criteria, that leave tests failing, or that "
+    "claim work the diff does not show. Accept only complete, correct work. Answer with ONLY the JSON object requested."
+)
+
+
+def replan_prompt(objective: str, plan: list[dict], done: dict[str, str], evidence: dict, max_new: int) -> str:
+    summary = "\n".join(f"- {t['key']}: {t['title']} ({'done' if t['key'] in done else 'pending'})" for t in plan)
+    return (
+        f"Objective:\n{objective}\n\nPlan so far:\n{summary}\n\n"
+        f"Integration check in the workspace: tests executed={evidence.get('tests_executed', 0)} passed={evidence.get('tests_passed', 0)} "
+        f"failed={evidence.get('tests_failed', 0)}\nTest output (tail):\n{evidence.get('test_output', '')}\n\n"
+        f"Files changed: {', '.join(evidence.get('files_changed') or []) or 'none'}\n\n"
+        f"The objective is not complete. Add at most {max_new} new tasks that fix the failures or finish the missing work. "
+        "Each new task must have a unique key not in the plan and may depend on existing keys.\n"
+        f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}"
+    )
 
 
 def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str:
@@ -97,8 +118,11 @@ def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict |
     )
 
 
-def worker_prompt_with_feedback(task: dict, feedback: str | None, prior_output: str | None, upstream: dict[str, str]) -> str:
+def worker_prompt_with_feedback(task: dict, feedback: str | None, prior_output: str | None, upstream: dict[str, str],
+                                workspace_map: str | None = None) -> str:
     parts = [task["prompt"]]
+    if workspace_map:
+        parts.append("Workspace map (paths are relative to the workspace root; use search_files/read_file before editing):\n" + workspace_map)
     if upstream:
         parts.append("Results from prerequisite tasks:\n" + "\n\n".join(f"[{k}]\n{v}" for k, v in upstream.items()))
     if feedback:

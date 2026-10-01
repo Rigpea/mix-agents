@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS tasks (
   spec TEXT NOT NULL, result TEXT, error TEXT, blocked_on_runtime TEXT
 );
 CREATE INDEX IF NOT EXISTS tasks_status ON tasks(status);
+CREATE TABLE IF NOT EXISTS objectives (
+  id TEXT PRIMARY KEY, status TEXT NOT NULL, spec TEXT NOT NULL, plan TEXT, done TEXT, sandbox TEXT, branch TEXT,
+  replans INTEGER NOT NULL DEFAULT 0, profile TEXT, created_at REAL NOT NULL, updated_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS runtimes (
   name TEXT PRIMARY KEY, status TEXT NOT NULL, unavailable_until REAL,
   reason TEXT, limit_type TEXT, updated_at REAL NOT NULL
@@ -165,6 +169,34 @@ class TaskStore:
         return [self.runtime(r["name"]) for r in self._conn.execute("SELECT name FROM runtimes").fetchall()]
 
 
+    # ---- objective checkpoints (resume support) --------------------------------------------------
+    def save_objective(self, obj_id: str, *, status: str, spec: dict, plan: list | None = None, done: dict | None = None,
+                       sandbox: str | None = None, branch: str | None = None, replans: int = 0, profile: str | None = None) -> None:
+        now = time.time()
+        with self._lock:
+            self._conn.execute("""INSERT INTO objectives (id,status,spec,plan,done,sandbox,branch,replans,profile,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET status=excluded.status, spec=excluded.spec, plan=COALESCE(excluded.plan, objectives.plan),
+                  done=COALESCE(excluded.done, objectives.done), sandbox=COALESCE(excluded.sandbox, objectives.sandbox),
+                  branch=COALESCE(excluded.branch, objectives.branch), replans=excluded.replans, profile=COALESCE(excluded.profile, objectives.profile),
+                  updated_at=excluded.updated_at""",
+                (obj_id, status, json.dumps(spec), json.dumps(plan) if plan is not None else None, json.dumps(done) if done is not None else None,
+                 sandbox, branch, replans, profile, now, now))
+            self._conn.commit()
+
+    def get_objective(self, obj_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM objectives WHERE id=?", (obj_id,)).fetchone()
+        if not r:
+            return None
+        return {"id": r["id"], "status": r["status"], "spec": json.loads(r["spec"]), "plan": json.loads(r["plan"]) if r["plan"] else None,
+                "done": json.loads(r["done"]) if r["done"] else {}, "sandbox": r["sandbox"], "branch": r["branch"], "replans": r["replans"],
+                "profile": r["profile"], "created_at": r["created_at"], "updated_at": r["updated_at"]}
+
+    def list_objectives(self, limit: int = 20) -> list[dict]:
+        ids = [r["id"] for r in self._conn.execute("SELECT id FROM objectives ORDER BY updated_at DESC LIMIT ?", (limit,)).fetchall()]
+        return [self.get_objective(i) for i in ids]
+
+
 class RuntimeAvailability:
     """Policy wrapper: mark unavailable from a service-supplied reset, never guess."""
 
@@ -189,6 +221,17 @@ class RuntimeAvailability:
             return True
         return rs.is_available(now)
 
+    def refresh_from_service(self, name: str, probe) -> RuntimeStatus:
+        """probe() -> RateLimitInfo dict (allowed/allowed_warning) or raises RuntimeLimited(resets_at). Records exactly what
+        the service said: available, or unavailable until the service-supplied reset, or unknown_reset."""
+        from mix_agents.providers.claude_runtime import RuntimeLimited
+        try:
+            info = probe()
+        except RuntimeLimited as e:
+            return self.mark_limited(name, resets_at=e.resets_at, limit_type=e.limit_type, reason=f"probe: {e.detail}")
+        return self.mark_available(name) if info is None or info.get("status") in (None, "allowed", "allowed_warning") \
+            else self.mark_limited(name, resets_at=info.get("resets_at"), limit_type=info.get("rate_limit_type"), reason="probe")
+
     def seconds_until_available(self, name: str, now: float | None = None) -> float | None:
         rs = self.store.runtime(name)
         if rs.is_available(now):
@@ -196,3 +239,4 @@ class RuntimeAvailability:
         if rs.unavailable_until is None:
             return None
         return max(0.0, rs.unavailable_until - (now or time.time()))
+

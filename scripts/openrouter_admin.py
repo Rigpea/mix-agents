@@ -9,6 +9,7 @@ Usage:
   python3 scripts/openrouter_admin.py create <ENV_VAR> <name> <limit_usd> [daily|weekly|monthly] [expires_days]
   python3 scripts/openrouter_admin.py probe <ENV_VAR>      # GET /api/v1/key with that key (limits/usage)
   python3 scripts/openrouter_admin.py delete <name>        # delete a key by its display name
+  python3 scripts/openrouter_admin.py setlimit <name> <usd> # change a key's credit cap (monthly reset kept)
 """
 from __future__ import annotations
 
@@ -108,6 +109,17 @@ def main(argv: list[str]) -> int:
             print(f"{argv[2]} missing in .env"); return 2
         info = call("GET", "/key", key).get("data", {})
         print(json.dumps(redact(info), indent=2))
+        return 0
+
+    if cmd == "setlimit":
+        name, limit = argv[2], float(argv[3])
+        data = call("GET", "/keys?offset=0", mgmt).get("data", [])
+        match = [k for k in data if k.get("name") == name]
+        if len(match) != 1:
+            print(f"expected exactly one key named {name!r}, found {len(match)}"); return 1
+        resp = call("PATCH", f"/keys/{match[0]['hash']}", mgmt, {"limit": limit, "limit_reset": match[0].get("limit_reset") or "monthly"})
+        d = redact(resp.get("data", resp))
+        print(f"{name}: limit={d.get('limit')} reset={d.get('limit_reset')}")
         return 0
 
     if cmd == "delete":

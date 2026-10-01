@@ -31,7 +31,7 @@ from mix_agents import settings
 from mix_agents.agents.manager import Policy
 from mix_agents.orchestrator.agents import build_fleet_director
 from mix_agents.orchestrator.app import build_fleet_context
-from mix_agents.orchestrator.scheduler import Scheduler, SchedulerPolicy, runner_dispatch
+from mix_agents.orchestrator.scheduler import Scheduler, SchedulerPolicy, runner_dispatch, runtime_probe
 
 
 def _fleet_and_runner():
@@ -87,6 +87,10 @@ def cmd_objective(a: argparse.Namespace) -> int:
         req["repo"] = a.repo
     elif a.temp:
         req["sandbox_temp"] = True
+    if a.profile:
+        req["profile"] = a.profile
+    if a.resume:
+        req["id"] = a.resume
     r = asyncio.run(_submit(req))
     print("status:", r.get("status"), "| tasks:", {k: (v.get("status"), v.get("role"), v.get("attempts")) for k, v in (r.get("tasks") or {}).items()})
     if r.get("files_changed"):
@@ -98,7 +102,7 @@ def cmd_objective(a: argparse.Namespace) -> int:
 
 def cmd_schedule(a: argparse.Namespace) -> int:
     fleet, runner = _fleet_and_runner()
-    sched = Scheduler(fleet, runner_dispatch(runner), SchedulerPolicy.load(settings.CONFIG_DIR / "policies.yaml"))
+    sched = Scheduler(fleet, runner_dispatch(runner), SchedulerPolicy.load(settings.CONFIG_DIR / "policies.yaml"), probe=runtime_probe(fleet))
 
     async def go():
         if a.once:
@@ -263,7 +267,8 @@ def main() -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     t = sub.add_parser("task"); t.add_argument("json"); t.set_defaults(fn=cmd_task)
-    o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true"); o.set_defaults(fn=cmd_objective)
+    o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true")
+    o.add_argument("--profile", choices=["small", "medium", "large"]); o.add_argument("--resume", help="objective id to resume"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)
     rp = sub.add_parser("report"); rp.add_argument("--task-class"); rp.set_defaults(fn=cmd_report)
     ev = sub.add_parser("eval"); ev.add_argument("--capability", default="coding_worker"); ev.add_argument("--models"); ev.add_argument("--tasks"); ev.set_defaults(fn=cmd_eval)

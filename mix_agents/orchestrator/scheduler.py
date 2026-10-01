@@ -46,12 +46,15 @@ class Tick:
 
 
 class Scheduler:
-    def __init__(self, fleet, dispatch: Dispatch, policy: SchedulerPolicy | None = None, now: Callable[[], float] = time.time):
+    def __init__(self, fleet, dispatch: Dispatch, policy: SchedulerPolicy | None = None, now: Callable[[], float] = time.time,
+                 probe: Callable[[str], Awaitable[None]] | None = None):
         self.fleet = fleet
         self.dispatch = dispatch
         self.policy = policy or SchedulerPolicy()
         self.now = now
         self._warned: set[str] = set()
+        self._probe = probe          # async probe(runtime_name): refresh availability from the service
+        self._probed: set[str] = set()
 
     def _runtime_for(self, task: Task) -> str | None:
         if task.blocked_on_runtime:
@@ -67,6 +70,14 @@ class Scheduler:
             name = self._runtime_for(task)
             if name is not None and not self.fleet.availability.available(name, now=self.now()):
                 secs = self.fleet.availability.seconds_until_available(name, now=self.now())
+                if secs is None and self._probe is not None and name not in self._probed:
+                    # unknown reset: ask the service once per tick cycle instead of guessing or polling
+                    self._probed.add(name)
+                    await self._probe(name)
+                    secs = self.fleet.availability.seconds_until_available(name, now=self.now())
+                    if secs == 0.0:
+                        self._probed.discard(name)
+                        status = await self.dispatch(task); t.ran.append(task.id); continue
                 if secs is None:
                     t.unknown_reset.append(name)
                     if name not in self._warned:
@@ -75,6 +86,12 @@ class Scheduler:
                     wakes.append(secs)
                 t.skipped.append(task.id)
                 continue
+            if name is not None and self._probe is not None and self.fleet.store.runtime(name).reason:
+                # the stored reset has passed: confirm with the service before spending a real task on it
+                await self._probe(name)
+                if not self.fleet.availability.available(name, now=self.now()):
+                    secs = self.fleet.availability.seconds_until_available(name, now=self.now())
+                    (wakes.append(secs) if secs is not None else t.unknown_reset.append(name)); t.skipped.append(task.id); continue
             status = await self.dispatch(task)
             t.ran.append(task.id)
             if status == "waiting_runtime":
@@ -98,6 +115,22 @@ class Scheduler:
             if t.next_wake_s is None:
                 return
             await sleep(t.next_wake_s)
+
+
+def runtime_probe(fleet) -> Callable[[str], Awaitable[None]]:
+    """Build the scheduler's probe: finds the runtime by name and refreshes availability from the service."""
+
+    async def _probe(name: str) -> None:
+        rt = next((r for r in fleet.runtimes.values() if r.name == name), None)
+        if rt is None:
+            return
+        import asyncio as _a
+        loop = _a.get_running_loop()
+        def sync_probe():
+            return _a.run_coroutine_threadsafe(rt.probe_limits(), loop).result(timeout=180)
+        await loop.run_in_executor(None, lambda: fleet.availability.refresh_from_service(name, sync_probe))
+
+    return _probe
 
 
 def runner_dispatch(runner: Runner, user_id: str = "scheduler") -> Dispatch:

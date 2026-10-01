@@ -27,7 +27,7 @@ def test_sandbox_confines_paths(sb):
 def test_tools_write_read_list_and_track_changes(sb):
     tr = ToolRunner(sb)
     assert tr.call("write_file", json.dumps({"path": "pkg/mod.py", "content": "X = 1\n"})).startswith("wrote")
-    assert tr.call("read_file", json.dumps({"path": "pkg/mod.py"})) == "X = 1\n"
+    assert tr.call("read_file", json.dumps({"path": "pkg/mod.py"})) == "1| X = 1"
     assert "pkg/mod.py" in tr.call("list_files", json.dumps({"path": "."}))
     assert tr.call("read_file", json.dumps({"path": "../../etc/passwd"})).startswith("ERROR")
     assert tr.stats.tool_calls == 4 and tr.stats.errors == 1
@@ -114,3 +114,23 @@ def test_collect_evidence_runs_tests_itself(sb):
         assert collect_evidence(empty)["tests_run_by"] == "none"
     finally:
         empty.remove()
+
+
+
+def test_search_find_edit_and_ranges(sb):
+    from mix_agents.tools import repo_map
+    tr = ToolRunner(sb)
+    tr.call("write_file", json.dumps({"path": "pkg/a.py", "content": "def alpha():\n    return 1\n\ndef beta():\n    return alpha() + 1\n"}))
+    tr.call("write_file", json.dumps({"path": "tests/test_a.py", "content": "from pkg.a import beta\ndef test_b(): assert beta() == 2\n"}))
+    hits = tr.call("search_files", json.dumps({"pattern": r"def (alpha|beta)", "path": "."}))
+    assert "pkg/a.py:1: def alpha():" in hits and "pkg/a.py:4: def beta():" in hits
+    assert tr.call("find_files", json.dumps({"glob": "**/test_*.py"})) == "tests/test_a.py"
+    assert tr.call("edit_file", json.dumps({"path": "pkg/a.py", "old_text": "return 1\n", "new_text": "return 10\n"})).startswith("edited")
+    assert "10" in (sb.root / "pkg/a.py").read_text()
+    assert tr.call("edit_file", json.dumps({"path": "pkg/a.py", "old_text": "return", "new_text": "x"})).startswith("ERROR")  # not unique
+    ranged = tr.call("read_file", json.dumps({"path": "pkg/a.py", "start_line": 4, "end_line": 5}))
+    assert ranged.startswith("4| def beta():") and "5|" in ranged
+    assert tr.call("run_command", json.dumps({"command": "git status --porcelain"})).startswith("exit=0")
+    assert tr.call("run_command", json.dumps({"command": "git push origin main"})).startswith("ERROR")
+    m = repo_map(sb)
+    assert "pkg/" in m and "pkg/a.py" in m and "tests/test_a.py" in m

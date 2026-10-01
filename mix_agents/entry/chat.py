@@ -36,6 +36,7 @@ Always answer with ONLY a JSON object:
 {"kind": "answer" | "build",
  "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
  "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
+ "size": "small | medium | large  (small = one file / minutes; medium = a feature; large = multi-module work)",
  "needs_approval": false}
 Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
 Questions, explanations, status checks and advice are kind=answer."""
@@ -124,8 +125,10 @@ class ChatSession:
         return d
 
     # ---- objective with live status --------------------------------------------------------------
-    async def _run_objective(self, objective: str, needs_approval: bool) -> dict:
+    async def _run_objective(self, objective: str, needs_approval: bool, profile: str | None = None) -> dict:
         req: dict[str, Any] = {"objective": objective}
+        if profile in ("small", "medium", "large"):
+            req["profile"] = profile
         if self.repo:
             req["repo"] = str(self.repo)
         else:
@@ -175,7 +178,7 @@ class ChatSession:
             self.history += [Message("user", prompt), Message("assistant", reply)]
             return reply, self._receipt(prompt, "answer", started, since)
         self.log(f"  front desk: opening objective -> {fd['objective'][:100]}")
-        result = asyncio.run(self._run_objective(fd["objective"], bool(fd.get("needs_approval"))))
+        result = asyncio.run(self._run_objective(fd["objective"], bool(fd.get("needs_approval")), fd.get("size")))
         status = result.get("status", "failed")
         parts = [f"{fd.get('answer', '')}".strip(), f"Objective {status}."]
         for k, v in (result.get("tasks") or {}).items():
@@ -184,6 +187,8 @@ class ChatSession:
             parts.append(f"  files changed: {', '.join(result['files_changed'])}" + (f" (branch {result['branch']})" if result.get("branch") else ""))
         if result.get("message"):
             parts.append(f"  {result['message']}")
+        if status not in ("succeeded",) and result.get("objective_id"):
+            parts.append(f"  resume later with: fleet.py objective \"...\" --resume {result['objective_id']}")
         reply = "\n".join(p for p in parts if p)
         self.history += [Message("user", prompt), Message("assistant", reply[:800])]
         rc = self._receipt(prompt, "build", started, since)

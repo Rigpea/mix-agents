@@ -52,3 +52,17 @@ adaptive_routing:
 eval:
   pass_threshold: 1.0     # hidden-test pass ratio required to count as success
   key_env: OPENROUTER_KEY_EVAL
+
+# Budget profiles: the objective request (or the front desk) picks a size; caps and loop limits follow.
+# Caps never exceed the project hard cap or the gateway key caps.
+budget_profiles:
+  small:  {objective_cap_usd: 0.50, max_tasks: 4,  max_rounds: 12, max_replans: 1}
+  medium: {objective_cap_usd: 2.00, max_tasks: 8,  max_rounds: 20, max_replans: 2}
+  large:  {objective_cap_usd: 6.00, max_tasks: 16, max_rounds: 30, max_replans: 3}
+default_profile: medium
+
+# Review tiers: a cheap model screens every attempt; Opus confirms only attempts the screener accepts.
+review:
+  first_pass: cheap        # cheap | none
+  final: opus              # opus | cheap   (cheap = benchmark mode, no frontier review)
+  screener_capability: reviewer

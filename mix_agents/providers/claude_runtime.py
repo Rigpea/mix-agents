@@ -171,3 +171,13 @@ class ClaudeRuntime:
 
     def run(self, prompt: str, **kw) -> RuntimeResult:
         return asyncio.run(self.run_async(prompt, **kw))
+
+
+    async def probe_limits(self) -> dict | None:
+        """Make the smallest possible call and return the service's RateLimitInfo for this model's tier.
+
+        Used by the scheduler before resuming a limited runtime and when a limit arrived without a timestamp:
+        the reset time is read from the service, never estimated. If the limit is still active the SDK answers
+        with status=rejected and resets_at, which raises RuntimeLimited carrying that exact timestamp."""
+        res = await self.run_async("Reply with exactly: OK", system_prompt="Reply with exactly: OK", allowed_tools=[])
+        return res.rate_limit
