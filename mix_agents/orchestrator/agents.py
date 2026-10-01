@@ -89,6 +89,10 @@ class WorkerAgent(BaseAgent):
             messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
                                   "commands inside a workspace. Make the changes in the workspace files and run the tests; "
                                   "when done, reply with a short summary of what you changed and the test result.")
+        act = getattr(self.fleet.telemetry, "set_activity", None)
+        if act:
+            act(task["id"], role=self.capability, model=None, status="running", detail=task.get("title") or task["prompt"][:80],
+                objective_id=task.get("parent_id"))
         try:
             if runner is not None:
                 result, rec = await loop.run_in_executor(
@@ -103,9 +107,11 @@ class WorkerAgent(BaseAgent):
                         self.capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
                         parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
         except (BudgetExceeded, ProviderCreditExhausted) as e:
+            if act: act(task["id"], role=self.capability, model=None, status="budget_blocked", detail=str(e)[:120])
             yield _event(ctx, self.name, f"BUDGET STOP: {e}", {"task_result": {"status": "budget_blocked", "error": str(e)}}, escalate=True)
             return
         except NoEligibleCandidate as e:
+            if act: act(task["id"], role=self.capability, model=None, status="failed", detail=str(e)[:120])
             yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
             return
         payload = {
@@ -114,6 +120,9 @@ class WorkerAgent(BaseAgent):
             "cached_tokens": rec.cached_tokens, "output_tokens": rec.output_tokens, "cost_usd": rec.cost_usd,
             "latency_s": rec.latency_s, "tool_calls": rec.tool_calls, "rounds": rec.retries, "error": rec.error,
         }
+        if act:
+            act(task["id"], role=self.capability, model=rec.model, status=payload["status"], detail=f"{rec.provider}",
+                tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
         if runner is not None:
             st = runner.stats
             payload.update(files_changed=sorted(st.files_changed | set(runner.sb.changed_files())),
@@ -138,13 +147,16 @@ class ClaudeRoleAgent(BaseAgent):
                               capability=self.role, model=runtime.model, provider="claude_code",
                               task_class=task.get("task_class", "unspecified"), runtime_kind="subscription",
                               cost_source="subscription")
+        act = getattr(self.fleet.telemetry, "set_activity", None)
         if not self.fleet.availability.available(runtime.name):
             status = self.fleet.store.runtime(runtime.name)
+            if act: act(task["id"], role=self.role, model=runtime.model, status="waiting_runtime", detail=status.human(), objective_id=task.get("parent_id"))
             self.fleet.telemetry.write(rec.finish("escalated", error=status.human()))
             yield _event(ctx, self.name, status.human(),
                          {"task_result": {"status": "waiting_runtime", "runtime": runtime.name,
                                           "resets_at": status.unavailable_until, "message": status.human()}}, escalate=True)
             return
+        if act: act(task["id"], role=self.role, model=runtime.model, status="running", detail=task.get("title") or task["prompt"][:80], objective_id=task.get("parent_id"))
         try:
             kw: dict = {}
             if task.get("sandbox"):
@@ -159,6 +171,7 @@ class ClaudeRoleAgent(BaseAgent):
             res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"), **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+            if act: act(task["id"], role=self.role, model=runtime.model, status="waiting_runtime", detail=status.human())
             self.fleet.telemetry.write(rec.finish("escalated", error=status.human()))
             yield _event(ctx, self.name, status.human(),
                          {"task_result": {"status": "waiting_runtime", "runtime": runtime.name,
@@ -166,12 +179,14 @@ class ClaudeRoleAgent(BaseAgent):
                           "runtime_status": {runtime.name: status.human()}}, escalate=True)
             return
         except Exception as e:  # noqa: BLE001 - surfaced, never swallowed
+            if act: act(task["id"], role=self.role, model=runtime.model, status="failed", detail=str(e)[:120])
             self.fleet.telemetry.write(rec.finish("failed", error=str(e)))
             yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
             return
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
         rec.cost_usd = None  # subscription: nominal cost is informational only
         self.fleet.telemetry.write(rec.finish("succeeded"))
+        if act: act(task["id"], role=self.role, model=res.model, status="succeeded", detail=f"{res.num_turns} turns", tool_calls=res.num_turns)
         yield _event(ctx, self.name, res.text, {"task_result": {
             "status": "succeeded", "role": self.role, "model": res.model, "content": res.text,
             "session_id": res.session_id, "num_turns": res.num_turns, "nominal_cost_usd": res.nominal_cost_usd,

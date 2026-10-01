@@ -128,6 +128,8 @@ class ManagerAgent(BaseAgent):
     async def _manager_call(self, prompt: str, *, task_id: str, task_class: str) -> str:
         from mix_agents.telemetry import ExecutionRecord
         rt = self.fleet.runtimes[self.policy.runtime_role]
+        act = getattr(self.fleet.telemetry, "set_activity", None)
+        if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="running", detail=task_class, objective_id=task_id if task_class == "decompose" else None)
         rec = ExecutionRecord(task_id=task_id, agent_role=self.policy.runtime_role, capability=self.policy.runtime_role,
                               model=rt.model, provider="claude_code", task_class=task_class,
                               runtime_kind="subscription", cost_source="subscription")
@@ -145,6 +147,7 @@ class ManagerAgent(BaseAgent):
             raise
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
         self.fleet.telemetry.write(rec.finish("succeeded"))
+        if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="succeeded", detail=task_class, tool_calls=res.num_turns)
         return res.text
 
     async def _dispatch(self, ctx: InvocationContext, task: dict) -> AsyncGenerator[Event, None]:

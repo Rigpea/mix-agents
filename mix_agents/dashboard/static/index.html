@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet Command Center</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #fcfcfb; --surface-2: #f3f3f0; --line: #e2e1dc;
+    --text: #0b0b0b; --text-2: #52514e; --muted: #8a8984;
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+    --seq-300: #6da7ec; --seq-450: #2a78d6; --seq-600: #184f95;
+    --good: #008300; --warn: #c98500; --serious: #d95926; --critical: #e34948;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface: #1a1a19; --surface-2: #232322; --line: #34332f;
+      --text: #ffffff; --text-2: #c3c2b7; --muted: #8f8e88;
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+      --seq-300: #6da7ec; --seq-450: #3987e5; --seq-600: #1c5cab;
+      --good: #2fa84f; --warn: #eda100; --serious: #e8703f; --critical: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --line: #34332f;
+    --text: #ffffff; --text-2: #c3c2b7; --muted: #8f8e88;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+    --seq-300: #6da7ec; --seq-450: #3987e5; --seq-600: #1c5cab;
+    --good: #2fa84f; --warn: #eda100; --serious: #e8703f; --critical: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text); font: 14px/1.45 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; padding: 16px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 18px; margin: 0; } h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); margin: 18px 0 8px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+  .tile .k { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .s { font-size: 12px; color: var(--muted); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar > i { display: block; height: 100%; background: var(--seq-450); border-radius: 3px; }
+  .floor { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
+  .floor-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+  .card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .card .role { font-weight: 600; } .card .model { color: var(--text-2); font-size: 12px; word-break: break-all; }
+  .card .detail { margin: 4px 0; font-size: 12px; }
+  .card .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.running::before { background: var(--series-1); animation: pulse 1.2s infinite; }
+  .pill.succeeded::before { background: var(--good); }
+  .pill.failed::before, .pill.escalated::before { background: var(--critical); }
+  .pill.budget_blocked::before, .pill.waiting_runtime::before, .pill.needs_approval::before { background: var(--warn); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text-2); font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 14px; } @media (min-width: 980px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .chart { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 12.5px; }
+  .chart .track { height: 10px; background: var(--line); border-radius: 0 4px 4px 0; position: relative; }
+  .chart .track > i { position: absolute; left: 0; top: 0; height: 100%; background: var(--seq-450); border-radius: 0 4px 4px 0; }
+  .chart .lbl { color: var(--text-2); } .chart .val { font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .empty { color: var(--muted); font-style: italic; padding: 6px 0; }
+  .tag { font-size: 11px; color: var(--text-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .ok { color: var(--good); } .bad { color: var(--critical); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Fleet Command Center</h1><div class="muted" id="stamp">connecting…</div></div>
+  <div class="muted">Every number on this page is a recorded execution, ledger row or task-store row. Nothing is simulated.</div>
+</header>
+
+<section class="tiles" id="tiles"></section>
+
+<h2>Technical CEO floor</h2><div class="floor" id="floor-ceo"></div>
+<h2>Management floor</h2><div class="floor" id="floor-management"></div>
+<h2>Worker floor</h2><div class="floor" id="floor-workers"></div>
+
+<div class="grid2">
+  <div>
+    <h2>Cost by model (recorded, USD)</h2><div id="cost-chart" class="chart"></div>
+    <h2>Measured outcomes per model</h2><div id="summary"></div>
+  </div>
+  <div>
+    <h2>Adaptive routing order (from measurements)</h2><div id="routing"></div>
+    <h2>Lessons injected into worker prompts</h2><div id="lessons"></div>
+  </div>
+</div>
+
+<h2>Recent tasks</h2><div id="tasks"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const usd = (v, d = 5) => v == null ? "–" : "$" + Number(v).toFixed(d);
+const pill = (s) => `<span class="pill ${esc(s)}">${esc(s.replace("_", " "))}</span>`;
+const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? `${s.toFixed(0)}s ago` : s < 5400 ? `${(s/60).toFixed(0)}m ago` : `${(s/3600).toFixed(1)}h ago`; };
+
+function tiles(st) {
+  const b = st.budget, spent = b.spent_usd, cap = b.hard_cap_usd;
+  const running = st.activity.filter(a => a.status === "running").length;
+  const limited = st.runtimes.filter(r => r.status !== "available");
+  $("tiles").innerHTML = `
+    <div class="tile"><div class="k">Project spend</div><div class="v">${usd(spent, 4)}</div>
+      <div class="s">of ${usd(cap, 2)} hard cap · reserved ${usd(b.reserved_usd, 4)}</div>
+      <div class="bar"><i style="width:${Math.min(100, 100 * spent / cap).toFixed(1)}%"></i></div></div>
+    <div class="tile"><div class="k">Caps</div><div class="v">${usd(b.per_task_cap_usd, 2)}</div><div class="s">per task · ${usd(b.per_objective_cap_usd, 2)} per objective</div></div>
+    <div class="tile"><div class="k">Agents active now</div><div class="v">${running}</div><div class="s">${st.activity.length} seen in 24h</div></div>
+    <div class="tile"><div class="k">Subscription runtimes</div><div class="v">${limited.length ? limited.length + " limited" : "all available"}</div>
+      <div class="s">${limited.map(r => esc(r.message)).join("<br>") || "Claude Code: no usage limit reported"}</div></div>
+    <div class="tile"><div class="k">Tasks recorded</div><div class="v">${st.tasks.length}</div><div class="s">${st.tasks.filter(t => t.status === "succeeded").length} succeeded · ${st.tasks.filter(t => ["failed","budget_blocked","escalated"].includes(t.status)).length} failed/blocked</div></div>`;
+}
+
+function floors(st) {
+  const by = { ceo: [], management: [], workers: [] };
+  st.activity.forEach(a => by[a.floor].push(a));
+  const rt = Object.fromEntries(st.runtimes.map(r => [r.name, r]));
+  for (const [floor, rows] of Object.entries(by)) {
+    const el = $("floor-" + floor);
+    const head = `<div class="floor-head"><span class="muted">${rows.filter(r => r.status === "running").length} active · ${rows.length} recent</span></div>`;
+    if (!rows.length) { el.innerHTML = head + `<div class="empty">idle — no executions on this floor in the last 24h</div>`; continue; }
+    el.innerHTML = head + `<div class="cards">` + rows.slice(0, 12).map(a => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:6px"><span class="role">${esc(a.role)}</span>${pill(a.status)}</div>
+        <div class="model">${esc(a.model || "model: pending")}</div>
+        <div class="detail">${esc(a.detail)}</div>
+        <div class="meta"><span>${esc(a.task_id)}</span><span>${a.elapsed_s}s</span><span>${(n => a.cost_usd == null ? `${n} turn${n === 1 ? "" : "s"}` : `${n} tool call${n === 1 ? "" : "s"}`)(a.tool_calls || 0)}</span><span>${a.cost_usd == null ? "subscription" : usd(a.cost_usd)}</span><span>${ago(a.updated_at)}</span></div>
+      </div>`).join("") + `</div>`;
+  }
+}
+
+function costChart(st) {
+  const agg = {};
+  st.summary.forEach(r => { if (r.cost_usd > 0) { const a = agg[r.model] ??= { model: r.model, cost_usd: 0, runs: 0 }; a.cost_usd += r.cost_usd; a.runs += r.runs; } });
+  const rows = Object.values(agg).sort((a, b) => b.cost_usd - a.cost_usd).slice(0, 8);
+  const max = Math.max(...rows.map(r => r.cost_usd), 0);
+  $("cost-chart").innerHTML = rows.length ? rows.map(r => `
+    <span class="lbl">${esc(r.model)}</span><div class="track" title="${esc(r.model)}: ${usd(r.cost_usd)} over ${r.runs} runs"><i style="width:${(100 * r.cost_usd / max).toFixed(1)}%"></i></div><span class="val">${usd(r.cost_usd)}</span>`).join("")
+    : `<div class="empty">no API cost recorded yet</div>`;
+}
+
+function summary(st) {
+  if (!st.summary.length) { $("summary").innerHTML = `<div class="empty">no executions recorded</div>`; return; }
+  $("summary").innerHTML = `<table><tr><th>capability</th><th>model</th><th class="num">runs</th><th class="num">success</th><th class="num">avg cost</th><th class="num">avg s</th><th class="num">tests ✓/✗</th></tr>` +
+    st.summary.map(r => `<tr><td>${esc(r.capability)}</td><td>${esc(r.model)}</td><td class="num">${r.runs}</td><td class="num ${r.success_rate >= .8 ? "ok" : r.success_rate < .5 ? "bad" : ""}">${(100 * r.success_rate).toFixed(0)}%</td><td class="num">${r.avg_cost_usd ? usd(r.avg_cost_usd, 6) : "subscription"}</td><td class="num">${(r.avg_latency_s ?? 0).toFixed(1)}</td><td class="num">${r.tests_passed || 0}/${r.tests_failed || 0}</td></tr>`).join("") + `</table>`;
+}
+
+function routing(st) {
+  if (!st.routing.length) { $("routing").innerHTML = `<div class="empty">adaptive routing disabled</div>`; return; }
+  $("routing").innerHTML = st.routing.map(r => `<div style="margin-bottom:8px"><b>${esc(r.capability)}</b> <span class="tag">basis: ${esc(r.basis)}</span>
+    <table>${r.order.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.model)}</td><td class="num">n=${o.n}</td><td class="num">p=${o.p_success.toFixed(2)}</td><td class="num">${o.avg_cost_usd == null ? "–" : usd(o.avg_cost_usd, 6)}</td><td>${o.qualified ? '<span class="tag ok">qualified</span>' : o.explored ? '<span class="tag">explore</span>' : ""}</td></tr>`).join("")}</table></div>`).join("");
+}
+
+function lessons(st) {
+  $("lessons").innerHTML = st.lessons.length ? `<table>` + st.lessons.map(l => `<tr><td><span class="tag">${esc(l.capability)}</span> <span class="tag">${esc(l.task_class || "any")}</span></td><td>${esc(l.text)}</td><td class="num">${l.count}×</td></tr>`).join("") + `</table>`
+    : `<div class="empty">no rejections or eval failures recorded yet</div>`;
+}
+
+function tasks(st) {
+  $("tasks").innerHTML = st.tasks.length ? `<table><tr><th>task</th><th>title</th><th>role</th><th>class</th><th>status</th><th class="num">attempts</th><th>updated</th></tr>` +
+    st.tasks.slice(0, 30).map(t => `<tr><td>${esc(t.id)}</td><td>${esc(t.title)}</td><td>${esc(t.role)}</td><td>${esc(t.task_class)}</td><td>${pill(t.status)}</td><td class="num">${t.attempts}</td><td>${ago(t.updated_at)}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">no tasks yet</div>`;
+}
+
+async function refresh() {
+  try {
+    const st = await (await fetch("/api/state", { cache: "no-store" })).json();
+    tiles(st); floors(st); costChart(st); summary(st); routing(st); lessons(st); tasks(st);
+    $("stamp").textContent = "updated " + new Date(st.generated_at * 1000).toLocaleTimeString() + " · refreshes every 3s";
+  } catch (e) { $("stamp").textContent = "disconnected: " + e; }
+}
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>

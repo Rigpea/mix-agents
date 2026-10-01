@@ -259,3 +259,16 @@ machine-read configuration.
   coding tasks and left an infinite loop on the debug task. Routing effect:
   coder-30b sank to last for coding; deepseek-v4.1-flash moved to second and
   will be preferred on cost once it reaches 5 samples. Lessons recorded.
+- **2026-10-01** **Phase 12 done: command center.** `dashboard/server.py`
+  (FastAPI, `fleet.py dashboard`, http://127.0.0.1:8765) serves one page that
+  polls `/api/state` every 3s. Three floors (CEO / Management / Workers) show
+  agent cards from a new `activity` table that the agents themselves write at
+  start and end (role, model, status, assignment, elapsed, tool calls or
+  turns, cost or "subscription"). Tiles: project spend vs cap with reserved
+  amount, per-task/objective caps, agents active, subscription runtime
+  limits with the service reset message, task counts. Sections: cost per
+  model (single-hue bar, aggregated per model), measured outcomes per model,
+  adaptive routing order with n/p/cost, lessons, recent tasks. Status
+  colours ship with text labels; palette validated for light and dark via
+  the dataviz validator. No value on the page is computed outside the
+  telemetry store, task store or ledger.

@@ -9,6 +9,7 @@
   uv run python scripts/fleet.py eval --capability coding_worker [--models a,b] [--tasks id1,id2]
   uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
   uv run python scripts/fleet.py lessons [--capability X]    # what reviews/evals taught the workers
+  uv run python scripts/fleet.py dashboard [--port 8765]     # command center (reads real telemetry)
 """
 from __future__ import annotations
 
@@ -191,6 +192,14 @@ def cmd_lessons(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dashboard(a: argparse.Namespace) -> int:
+    import uvicorn
+    from mix_agents.dashboard.server import create_app
+    print(f"command center: http://127.0.0.1:{a.port}")
+    uvicorn.run(create_app(), host="127.0.0.1", port=a.port, log_level="warning")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -202,6 +211,7 @@ def main() -> int:
     ev = sub.add_parser("eval"); ev.add_argument("--capability", default="coding_worker"); ev.add_argument("--models"); ev.add_argument("--tasks"); ev.set_defaults(fn=cmd_eval)
     ro = sub.add_parser("routing"); ro.add_argument("--task-class"); ro.set_defaults(fn=cmd_routing)
     le = sub.add_parser("lessons"); le.add_argument("--capability"); le.set_defaults(fn=cmd_lessons)
+    db = sub.add_parser("dashboard"); db.add_argument("--port", type=int, default=8765); db.set_defaults(fn=cmd_dashboard)
     a = p.parse_args()
     return a.fn(a)
 

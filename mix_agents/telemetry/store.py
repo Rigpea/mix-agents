@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS executions (
   manager_verdict TEXT, manager_score REAL, escalation_reason TEXT, final_status TEXT, runtime_kind TEXT, error TEXT,
   source TEXT DEFAULT 'fleet', score REAL
 );
+CREATE TABLE IF NOT EXISTS activity (
+  task_id TEXT PRIMARY KEY, objective_id TEXT, role TEXT, model TEXT, status TEXT, detail TEXT,
+  started_at REAL, updated_at REAL, tool_calls INTEGER DEFAULT 0, cost_usd REAL
+);
 CREATE TABLE IF NOT EXISTS lessons (
   id INTEGER PRIMARY KEY AUTOINCREMENT, capability TEXT, task_class TEXT, text TEXT, count INTEGER NOT NULL DEFAULT 1,
   origin TEXT, updated_at REAL, UNIQUE(capability, task_class, text)
@@ -147,3 +151,23 @@ class TelemetryStore:
                              WHERE capability=? AND (task_class=? OR task_class='') ORDER BY count DESC, updated_at DESC LIMIT ?""",
                           (capability, task_class or "", k))
         return rows
+
+    # ---- live activity (what each agent is doing right now) ----------------------------------------
+    def set_activity(self, task_id: str, *, role: str, model: str | None, status: str, detail: str = "",
+                     objective_id: str | None = None, tool_calls: int = 0, cost_usd: float | None = None) -> None:
+        import time as _t
+        now = _t.time()
+        with self._lock:
+            self._conn.execute("""INSERT INTO activity (task_id, objective_id, role, model, status, detail, started_at, updated_at, tool_calls, cost_usd)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(task_id) DO UPDATE SET role=excluded.role, model=COALESCE(excluded.model, activity.model),
+                  status=excluded.status, detail=excluded.detail, updated_at=excluded.updated_at,
+                  objective_id=COALESCE(excluded.objective_id, activity.objective_id),
+                  tool_calls=excluded.tool_calls, cost_usd=COALESCE(excluded.cost_usd, activity.cost_usd)""",
+                               (task_id, objective_id, role, model, status, detail[:300], now, now, tool_calls, cost_usd))
+            self._conn.commit()
+
+    def activities(self, since_s: float = 3600) -> list[dict]:
+        import time as _t
+        return self._rows("SELECT * FROM activity WHERE updated_at >= ? ORDER BY (status='running') DESC, updated_at DESC",
+                          (_t.time() - since_s,))
