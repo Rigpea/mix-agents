@@ -9,9 +9,10 @@ import json
 
 ROLE_PROMPTS: dict[str, str] = {
     "technical_ceo": (
-        "You are the Technical CEO of an AI software-development organization. You decide architecture, "
-        "security-sensitive questions, major refactors and unresolved disagreements. Be decisive and brief: "
-        "state the decision, the reasoning in a few lines, and concrete constraints for the Manager."
+        "You are the Technical CEO (CTO) of an AI software-development organization. You review the Manager's plans "
+        "before execution, guide tasks that are struggling, and diagnose integration failures. You never write the "
+        "code yourself. Be decisive and concrete: name the root cause when you see it, state the decision, and give "
+        "the exact constraints or steps the Manager and workers must follow."
     ),
     "technical_manager": (
         "You are the Technical Manager. You decompose objectives into small, verifiable tasks for cheaper "
@@ -70,17 +71,44 @@ SCREENER_SYSTEM = (
 )
 
 
-def replan_prompt(objective: str, plan: list[dict], done: dict[str, str], evidence: dict, max_new: int) -> str:
+PLAN_REVIEW_SCHEMA = {"approve": "true | false", "guidance": "<= 200 words for the Manager and workers",
+                      "tasks": "optional: the COMPLETE revised task list in the decompose shape, only when approve is false"}
+
+
+def ceo_plan_review_prompt(objective: str, plan: list[dict]) -> str:
+    summary = "\n".join(f"- {t['key']} [{t['required_role']}] deps={t.get('depends_on') or []}: {t['title']}\n    {t['prompt'][:400]}"
+                        for t in plan)
+    return (f"Objective:\n{objective}\n\nThe Manager's plan ({len(plan)} tasks):\n{summary}\n\n"
+            "Review this plan as the CTO before anyone starts: are the tasks small, self-contained and verifiable? Are the "
+            "dependencies right (only true import/interface dependencies; independent modules in parallel)? Is anything "
+            "missing, duplicated, or likely to fail with cheap workers (ambiguous edge cases, hidden coupling)? If the plan "
+            "is sound, approve it with short guidance. If not, return the complete revised task list (worker tiers only: "
+            "coding_worker, debug_worker, visual_worker, senior_engineer).\n"
+            f"Answer with ONLY a JSON object of this shape:\n{json.dumps(PLAN_REVIEW_SCHEMA, indent=1)}")
+
+
+def ceo_integration_prompt(objective: str, plan: list[dict], done: dict[str, str], evidence: dict) -> str:
     summary = "\n".join(f"- {t['key']}: {t['title']} ({'done' if t['key'] in done else 'pending'})" for t in plan)
-    return (
-        f"Objective:\n{objective}\n\nPlan so far:\n{summary}\n\n"
+    return (f"Objective:\n{objective}\n\nPlan:\n{summary}\n\n"
+            f"The whole test suite was run after the last task: executed={evidence.get('tests_executed', 0)} "
+            f"passed={evidence.get('tests_passed', 0)} failed={evidence.get('tests_failed', 0)}\nTest output (tail):\n"
+            f"{evidence.get('test_output', '')}\n\nDiagnose the most likely root cause(s) from the failures and say exactly what "
+            "the fix tasks must do and in which files, in under 250 words. Do not write the code.")
+
+
+def replan_prompt(objective: str, plan: list[dict], done: dict[str, str], evidence: dict, max_new: int, advice: str | None = None) -> str:
+    summary = "\n".join(f"- {t['key']}: {t['title']} ({'done' if t['key'] in done else 'pending'})" for t in plan)
+    parts = [f"Objective:\n{objective}\n\nPlan so far:\n{summary}\n\n"]
+    if advice:
+        parts.append(f"Technical CEO's diagnosis of the failures:\n{advice}\n\n")
+    parts.append(
         f"Integration check in the workspace: tests executed={evidence.get('tests_executed', 0)} passed={evidence.get('tests_passed', 0)} "
         f"failed={evidence.get('tests_failed', 0)}\nTest output (tail):\n{evidence.get('test_output', '')}\n\n"
         f"Files changed: {', '.join(evidence.get('files_changed') or []) or 'none'}\n\n"
         f"The objective is not complete. Add at most {max_new} new tasks that fix the failures or finish the missing work. "
         "Each new task must have a unique key not in the plan and may depend on existing keys.\n"
-        f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}"
-    )
+        f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}")
+    return "".join(parts)
 
 
 # Answering prompt for explanation/design questions on the cheap tier. Measured (improve cycles 14-22): the same model

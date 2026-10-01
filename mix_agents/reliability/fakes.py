@@ -67,3 +67,13 @@ class ScriptedRuntime(ClaudeRuntime):
 def limited(runtime_name: str, seconds_from_now: float | None, limit_type: str = "five_hour") -> RuntimeLimited:
     resets_at = (time.time() + seconds_from_now) if seconds_from_now is not None else None
     return RuntimeLimited(runtime_name, resets_at, limit_type if seconds_from_now is not None else None, "scenario")
+
+
+def quiet_ceo(policy):
+    """Test helper: run the Manager without the CTO's plan review, per-attempt guidance and integration diagnosis, so
+    scenarios that script no CEO responses keep their original meaning. Tests of the CTO features set these themselves."""
+    policy.plan_review_profiles = set()
+    policy.consult_after_failed_attempts = 10**6
+    policy.integration_advice = False
+    return policy
+

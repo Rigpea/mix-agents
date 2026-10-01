@@ -639,4 +639,19 @@ machine-read configuration.
   wall time; the lone cheap worker 37/42. Caps restored to normal; the
   improve loop resumed; `fleet.py improve --categories` can include `long`
   on demand.
+- **2026-10-01 (afternoon)** **Owner's decision: the senior models guide, not
+  stand back.** The night's cost-minimising defaults (CEO at most once per
+  task after a retry; Opus skipping confirmation on green evidence; 4
+  attempts per task) were replaced. Now: the Technical CEO (Fable) reviews
+  the Manager's plan before execution for medium and large profiles and
+  may replace it (`ceo_plan_review_prompt`, JSON approve/guidance/tasks;
+  guidance is appended to every task prompt); is consulted on every
+  rejected attempt from attempt 2 on, each consultation resetting the
+  task's retry budget (`consult_after_failed_attempts`); and diagnoses
+  integration failures before the Manager re-plans (`integration_advice`,
+  diagnosis injected into the replan prompt). Opus evaluates every accepted
+  task (`review.auto_accept: off`; `evidence` stays available as a cost
+  mode). `max_attempts_per_task` 4 -> 8 and `max_consults_per_objective`
+  10 are safety stops against runaway loops, not restraint. Measured cost
+  of the previous defaults vs these is recorded in the next suite.
 

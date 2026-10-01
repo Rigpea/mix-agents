@@ -33,7 +33,8 @@ def make(tmp_path, guard, *, worker, screener=None, manager, senior=(), ceo=(), 
                 "senior_engineer": ScriptedRuntime("senior_engineer", list(senior)),
                 "technical_ceo": ScriptedRuntime("technical_ceo", list(ceo))}
     fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts, runtimes=runtimes)
-    return fleet, clients, (policy or Policy.load(settings.CONFIG_DIR / "policies.yaml"))
+    from mix_agents.reliability.fakes import quiet_ceo
+    return fleet, clients, (policy or quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml")))
 
 
 def test_policy_loads_profiles_and_review_tiers():
@@ -205,3 +206,86 @@ async def test_test_writing_task_cannot_change_code_under_test(tmp_path, guard):
         assert (sb.root / "m.py").read_text() == "def f(): return 2\n"               # fixed by the follow-up task
     finally:
         sb.remove()
+
+
+# ---- CTO oversight (owner's decision 2026-10-01): plan review, guidance on struggling tasks, integration diagnosis ----
+def _cto_policy(policy):
+    policy.plan_review_profiles = {"medium", "large", "small"}
+    policy.consult_after_failed_attempts = 2
+    policy.integration_advice = True
+    policy.max_consults_per_objective = 10
+    return policy
+
+
+@pytest.mark.asyncio
+async def test_ceo_reviews_plan_and_can_replace_it(tmp_path, guard):
+    revised = json.dumps({"approve": False, "guidance": "split the CLI from the core",
+                          "tasks": [{"key": "core", "title": "core", "task_class": "feature_coding", "required_role": "coding_worker", "prompt": "write core", "acceptance_criteria": ["x"], "depends_on": []},
+                                    {"key": "cli", "title": "cli", "task_class": "feature_coding", "required_role": "coding_worker", "prompt": "write cli", "acceptance_criteria": ["x"], "depends_on": ["core"]}]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="a"), result(content="b")],
+                                  manager=[PLAN2, verdict("accept", 0.9), verdict("accept", 0.9)], ceo=[revised])
+    _cto_policy(policy)
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and set(r["outputs"]) == {"core", "cli"} and r["ceo_consults"] == 1
+    assert "split the CLI from the core" in clients["cheap/model"].requests[0].messages[-1].content     # guidance reaches workers
+    assert len(fleet.runtimes["technical_ceo"].prompts) == 1 and "Review this plan" in fleet.runtimes["technical_ceo"].prompts[0]
+
+
+@pytest.mark.asyncio
+async def test_ceo_approves_plan_with_guidance(tmp_path, guard):
+    fleet, clients, policy = make(tmp_path, guard, worker=[result(content="a"), result(content="b")],
+                                  manager=[PLAN2, verdict("accept", 0.9), verdict("accept", 0.9)],
+                                  ceo=[json.dumps({"approve": True, "guidance": "keep functions pure"})])
+    _cto_policy(policy)
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
+    assert state["objective_result"]["status"] == "succeeded" and set(state["objective_result"]["outputs"]) == {"t1", "t2"}
+    assert "keep functions pure" in clients["cheap/model"].requests[0].messages[-1].content
+
+
+@pytest.mark.asyncio
+async def test_ceo_guides_every_struggling_attempt_and_resets_retries(tmp_path, guard):
+    # t1 is rejected 3 times then accepted: the CTO is consulted at attempts 2 and 3 (not once), each resetting retries
+    fleet, clients, policy = make(tmp_path, guard,
+                                  worker=[result(content="v1"), result(content="v2"), result(content="v3"), result(content="v4"), result(content="t2")],
+                                  manager=[PLAN2, verdict("retry", 0.2, "wrong edge case"), verdict("retry", 0.3, "still wrong"),
+                                           verdict("retry", 0.4, "closer"), verdict("accept", 0.9), verdict("accept", 0.9)],
+                                  ceo=["Decision: handle the empty input first.", "Decision: the loop bound is off by one."])
+    _cto_policy(policy); policy.plan_review_profiles = set(); policy.max_retries = 1
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and r["tasks"]["t1"]["attempts"] == 4 and r["tasks"]["t1"]["role"] == "coding_worker"
+    assert len(fleet.runtimes["technical_ceo"].prompts) == 2 and r["ceo_consults"] == 2
+    assert "handle the empty input first" in clients["cheap/model"].requests[2].messages[-1].content   # attempt 3 carried the guidance
+
+
+@pytest.mark.asyncio
+async def test_ceo_diagnosis_feeds_the_replan(tmp_path, guard):
+    w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "m.py", "content": "def f(): return 1\n"}),
+                                               tool_call("c2", "write_file", {"path": "test_m.py", "content": "from m import f\ndef test_f(): assert f() == 2\n"})]
+    w2 = result(content=None); w2.tool_calls = [tool_call("c3", "edit_file", {"path": "m.py", "old_text": "return 1", "new_text": "return 2"})]
+    plan1 = json.dumps({"tasks": [{"key": "t1", "title": "impl", "task_class": "feature_coding", "required_role": "coding_worker",
+                                   "prompt": "write m.py and test_m.py", "acceptance_criteria": ["x"], "depends_on": []}]})
+    replan = json.dumps({"tasks": [{"key": "fix1", "title": "fix f", "task_class": "bug_diagnosis", "required_role": "coding_worker",
+                                    "prompt": "make f return 2", "acceptance_criteria": ["tests pass"], "depends_on": ["t1"]}]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[w1, result(content="wrote"), w2, result(content="fixed")],
+                                  manager=[plan1, verdict("accept", 0.9), replan, verdict("accept", 0.9)],
+                                  ceo=["Root cause: f returns 1; the test expects 2. Fix m.py only."])
+    _cto_policy(policy); policy.plan_review_profiles = set()
+    state, _ = await submit(fleet, {"objective": "x", "sandbox_temp": True, "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and "fix1" in r["outputs"]
+    assert "Root cause: f returns 1" in fleet.runtimes["technical_manager"].prompts[2]            # the replan prompt carries the diagnosis
+    assert len(fleet.runtimes["technical_ceo"].prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_consult_cap_is_a_safety_stop(tmp_path, guard):
+    fleet, clients, policy = make(tmp_path, guard,
+                                  worker=[result(content=f"v{i}") for i in range(10)],
+                                  manager=[PLAN2] + [verdict("retry", 0.1, "no")] * 9,
+                                  ceo=["guidance"] * 9)
+    _cto_policy(policy); policy.plan_review_profiles = set(); policy.max_consults_per_objective = 1; policy.max_attempts = 4; policy.max_retries = 1
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "failed" and len(fleet.runtimes["technical_ceo"].prompts) == 1

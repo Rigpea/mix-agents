@@ -66,7 +66,8 @@ def make(tmp_path, guard, worker_client, screener_n=4):
     runtimes = {"technical_manager": ScriptedRuntime("technical_manager", [PLAN_AB, verdict("accept", 0.9), verdict("accept", 0.9)]),
                 "senior_engineer": ScriptedRuntime("senior_engineer", []), "technical_ceo": ScriptedRuntime("technical_ceo", [])}
     fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts, runtimes=runtimes)
-    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    from mix_agents.reliability.fakes import quiet_ceo
+    policy = quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
     policy.review_auto_accept = "evidence"
     return fleet, policy
 

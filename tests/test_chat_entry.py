@@ -32,7 +32,8 @@ def chat(guard):
     store = TaskStore()
     fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts,
                          runtimes={"technical_manager": ScriptedRuntime("technical_manager", [PLAN2, verdict("accept"), verdict("accept")])})
-    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    from mix_agents.reliability.fakes import quiet_ceo
+    policy = quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
     logs = []
     return ChatSession(fleet, policy, director=build_fleet_director(fleet, policy=policy), log=logs.append), clients, logs
 

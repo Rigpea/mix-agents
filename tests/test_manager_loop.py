@@ -38,7 +38,8 @@ def fleet_with(cmap, guard, sink, worker_outputs, manager_script, senior_script=
 
 @pytest.fixture
 def policy():
-    return Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    from mix_agents.reliability.fakes import quiet_ceo
+    return quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
 
 
 async def run_objective(director, objective="build add()"):

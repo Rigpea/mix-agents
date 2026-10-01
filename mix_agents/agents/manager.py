@@ -27,7 +27,7 @@ from google.adk.events import Event, EventActions
 from google.genai import types
 
 from mix_agents.agents.lessons import lessons_block, record_rejection
-from mix_agents.agents.prompts import (
+from mix_agents.agents.prompts import (ceo_integration_prompt, ceo_plan_review_prompt,
     ROLE_PROMPTS, SCREENER_SYSTEM, decompose_prompt, replan_prompt, review_prompt, worker_prompt_with_feedback,
 )
 from mix_agents.budgets import BudgetExceeded
@@ -75,6 +75,10 @@ class Policy:
     review_final: str = "opus"            # opus | cheap
     screener_capability: str = "reviewer"
     review_auto_accept: str = "off"       # off | evidence  (evidence: screener accept + harness-run tests passing => no Opus confirm)
+    consult_after_failed_attempts: int = 2   # CEO consulted on every rejected attempt from this attempt number on
+    max_consults_per_objective: int = 10     # safety stop
+    plan_review_profiles: set[str] = field(default_factory=set)
+    integration_advice: bool = True
     parallel_tasks: int = 1               # independent worker-tier tasks executed concurrently in private worktrees (1 = sequential)
 
     @classmethod
@@ -90,6 +94,10 @@ class Policy:
                    threshold=float(m.get("acceptance_threshold", 0.7)),
                    reassign_chain={k: list(v or []) for k, v in (d.get("reassign_chain") or {}).items()},
                    escalate_to=e.get("to_role", "technical_ceo"), escalation_reasons=set(e.get("reasons") or []),
+                   consult_after_failed_attempts=int(e.get("consult_after_failed_attempts", 2)),
+                   max_consults_per_objective=int(e.get("max_consults_per_objective", 10)),
+                   plan_review_profiles=set(e.get("plan_review_profiles") or []),
+                   integration_advice=bool(e.get("integration_advice", True)),
                    profiles=profiles, default_profile=d.get("default_profile", "medium"),
                    review_first_pass=r.get("first_pass", "cheap"), review_final=r.get("final", "opus"),
                    screener_capability=r.get("screener_capability", "reviewer"),
@@ -375,6 +383,32 @@ class ManagerAgent(BaseAgent):
                     raise _Stop("failed", f"decompose: {e}")
                 yield _ev(ctx, self.name, f"PLAN {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered())
                           + (f"  (role coerced: {', '.join(plan.coerced)})" if plan.coerced else ""), {"plan": plan.tasks})
+                if profile.name in self.policy.plan_review_profiles and self.policy.escalate_to in self.fleet.runtimes:
+                    # the CTO reviews the plan before anyone starts; may approve with guidance or replace the task list
+                    try:
+                        text = await self._runtime_call(self.policy.escalate_to, ceo_plan_review_prompt(objective, plan.tasks),
+                                                        task_id=f"{obj_id}-plan-review", task_class="plan_review", objective_id=obj_id)
+                        d = parse_json_block(text)
+                    except RuntimeLimited as e:
+                        raise self._limited(e)
+                    except ValueError:
+                        d = {"approve": True, "guidance": ""}
+                    summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
+                    guidance = str(d.get("guidance") or "").strip()
+                    approve = d.get("approve") in (True, "true", "True")
+                    if not approve and d.get("tasks"):
+                        try:
+                            revised = Plan.parse(json.dumps({"tasks": d["tasks"]}), profile.max_tasks)
+                            plan = revised
+                            yield _ev(ctx, self.name, f"CEO PLAN REVIEW: revised to {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered()),
+                                      {"plan": plan.tasks})
+                        except ValueError as e:
+                            yield _ev(ctx, self.name, f"CEO PLAN REVIEW: revision unparseable ({e}); keeping the Manager's plan")
+                    else:
+                        yield _ev(ctx, self.name, f"CEO PLAN REVIEW: approved. {guidance[:160]}")
+                    if guidance:
+                        for t in plan.tasks:
+                            t["prompt"] = t["prompt"] + f"\n\nTechnical CEO guidance for this plan:\n{guidance}"
             save("running", plan.tasks, sandbox)
 
             # 2. execute (dependency order; follow-ups may be appended by reviews and replans)
@@ -391,8 +425,18 @@ class ManagerAgent(BaseAgent):
                                 raise _Stop("failed", f"integration failed after {replans} replans: {ev.get('tests_failed')} failing tests",
                                             integration=summary["integration"])
                             replans += 1
+                            advice = None
+                            if self.policy.integration_advice and self.policy.escalate_to in self.fleet.runtimes \
+                                    and summary.get("ceo_consults", 0) < self.policy.max_consults_per_objective:
+                                try:
+                                    advice = await self._runtime_call(self.policy.escalate_to, ceo_integration_prompt(objective, plan.tasks, done, ev),
+                                                                      task_id=f"{obj_id}-integration{replans}", task_class="integration_advice", objective_id=obj_id)
+                                except RuntimeLimited as e:
+                                    raise self._limited(e)
+                                summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
+                                yield _ev(ctx, self.name, f"CEO DIAGNOSIS (integration): {advice[:160]}")
                             try:
-                                d = parse_json_block(await self._manager_call(replan_prompt(objective, plan.tasks, done, ev, max_new=3),
+                                d = parse_json_block(await self._manager_call(replan_prompt(objective, plan.tasks, done, ev, max_new=3, advice=advice),
                                                                               task_id=f"{obj_id}-replan{replans}", task_class="replan", objective_id=obj_id))
                             except RuntimeLimited as e:
                                 raise self._limited(e)
@@ -512,7 +556,6 @@ class ManagerAgent(BaseAgent):
         role, attempt, feedback, prior = spec["required_role"], 0, None, None
         chain = list(self.policy.reassign_chain.get(role, []))
         retries_left = self.policy.max_retries
-        ceo_advised = False
         t = task_row or self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
                                                   required_role=role, spec=spec, parent_id=obj_id))
         final: dict | None = None
@@ -573,10 +616,12 @@ class ManagerAgent(BaseAgent):
                 t.status, t.result, t.attempts = "succeeded", {"content": output, "score": verdict.score, "role": role, "attempts": attempt}, attempt
                 final = {"status": "succeeded", "role": role, "attempts": attempt, "score": verdict.score, "task_id": t.id}
                 break
+            ceo_available = (self.policy.escalate_to in self.fleet.runtimes
+                             and summary.get("ceo_consults", 0) < self.policy.max_consults_per_objective)
             if verdict.verdict == "escalate":
                 reason = verdict.escalation_reason
                 allowed = (reason in self.policy.escalation_reasons and (attempt >= 2 or reason == "security_sensitive")
-                           and not ceo_advised and self.policy.escalate_to in self.fleet.runtimes)
+                           and ceo_available)
                 if not allowed:
                     verdict = Verdict("retry", verdict.score, f"escalation refused ({reason}, attempt {attempt}); fix: {verdict.feedback}")
                 else:
@@ -584,7 +629,7 @@ class ManagerAgent(BaseAgent):
                         advice = await self._ceo_advice(spec, output, reason, verdict.feedback, objective_id=obj_id, task_id=t.id)
                     except RuntimeLimited as e:
                         raise self._limited(e)
-                    ceo_advised = True
+                    summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
                     yield _ev(ctx, self.name, f"CEO DECISION for {t.id} ({reason}): {advice[:120]}")
                     feedback = f"Technical CEO decision ({reason}):\n{advice}\n\nReviewer feedback: {verdict.feedback}"
                     prior, retries_left = output, self.policy.max_retries
@@ -594,20 +639,36 @@ class ManagerAgent(BaseAgent):
                 t.status, t.error = "failed", f"attempt cap {self.policy.max_attempts} reached; last feedback: {feedback}"
                 final = {"status": "failed", "role": role, "attempts": attempt, "feedback": t.error, "task_id": t.id}
                 break
+            # A struggling task gets the CTO's guidance on every rejected attempt from consult_after on (owner's
+            # decision 2026-10-01: senior models guide whenever work struggles; the per-objective consult cap is a safety stop).
+            if attempt >= self.policy.consult_after_failed_attempts and ceo_available:
+                try:
+                    advice = await self._ceo_advice(spec, output, f"struggling (attempt {attempt}, {role})", feedback, objective_id=obj_id, task_id=t.id)
+                except RuntimeLimited as e:
+                    raise self._limited(e)
+                summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
+                yield _ev(ctx, self.name, f"CEO GUIDANCE for {t.id} (attempt {attempt}): {advice[:120]}")
+                feedback = f"Technical CEO guidance (attempt {attempt}):\n{advice}\n\nReviewer feedback: {feedback}"
+                if verdict.verdict == "reassign" and chain:
+                    role = chain.pop(0)
+                retries_left = self.policy.max_retries
+                continue
             if verdict.verdict == "retry" and retries_left > 0:
                 retries_left -= 1
                 continue
             if chain:
                 role, retries_left = chain.pop(0), self.policy.max_retries
                 continue
-            if not ceo_advised and self.policy.escalate_to in self.fleet.runtimes:
+            if ceo_available:
+                # reassign chain exhausted before the consult threshold: one CEO decision, then a final attempt
                 try:
                     advice = await self._ceo_advice(spec, output, "reassign_chain_exhausted", feedback, objective_id=obj_id, task_id=t.id)
                 except RuntimeLimited as e:
                     raise self._limited(e)
-                ceo_advised = True
+                summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
                 yield _ev(ctx, self.name, f"CEO DECISION for {t.id} (reassign_chain_exhausted): {advice[:120]}")
                 feedback = f"Technical CEO decision (reassign chain exhausted):\n{advice}\n\nLast reviewer feedback: {feedback}"
+                ceo_available = False
                 retries_left = 0
                 continue
             t.status, t.error = "failed", feedback

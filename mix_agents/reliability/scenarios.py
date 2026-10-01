@@ -81,7 +81,8 @@ async def submit(fleet: FleetContext, req: dict, policy: Policy | None = None, s
 
 
 def _policy() -> Policy:
-    return Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    from .fakes import quiet_ceo
+    return quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
 
 
 # ---- scenarios ------------------------------------------------------------------------------------------------

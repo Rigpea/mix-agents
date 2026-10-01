@@ -66,7 +66,7 @@
 <table>
   <tr><th>Situation</th><th>Recommendation</th><th>Why</th></tr>
   <tr><td>Small coding task, you only care about wall-clock time</td><td>Plain Claude Code with Opus</td><td>Same correctness, about 4x faster on tasks that take Opus 30 seconds</td></tr>
-  <tr><td>Anything multi-file, or many tasks per day, or you are near a usage limit</td><td>The fleet</td><td>Same correctness on every hidden test measured, 7 to 14x fewer frontier tokens, 30 to 87% of Opus-alone's subscription cost, hard caps, resumable, verified by harness-run tests</td></tr>
+  <tr><td>Anything multi-file, or many tasks per day, or you are near a usage limit</td><td>The fleet</td><td>Same correctness on every hidden test measured, far fewer frontier tokens, hard caps, resumable, verified by harness-run tests, with Opus evaluating every task and Fable guiding anything that struggles</td></tr>
   <tr><td>Explanations and maths questions</td><td>The fleet's chat</td><td>Cheap tier, near-zero cost, maths computed in a sandbox rather than guessed</td></tr>
   <tr><td>Design questions</td><td>The fleet's chat (routes to Opus automatically)</td><td>The benchmark measured the cheap tier as not good enough on design; the learned policy sends those to Opus</td></tr>
 </table>
@@ -98,10 +98,11 @@ uv run python scripts/fleet.py chat --repo /path/to/your/project</pre>
 <ol>
   <li><b>Sandbox.</b> A git worktree of your repository is created under <code>state/local/worktrees/&lt;objective id&gt;</code> on a branch named <code>mix/&lt;objective id&gt;</code>. Your checkout is never touched. Workers see only that worktree; they never receive <code>.env</code>, keys, or other repositories.</li>
   <li><b>Plan.</b> Opus decomposes the objective into small tasks for cheap workers, with dependencies declared only where one task must import another's code. Frontier roles cannot be assigned implementation tasks; the Manager refuses such plans.</li>
+  <li><b>CTO plan review.</b> For medium and large objectives, Fable reviews the plan before execution: it approves it with guidance that every worker then sees, or returns a revised task list.</li>
   <li><b>Execution.</b> Independent tasks run in parallel (two at a time for medium, three for large), each in a private fork of the sandbox; results merge back in plan order. Workers have confined tools: list, read, search, write, edit, and an allow-listed command runner with no shell operators.</li>
   <li><b>Evidence.</b> After every task the harness itself runs the workspace tests and records the diff and the counts. Agents cannot fake or forget this. A test-writing task may not change the code under test; such edits are discarded before the tests run.</li>
-  <li><b>Review.</b> A cheap screener reviews first; Opus confirms only accepted work, and skips even that when the harness evidence is green. Rejections carry feedback into the retry. A task that keeps failing is reassigned up the chain; Fable may be consulted once for a decision. Tests that expose a bug in an earlier task's code are accepted and a fix task is added.</li>
-  <li><b>Integration.</b> When the plan is done the whole test suite runs. Failures trigger a bounded re-plan (one to three rounds depending on profile).</li>
+  <li><b>Review.</b> A cheap screener filters obvious rejections; Opus evaluates every accepted task against the diff and the harness evidence. Rejections carry feedback into the retry. From a task's second failed attempt on, Fable is consulted on every rejection: it names the root cause and the constraints, and the task's retry budget resets. Tasks that still fail are reassigned up the chain (to Sonnet). Tests that expose a bug in an earlier task's code are accepted and a fix task is added. Safety stops only: 8 attempts per task, 10 CTO consultations per objective.</li>
+  <li><b>Integration.</b> When the plan is done the whole test suite runs. On failure Fable diagnoses the root cause first, then Opus re-plans with that diagnosis (one to three rounds depending on profile).</li>
   <li><b>Result.</b> You get the branch name, the list of files changed, the integration test counts, and a receipt.</li>
 </ol>
 <h3>4.2 Picking up the work</h3>
@@ -135,7 +136,7 @@ LLMs that ran: claude-opus-5-5, deepseek/deepseek-v4.1-flash, qwen/qwen3.7-flash
   <li><b>api</b> rows are real dollars charged to your OpenRouter credit, reported by the gateway per call.</li>
   <li><b>subscription</b> rows are not billed. The "sub (~$)" figure is what the same tokens would have cost on the API, as reported by Claude Code; it is the comparable measure of how much of your subscription window the prompt consumed.</li>
   <li><b>cached</b> is Claude Code's prompt cache; large cached counts are cheap but still count toward usage limits.</li>
-  <li>The goal of the system is to keep the subscription rows small. In normal operation Fable appears on no receipts; Opus appears once for the plan and once per task it has to confirm.</li>
+  <li>The subscription rows are where the senior models' oversight shows: Opus once for the plan and once per accepted task; Fable for the plan review (medium and large), for each struggling attempt it guides, and for each integration diagnosis.</li>
 </ul>
 
 <h2>6. The dashboard and the report</h2>

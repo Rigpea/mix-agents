@@ -38,10 +38,11 @@ uv run python scripts/fleet.py chat --repo /path/to/your/project
 
 - Questions are answered by the cheap tier, verified for material errors, with maths computed in a scratch sandbox.
   Design questions route to Opus because the benchmark measured the cheap tier as not good enough there.
-- Build requests ("add X with tests", "fix Y", "refactor Z") open an objective: Opus writes a plan, cheap workers
-  implement in a git worktree of your repo (never your checkout), the harness runs your tests after every task, a cheap
-  screener reviews, Opus confirms only what the evidence does not already prove, the whole suite runs at the end, and
-  you get a branch name plus a receipt.
+- Build requests ("add X with tests", "fix Y", "refactor Z") open an objective: Opus writes a plan, Fable (the CTO)
+  reviews it before anyone starts (medium and large), cheap workers implement in a git worktree of your repo (never
+  your checkout), the harness runs your tests after every task, a cheap screener filters obvious rejections and Opus
+  evaluates every accepted task, Fable guides any task that is still failing from its second attempt on and diagnoses
+  integration failures before a re-plan, the whole suite runs at the end, and you get a branch name plus a receipt.
 - Every prompt prints a receipt: calls, tokens and API dollars per model, nominal subscription cost, which models ran.
 - One-shot: `fleet.py chat --repo PATH -p "your prompt"`.
 
