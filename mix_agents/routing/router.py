@@ -86,8 +86,10 @@ class Router:
     def __init__(self, cmap: CapabilityMap, guard: BudgetGuard, sink: TelemetrySink,
                  client_factory: ClientFactory, has_key: Callable[[str], bool],
                  retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None,
-                 key_remaining: Callable[[str], float | None] | None = None, ranker: Any = None):
+                 key_remaining: Callable[[str], float | None] | None = None, ranker: Any = None,
+                 provider_health: Callable[[str], list[str]] | None = None):
         self.cmap = cmap
+        self.provider_health = provider_health   # model -> hosts to ignore (measured slow); None = gateway order
         self._key_remaining = key_remaining
         self.ranker = ranker   # AdaptiveRanker or None (static order)
         self.guard = guard
@@ -111,6 +113,12 @@ class Router:
     def _call_with_retry(self, cand: Candidate, req: CompletionRequest) -> CompletionResult:
         """Retry transient errors (429/5xx/network) on the same candidate with exponential backoff."""
         attempt = 0
+        if self.provider_health is not None:
+            ignore = self.provider_health(cand.model)
+            if ignore:
+                prov = dict(req.extra.get("provider", {}))
+                prov["ignore"] = sorted(set(prov.get("ignore", [])) | set(ignore))
+                req.extra = {**req.extra, "provider": prov}
         while True:
             attempt += 1
             try:

@@ -41,6 +41,15 @@ scheduler:
 
 # Adaptive routing (Phase 11): reorder capability candidates from MEASURED
 # outcomes in telemetry (fleet runs with Manager verdicts + eval harness runs).
+# Provider health: keep OpenRouter's price sort but exclude hosts that telemetry shows are far slower than the
+# fastest host for the same model (measured 2026-09-30: one host averaged 40 s/call vs 2 s on two others).
+provider_health:
+  enabled: true
+  min_samples: 5      # a host needs this many recorded calls before it can be excluded (or be the reference)
+  ratio: 5.0          # excluded when avg latency > ratio x fastest host's avg ...
+  floor_s: 10.0       # ... and > this many seconds (never exclude hosts that are merely slower but still fast)
+  window_s: 604800    # look at the last 7 days of calls
+
 adaptive_routing:
   enabled: true
   min_samples: 5          # a model needs this many measured runs to be "qualified"

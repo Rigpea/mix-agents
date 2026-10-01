@@ -7,6 +7,8 @@ Every number comes from recorded executions; nothing is estimated here.
 """
 from __future__ import annotations
 
+import time
+
 import json
 import sqlite3
 import threading
@@ -68,6 +70,22 @@ class TelemetryStore:
 
     def _rows(self, sql: str, args: tuple = ()) -> list[dict]:
         return [dict(r) for r in self._conn.execute(sql, args).fetchall()]
+
+    def provider_stats(self, model: str, *, window_s: int = 7 * 86400) -> list[dict]:
+        """Per-host latency for one model (API rows only, every source incl. tool rounds). Host names are stored as
+        'openrouter/<Host>'; the gateway prefix is stripped so the result can be passed back as provider.ignore."""
+        rows = self._rows("""SELECT provider, COUNT(*) AS n, AVG(latency_s) AS avg_latency_s, MAX(latency_s) AS max_latency_s,
+                                    AVG(COALESCE(cost_usd,0)) AS avg_cost_usd
+                             FROM executions WHERE model=? AND runtime_kind='api' AND provider IS NOT NULL
+                               AND started_at >= ? GROUP BY provider""", (model, time.time() - window_s))
+        out = []
+        for r in rows:
+            name = (r["provider"] or "").split("/", 1)[-1]
+            if not name or name == "openrouter":
+                continue
+            out.append({"provider": name, "n": r["n"], "avg_latency_s": round(r["avg_latency_s"] or 0.0, 2),
+                        "max_latency_s": round(r["max_latency_s"] or 0.0, 1), "avg_cost_usd": round(r["avg_cost_usd"] or 0.0, 6)})
+        return sorted(out, key=lambda x: x["avg_latency_s"])
 
     def read_all(self) -> list[dict]:
         rows = self._rows("SELECT * FROM executions ORDER BY id")

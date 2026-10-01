@@ -183,6 +183,17 @@ def cmd_routing(a: argparse.Namespace) -> int:
                 flag = "QUALIFIED" if x.qualified else ("explore" if x.explored else "")
                 cost = f"${x.avg_cost_usd:.6f}" if x.avg_cost_usd is not None else "-"
                 print(f"  {i+1}. {x.candidate.model:34s} n={x.n:<3d} ok={x.successes:<3d} p={x.p_success:.2f} avg_cost={cost:12s} {flag}")
+    health = getattr(r, "provider_health", None)
+    if health is not None and hasattr(health, "explain"):
+        print("\nprovider health (per host, last 7 days; IGNORED = excluded from routing as measured-slow)")
+        for model in dict.fromkeys(c.model for static in r.cmap.capabilities.values() for c in static):
+            if True:
+                rows = health.explain(model)
+                if rows:
+                    print(f"  {model}")
+                    for h in rows:
+                        print(f"    {h['provider']:16s} n={h['n']:<4d} avg={h['avg_latency_s']:6.1f}s max={h['max_latency_s']:6.0f}s "
+                              f"avg_cost=${h['avg_cost_usd']:.6f} {'IGNORED' if h['ignored'] else ''}")
     return 0
 
 
