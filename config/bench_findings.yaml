@@ -214,3 +214,16 @@ findings:
     error. Reading: on long work the pipeline''s frontier-token saving holds (7-13x), its nominal cost is 30-90%
     of Opus alone depending on how many reviews reach Opus, and it is 2-4x slower; the cheap tier alone starts to
     miss at this size, which is what the review loop is for.'
+- date: '2026-10-01'
+  suite: long3
+  title: 'Third long task (backtracking dependency resolver): the lone cheap worker failed 4 of 11; the pipeline
+    11/11 at 11% of Opus-alone''s frontier tokens'
+  text: 'Pipeline (parallel, 12 tasks, 2 retries): 11/11 in 10.0 min, $0.485 nominal, 25k frontier tokens, 1.36M
+    cheap tokens ($0.078 API). Opus alone: 11/11 in 3.0 min, $0.84, 221k frontier tokens. Fable alone: 11/11 in
+    6.0 min, $2.70, 439k. Lone cheap worker: 7/11 after 60 rounds and 2M tokens (constraint operators and the backtracking
+    resolver wrong). Across the three long tasks: pipeline 42/42 hidden tests, Opus alone 42/42, Fable alone 42/42,
+    lone worker 37/42; pipeline frontier tokens 7-14x below Opus alone; nominal cost 30-87% of Opus alone; wall
+    time 1.8-4x longer.'
+  changed: 'Long-task phase closed: caps restored to normal levels and the small improve loop resumed. The long
+    category stays in the benchmark set for future improve cycles (one long task per cycle would cost ~$0.5 nominal,
+    so they run on demand rather than every cycle).'

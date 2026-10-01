@@ -631,4 +631,12 @@ machine-read configuration.
   frontier tokens, $0.80 / $0.60. Fable alone: 287k / 732k tokens, $1.86 /
   $2.35. Lone cheap worker: 17/17, then 13/14 after 60 rounds. Medium
   profile now runs 2 tasks in parallel, large 3.
+- **2026-10-01** **Long task 3 (dependency resolver, suite long3) and phase close.**
+  Pipeline 11/11, 10.0 min, $0.485, 25k frontier tokens; Opus alone 11/11,
+  3.0 min, $0.84, 221k; Fable alone 11/11, 6.0 min, $2.70, 439k; lone
+  worker 7/11. Three long tasks total: pipeline 42/42 at 7-14x fewer
+  frontier tokens than Opus alone, 30-87% of its nominal cost, 1.8-4x its
+  wall time; the lone cheap worker 37/42. Caps restored to normal; the
+  improve loop resumed; `fleet.py improve --categories` can include `long`
+  on demand.
 
