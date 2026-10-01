@@ -34,3 +34,14 @@ findings:
   changed: Prompts clarified; caveats file with exclude_from_learning; failed workspaces retained for diagnosis;
     judge deducts 0.2 per material error; router retries empty reasoning output with more budget then reasoning
     off; slow hosts excluded from routing.
+- date: '2026-10-01'
+  suite: night2-levers
+  title: 'A/B of the three levers: same correctness, half the subscription cost, a third fewer frontier tokens'
+  text: Same 12 coding/debugging tasks through the pipeline with evidence-backed auto-accept, tool-loop elision
+    and provider health on. Pass rate 12/12 both times. Nominal subscription per task $0.212 -> $0.106; frontier
+    tokens 13.5k -> 9.1k; seconds per task 189 -> 132; API dollars $0.0090 -> $0.0077. The pipeline is now below
+    Opus alone on nominal subscription cost ($0.168) at equal pass rate, with ~15% of its frontier tokens. One objective
+    (wordwrap) hit the attempt cap over an edge case the prompt leaves ambiguous, although its hidden tests pass;
+    it is counted as recorded.
+  changed: review.auto_accept=evidence is now the default. The review prompt tells the reviewer to flag, not reject
+    over, an interpretation the acceptance criteria never specified.

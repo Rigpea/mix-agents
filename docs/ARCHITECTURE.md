@@ -461,4 +461,14 @@ machine-read configuration.
   maths (once the cap bug is fixed) and slightly weaker on design. The levers
   now in place for the next suites: evidence-backed auto-accept, tool-loop
   elision, provider health, Q&A scores feeding the ranker.
+- **2026-10-01** **Suite night2-levers (A/B, 12 coding+debugging tasks, pipeline
+  arm) with evidence-backed auto-accept + tool-loop elision + provider health
+  on:** pass 12/12 -> 12/12; nominal subscription per task $0.212 -> $0.106;
+  frontier tokens 13.5k -> 9.1k; latency 189 s -> 132 s; API $0.0090 ->
+  $0.0077. The pipeline is now below Opus alone on nominal cost ($0.168) at
+  equal correctness with ~15% of its frontier tokens. `review.auto_accept:
+  evidence` is the default from here. One objective (wordwrap) hit the
+  attempt cap over an edge case the prompt leaves open although hidden tests
+  pass; the review prompt now says to flag, not reject over, an
+  interpretation the acceptance criteria never specified.
 

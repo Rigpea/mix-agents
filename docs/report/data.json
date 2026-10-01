@@ -1,12 +1,13 @@
 {
- "generated_at": "2026-10-01 02:04:56",
+ "generated_at": "2026-10-01 02:31:29",
  "bench": {
   "summary": {
-   "runs": 148,
+   "runs": 160,
    "excluded_runs": 9,
    "suites": [
     "night1",
     "night1-fix",
+    "night2-levers",
     "smoke"
    ],
    "by_category": {
@@ -24,16 +25,17 @@
      }
     },
     "coding|fleet": {
-     "runs": 11,
+     "runs": 21,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00951,
-     "avg_nominal_usd": 0.1947,
-     "avg_frontier_tokens": 12545,
-     "avg_cheap_tokens": 110288,
-     "avg_latency_s": 177.7,
+     "avg_api_usd": 0.00817,
+     "avg_nominal_usd": 0.1486,
+     "avg_frontier_tokens": 10797,
+     "avg_cheap_tokens": 104702,
+     "avg_latency_s": 150.0,
      "statuses": {
-      "succeeded": 11
+      "failed": 1,
+      "succeeded": 20
      }
     },
     "coding|opus_direct": {
@@ -77,16 +79,16 @@
      }
     },
     "debugging|fleet": {
-     "runs": 2,
+     "runs": 4,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00827,
-     "avg_nominal_usd": 0.2932,
-     "avg_frontier_tokens": 18157,
-     "avg_cheap_tokens": 124646,
-     "avg_latency_s": 343.9,
+     "avg_api_usd": 0.01047,
+     "avg_nominal_usd": 0.2191,
+     "avg_frontier_tokens": 14179,
+     "avg_cheap_tokens": 119474,
+     "avg_latency_s": 269.7,
      "statuses": {
-      "succeeded": 2
+      "succeeded": 4
      }
     },
     "debugging|opus_direct": {
@@ -288,16 +290,16 @@
      }
     },
     "bug_diagnosis|fleet": {
-     "runs": 2,
+     "runs": 4,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00827,
-     "avg_nominal_usd": 0.2932,
-     "avg_frontier_tokens": 18157,
-     "avg_cheap_tokens": 124646,
-     "avg_latency_s": 343.9,
+     "avg_api_usd": 0.01047,
+     "avg_nominal_usd": 0.2191,
+     "avg_frontier_tokens": 14179,
+     "avg_cheap_tokens": 119474,
+     "avg_latency_s": 269.7,
      "statuses": {
-      "succeeded": 2
+      "succeeded": 4
      }
     },
     "bug_diagnosis|opus_direct": {
@@ -445,16 +447,17 @@
      }
     },
     "feature_coding|fleet": {
-     "runs": 11,
+     "runs": 21,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00951,
-     "avg_nominal_usd": 0.1947,
-     "avg_frontier_tokens": 12545,
-     "avg_cheap_tokens": 110288,
-     "avg_latency_s": 177.7,
+     "avg_api_usd": 0.00817,
+     "avg_nominal_usd": 0.1486,
+     "avg_frontier_tokens": 10797,
+     "avg_cheap_tokens": 104702,
+     "avg_latency_s": 150.0,
      "statuses": {
-      "succeeded": 11
+      "failed": 1,
+      "succeeded": 20
      }
     },
     "feature_coding|opus_direct": {
@@ -537,7 +540,7 @@
      }
     }
    },
-   "learning_runs": 139
+   "learning_runs": 151
   },
   "runs": [
    {
@@ -2907,6 +2910,198 @@
     "tokens_cheap": 13664,
     "detail": "hidden 1/1",
     "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 142.1,
+    "api_cost_usd": 0.005675,
+    "nominal_subscription_usd": 0.0969,
+    "tokens_frontier": 7616,
+    "tokens_cheap": 78483,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 100.5,
+    "api_cost_usd": 0.002117,
+    "nominal_subscription_usd": 0.0932,
+    "tokens_frontier": 7727,
+    "tokens_cheap": 40065,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 138.9,
+    "api_cost_usd": 0.004892,
+    "nominal_subscription_usd": 0.1044,
+    "tokens_frontier": 7880,
+    "tokens_cheap": 84554,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_flatten",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 234.1,
+    "api_cost_usd": 0.011317,
+    "nominal_subscription_usd": 0.0662,
+    "tokens_frontier": 5210,
+    "tokens_cheap": 221207,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_intervals",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 105.9,
+    "api_cost_usd": 0.009527,
+    "nominal_subscription_usd": 0.0835,
+    "tokens_frontier": 7394,
+    "tokens_cheap": 44921,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_lru_decorator",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 128.6,
+    "api_cost_usd": 0.00926,
+    "nominal_subscription_usd": 0.1079,
+    "tokens_frontier": 5895,
+    "tokens_cheap": 129157,
+    "detail": "hidden 2/2",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 101.9,
+    "api_cost_usd": 0.010223,
+    "nominal_subscription_usd": 0.0872,
+    "tokens_frontier": 7156,
+    "tokens_cheap": 96106,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_roman",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 57.5,
+    "api_cost_usd": 0.002091,
+    "nominal_subscription_usd": 0.0941,
+    "tokens_frontier": 7542,
+    "tokens_cheap": 37375,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_slugify",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 51.9,
+    "api_cost_usd": 0.001668,
+    "nominal_subscription_usd": 0.0889,
+    "tokens_frontier": 7585,
+    "tokens_cheap": 31215,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 134.0,
+    "api_cost_usd": 0.010108,
+    "nominal_subscription_usd": 0.1569,
+    "tokens_frontier": 24738,
+    "tokens_cheap": 222491,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 290.3,
+    "api_cost_usd": 0.019451,
+    "nominal_subscription_usd": 0.126,
+    "tokens_frontier": 9057,
+    "tokens_cheap": 131486,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "night2-levers",
+    "task_id": "debug_cache_bug",
+    "category": "debugging",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 100.8,
+    "api_cost_usd": 0.005896,
+    "nominal_subscription_usd": 0.1641,
+    "tokens_frontier": 11346,
+    "tokens_cheap": 97115,
+    "detail": "hidden 3/3",
+    "note": null
    }
   ],
   "by_suite": {
@@ -3228,6 +3423,35 @@
      }
     }
    },
+   "night2-levers": {
+    "coding|fleet": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00669,
+     "avg_nominal_usd": 0.0979,
+     "avg_frontier_tokens": 8874,
+     "avg_cheap_tokens": 98557,
+     "avg_latency_s": 119.5,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 9
+     }
+    },
+    "debugging|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01267,
+     "avg_nominal_usd": 0.1451,
+     "avg_frontier_tokens": 10202,
+     "avg_cheap_tokens": 114300,
+     "avg_latency_s": 195.6,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
    "smoke": {
     "coding|fleet": {
      "runs": 1,
@@ -3311,7 +3535,7 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-01T06:03:59Z",
+  "generated_at": "2026-10-01T06:31:25Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
@@ -3321,7 +3545,7 @@
     "worker_direct_pass_rate": 0.5,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 8
+    "evidence_runs": 10
    },
    "design": {
     "fleet_pass_rate": 0.8,
@@ -3346,7 +3570,7 @@
     "worker_direct_pass_rate": 1.0,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 42,
+    "evidence_runs": 52,
     "gap_vs_best_frontier": 0.0
    },
    "maths_reasoning": {
@@ -3364,14 +3588,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 98,
-   "succeeded": 98,
+   "runs": 120,
+   "succeeded": 120,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 13.291,
-   "input_tokens": 256,
-   "output_tokens": 93274,
+   "avg_latency_s": 13.497,
+   "input_tokens": 300,
+   "output_tokens": 120369,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -3380,30 +3604,30 @@
   {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 68,
-   "succeeded": 61,
-   "success_rate": 0.897,
-   "cost_usd": 0.172811,
-   "avg_cost_usd": 0.002541,
-   "avg_latency_s": 26.412,
-   "input_tokens": 294856,
-   "output_tokens": 236741,
-   "tool_calls": 161,
-   "tests_passed": 260,
-   "tests_failed": 1,
-   "avg_manager_score": 0.8654999999999999
+   "runs": 77,
+   "succeeded": 70,
+   "success_rate": 0.909,
+   "cost_usd": 0.193646,
+   "avg_cost_usd": 0.002515,
+   "avg_latency_s": 27.091,
+   "input_tokens": 454292,
+   "output_tokens": 263950,
+   "tool_calls": 215,
+   "tests_passed": 4470,
+   "tests_failed": 2,
+   "avg_manager_score": 0.896896551724138
   },
   {
    "capability": "reviewer",
    "model": "qwen/qwen3.7-flash",
-   "runs": 53,
-   "succeeded": 49,
-   "success_rate": 0.925,
-   "cost_usd": 0.009605,
-   "avg_cost_usd": 0.000181,
-   "avg_latency_s": 11.623,
-   "input_tokens": 97520,
-   "output_tokens": 51380,
+   "runs": 75,
+   "succeeded": 60,
+   "success_rate": 0.8,
+   "cost_usd": 0.014287,
+   "avg_cost_usd": 0.00019,
+   "avg_latency_s": 12.042,
+   "input_tokens": 166104,
+   "output_tokens": 77828,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -3420,6 +3644,38 @@
    "avg_latency_s": 7.086,
    "input_tokens": 92,
    "output_tokens": 15705,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "coding_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 40,
+   "succeeded": 39,
+   "success_rate": 0.975,
+   "cost_usd": 0.059377,
+   "avg_cost_usd": 0.001484,
+   "avg_latency_s": 21.298,
+   "input_tokens": 501034,
+   "output_tokens": 58551,
+   "tool_calls": 185,
+   "tests_passed": 214,
+   "tests_failed": 0,
+   "avg_manager_score": 0.8882857142857142
+  },
+  {
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 35,
+   "succeeded": 35,
+   "success_rate": 1.0,
+   "cost_usd": 0.006668,
+   "avg_cost_usd": 0.000191,
+   "avg_latency_s": 1.889,
+   "input_tokens": 84703,
+   "output_tokens": 2401,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -3459,51 +3715,19 @@
   },
   {
    "capability": "coding_worker",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 27,
-   "succeeded": 27,
-   "success_rate": 1.0,
-   "cost_usd": 0.036822,
-   "avg_cost_usd": 0.001364,
-   "avg_latency_s": 22.266,
-   "input_tokens": 253678,
-   "output_tokens": 32433,
-   "tool_calls": 113,
-   "tests_passed": 122,
-   "tests_failed": 0,
-   "avg_manager_score": 0.9018181818181819
-  },
-  {
-   "capability": "coding_worker",
    "model": "qwen/qwen3-coder-next",
-   "runs": 19,
-   "succeeded": 18,
-   "success_rate": 0.947,
-   "cost_usd": 0.036544,
-   "avg_cost_usd": 0.001923,
-   "avg_latency_s": 22.4,
-   "input_tokens": 263797,
-   "output_tokens": 18214,
-   "tool_calls": 88,
-   "tests_passed": 128,
+   "runs": 21,
+   "succeeded": 20,
+   "success_rate": 0.952,
+   "cost_usd": 0.045292,
+   "avg_cost_usd": 0.002157,
+   "avg_latency_s": 24.909,
+   "input_tokens": 313642,
+   "output_tokens": 23475,
+   "tool_calls": 98,
+   "tests_passed": 158,
    "tests_failed": 0,
-   "avg_manager_score": 0.6566666666666667
-  },
-  {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 17,
-   "succeeded": 17,
-   "success_rate": 1.0,
-   "cost_usd": 0.004344,
-   "avg_cost_usd": 0.000256,
-   "avg_latency_s": 2.043,
-   "input_tokens": 35604,
-   "output_tokens": 737,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
+   "avg_manager_score": 0.7145454545454546
   },
   {
    "capability": "front_desk",
@@ -3538,6 +3762,22 @@
    "avg_manager_score": 0.03571428571428571
   },
   {
+   "capability": "senior_engineer",
+   "model": "claude-sonnet-5-5",
+   "runs": 8,
+   "succeeded": 8,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 19.083,
+   "input_tokens": 50,
+   "output_tokens": 9364,
+   "tool_calls": 0,
+   "tests_passed": 7,
+   "tests_failed": 2,
+   "avg_manager_score": 0.32142857142857145
+  },
+  {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-next",
    "runs": 7,
@@ -3554,52 +3794,52 @@
    "avg_manager_score": 0.575
   },
   {
-   "capability": "senior_engineer",
-   "model": "claude-sonnet-5-5",
-   "runs": 7,
-   "succeeded": 7,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 19.219,
-   "input_tokens": 46,
-   "output_tokens": 7762,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": 0.3416666666666666
-  },
-  {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
-   "runs": 5,
-   "succeeded": 0,
-   "success_rate": 0.0,
-   "cost_usd": 0.000687,
+   "runs": 6,
+   "succeeded": 1,
+   "success_rate": 0.167,
+   "cost_usd": 0.00082,
    "avg_cost_usd": 0.000137,
-   "avg_latency_s": 6.765,
-   "input_tokens": 3753,
-   "output_tokens": 1571,
+   "avg_latency_s": 6.218,
+   "input_tokens": 5477,
+   "output_tokens": 1618,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 10,
-   "avg_manager_score": null
+   "avg_manager_score": 0.0
   },
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-flash",
-   "runs": 5,
-   "succeeded": 3,
-   "success_rate": 0.6,
-   "cost_usd": 0.028342,
-   "avg_cost_usd": 0.005668,
-   "avg_latency_s": 38.848,
-   "input_tokens": 150980,
-   "output_tokens": 13454,
-   "tool_calls": 36,
-   "tests_passed": 23,
+   "runs": 6,
+   "succeeded": 4,
+   "success_rate": 0.667,
+   "cost_usd": 0.036598,
+   "avg_cost_usd": 0.0061,
+   "avg_latency_s": 40.432,
+   "input_tokens": 186494,
+   "output_tokens": 17113,
+   "tool_calls": 44,
+   "tests_passed": 30,
    "tests_failed": 1,
-   "avg_manager_score": 0.5166666666666667
+   "avg_manager_score": 0.625
+  },
+  {
+   "capability": "debug_worker",
+   "model": "deepseek/deepseek-v4-pro",
+   "runs": 4,
+   "succeeded": 3,
+   "success_rate": 0.75,
+   "cost_usd": 0.027473,
+   "avg_cost_usd": 0.006868,
+   "avg_latency_s": 43.172,
+   "input_tokens": 47397,
+   "output_tokens": 13293,
+   "tool_calls": 17,
+   "tests_passed": 17,
+   "tests_failed": 0,
+   "avg_manager_score": 0.975
   },
   {
    "capability": "debug_worker",
@@ -3615,22 +3855,6 @@
    "tool_calls": 2,
    "tests_passed": 1,
    "tests_failed": 4,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "debug_worker",
-   "model": "deepseek/deepseek-v4-pro",
-   "runs": 2,
-   "succeeded": 1,
-   "success_rate": 0.5,
-   "cost_usd": 0.004299,
-   "avg_cost_usd": 0.002149,
-   "avg_latency_s": 55.041,
-   "input_tokens": 176,
-   "output_tokens": 8623,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
    "avg_manager_score": null
   },
   {
@@ -3668,116 +3892,116 @@
  ],
  "by_objective": [
   {
-   "objective_id": "bench-coding_csvstats-6c589f",
-   "runs": 3,
-   "cost_usd": 0.00204,
-   "succeeded": 3,
+   "objective_id": "bench-debug_cache_bug-55cfa4",
+   "runs": 12,
+   "cost_usd": 0.006195,
+   "succeeded": 12,
+   "subscription_calls": 3
+  },
+  {
+   "objective_id": "bench-debug_binary_search-5f432e",
+   "runs": 11,
+   "cost_usd": 0.020589,
+   "succeeded": 11,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_wordwrap-dbe387",
+   "runs": 11,
+   "cost_usd": 0.011582,
+   "succeeded": 10,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_slugify-761af7",
+   "runs": 8,
+   "cost_usd": 0.00218,
+   "succeeded": 8,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_roman-8c0e9f",
+   "runs": 8,
+   "cost_usd": 0.002627,
+   "succeeded": 8,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_ratelimit-9cc000",
+   "runs": 8,
+   "cost_usd": 0.011575,
+   "succeeded": 8,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_lru_decorator-22f0f7",
+   "runs": 11,
+   "cost_usd": 0.010297,
+   "succeeded": 11,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_intervals-40ba01",
+   "runs": 10,
+   "cost_usd": 0.010589,
+   "succeeded": 8,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_flatten-7e2796",
+   "runs": 11,
+   "cost_usd": 0.013085,
+   "succeeded": 7,
    "subscription_calls": 1
   },
   {
-   "objective_id": "bench-debug_cache_bug-8a6157",
-   "runs": 17,
-   "cost_usd": 0.009758,
-   "succeeded": 17,
-   "subscription_calls": 5
+   "objective_id": "bench-coding_eventbus-0ecd45",
+   "runs": 10,
+   "cost_usd": 0.005575,
+   "succeeded": 8,
+   "subscription_calls": 2
   },
   {
-   "objective_id": "bench-debug_binary_search-ee7674",
-   "runs": 17,
-   "cost_usd": 0.007921,
-   "succeeded": 17,
-   "subscription_calls": 5
+   "objective_id": "bench-coding_duration-1ff2fd",
+   "runs": 10,
+   "cost_usd": 0.002657,
+   "succeeded": 8,
+   "subscription_calls": 2
   },
   {
-   "objective_id": "bench-coding_wordwrap-8f7a3b",
-   "runs": 9,
-   "cost_usd": 0.00923,
-   "succeeded": 9,
-   "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-coding_slugify-fb9c2e",
-   "runs": 13,
-   "cost_usd": 0.009003,
-   "succeeded": 13,
-   "subscription_calls": 4
-  },
-  {
-   "objective_id": "bench-coding_roman-2a4f6b",
-   "runs": 9,
-   "cost_usd": 0.003461,
-   "succeeded": 9,
-   "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-coding_ratelimit-d5fa45",
-   "runs": 15,
-   "cost_usd": 0.021978,
-   "succeeded": 14,
-   "subscription_calls": 4
-  },
-  {
-   "objective_id": "bench-coding_lru_decorator-bdae6d",
-   "runs": 9,
-   "cost_usd": 0.005806,
-   "succeeded": 9,
-   "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-coding_intervals-849c8a",
-   "runs": 9,
-   "cost_usd": 0.002764,
-   "succeeded": 9,
-   "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-coding_flatten-5f72b7",
-   "runs": 19,
-   "cost_usd": 0.020686,
-   "succeeded": 18,
-   "subscription_calls": 5
-  },
-  {
-   "objective_id": "bench-coding_eventbus-6786a4",
-   "runs": 13,
-   "cost_usd": 0.003753,
-   "succeeded": 13,
-   "subscription_calls": 4
-  },
-  {
-   "objective_id": "bench-coding_duration-a19e6b",
-   "runs": 15,
-   "cost_usd": 0.022997,
-   "succeeded": 14,
-   "subscription_calls": 4
+   "objective_id": "bench-coding_csvstats-6c589f",
+   "runs": 12,
+   "cost_usd": 0.006584,
+   "succeeded": 11,
+   "subscription_calls": 2
   }
  ],
  "provider_health": [
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 281,
-   "avg_latency_s": 3.01,
+   "n": 295,
+   "avg_latency_s": 3.21,
    "max_latency_s": 79.5,
-   "avg_cost_usd": 0.000517,
+   "avg_cost_usd": 0.000551,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 44,
-   "avg_latency_s": 4.96,
+   "n": 54,
+   "avg_latency_s": 5.0,
    "max_latency_s": 70.6,
-   "avg_cost_usd": 0.001288,
+   "avg_cost_usd": 0.001355,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "provider": "Novita",
-   "n": 21,
-   "avg_latency_s": 4.27,
+   "n": 23,
+   "avg_latency_s": 4.21,
    "max_latency_s": 14.4,
-   "avg_cost_usd": 0.000115,
+   "avg_cost_usd": 0.000117,
    "ignored": false
   },
   {
@@ -3801,10 +4025,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 205,
-   "avg_latency_s": 9.05,
-   "max_latency_s": 88.3,
-   "avg_cost_usd": 0.000931,
+   "n": 362,
+   "avg_latency_s": 6.97,
+   "max_latency_s": 105.3,
+   "avg_cost_usd": 0.000773,
    "ignored": false
   },
   {
@@ -3827,20 +4051,29 @@
   },
   {
    "model": "deepseek/deepseek-v4-pro",
+   "provider": "Relace",
+   "n": 15,
+   "avg_latency_s": 4.47,
+   "max_latency_s": 42.8,
+   "avg_cost_usd": 0.002999,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4-pro",
    "provider": "Baidu",
-   "n": 2,
-   "avg_latency_s": 55.04,
+   "n": 5,
+   "avg_latency_s": 22.02,
    "max_latency_s": 102.2,
-   "avg_cost_usd": 0.002149,
+   "avg_cost_usd": 0.001132,
    "ignored": false
   },
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 71,
-   "avg_latency_s": 14.91,
+   "n": 93,
+   "avg_latency_s": 14.47,
    "max_latency_s": 58.1,
-   "avg_cost_usd": 0.0002,
+   "avg_cost_usd": 0.000203,
    "ignored": false
   }
  ],
@@ -3863,7 +4096,15 @@
    "date": "2026-10-01",
    "suite": "night1",
    "title": "What the benchmark found wrong with the benchmark",
-   "text": "Two prompts were ambiguous (eventbus handler signature, roman non-canonical numerals); the rubric judge scored coverage only and let answers with technical errors get full marks; one arm's token cap overrode the reasoning headroom; and the cheapest host for one model was pathologically slow. All are fixed, results are never edited: affected runs carry a visible caveat and were re-run in suite night1-fix."
+   "text": "Two prompts were ambiguous (eventbus handler signature, roman non-canonical numerals); the rubric judge scored coverage only and let answers with technical errors get full marks; one arm's token cap overrode the reasoning headroom; and the cheapest host for one model was pathologically slow. All are fixed, results are never edited: affected runs carry a visible caveat and were re-run in suite night1-fix.",
+   "changed": "Prompts clarified; caveats file with exclude_from_learning; failed workspaces retained for diagnosis; judge deducts 0.2 per material error; router retries empty reasoning output with more budget then reasoning off; slow hosts excluded from routing."
+  },
+  {
+   "date": "2026-10-01",
+   "suite": "night2-levers",
+   "title": "A/B of the three levers: same correctness, half the subscription cost, a third fewer frontier tokens",
+   "text": "Same 12 coding/debugging tasks through the pipeline with evidence-backed auto-accept, tool-loop elision and provider health on. Pass rate 12/12 both times. Nominal subscription per task $0.212 -> $0.106; frontier tokens 13.5k -> 9.1k; seconds per task 189 -> 132; API dollars $0.0090 -> $0.0077. The pipeline is now below Opus alone on nominal subscription cost ($0.168) at equal pass rate, with ~15% of its frontier tokens. One objective (wordwrap) hit the attempt cap over an edge case the prompt leaves ambiguous, although its hidden tests pass; it is counted as recorded.",
+   "changed": "review.auto_accept=evidence is now the default. The review prompt tells the reviewer to flag, not reject over, an interpretation the acceptance criteria never specified."
   }
  ],
  "lessons": [
@@ -3953,6 +4194,26 @@
   }
  ],
  "commits": [
+  {
+   "hash": "a61a104",
+   "date": "2026-10-01",
+   "subject": "review prompt: ambiguity the criteria do not settle is flagged, not rejected (wordwrap attempt-cap case)"
+  },
+  {
+   "hash": "a328e30",
+   "date": "2026-10-01",
+   "subject": "findings: what changed for the benchmark-hygiene finding"
+  },
+  {
+   "hash": "5e2e87c",
+   "date": "2026-10-01",
+   "subject": "report: finding dates serialised for the API"
+  },
+  {
+   "hash": "df877b2",
+   "date": "2026-10-01",
+   "subject": "report: suite-vs-suite comparison; tables show all runs, learner counts shown"
+  },
   {
    "hash": "c7a177b",
    "date": "2026-10-01",
