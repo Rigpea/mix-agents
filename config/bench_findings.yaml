@@ -1,36 +1,36 @@
 # Dated findings from benchmark suites and what changed in the pipeline because of them. Rendered in the report.
 # Numbers quoted here are copied from state/local/bench_results.jsonl at the time of writing; the live tables are authoritative.
 findings:
-  - date: 2026-10-01
-    suite: night1
-    title: "Coding and debugging: the pipeline matched Opus alone on correctness with a fifth of the frontier tokens"
-    text: >-
-      12 coding/debugging tasks with hidden tests. Pipeline 12/12, Opus alone 12/12, Fable alone 11/12 (one spec ambiguity),
-      one cheap worker alone 10/12. Frontier tokens per coding task: pipeline ~12.6k vs Opus ~59k vs Fable ~78k.
-      Nominal subscription cost per coding task was about equal for the pipeline (~$0.20) and Opus alone (~$0.17):
-      the pipeline makes several small Opus calls (one plan, one confirmation per task) while a direct call is one big,
-      mostly cached call. The pipeline was ~4x slower (158 s vs 34 s) because cheap workers iterate in tool loops.
-    changed: >-
-      Added review.auto_accept=evidence (off by default) so the Opus confirmation is skipped when the cheap screener
-      accepts and harness-run tests pass; added tool-loop elision of old tool outputs to cut quadratic token growth;
-      excluded a host measured 16x slower than the others for the same model. Each will be A/B measured by later suites.
-  - date: 2026-10-01
-    suite: night1
-    title: "Where cheap models are not enough yet"
-    text: >-
-      A lone cheap worker failed one debugging task (5/6 hidden tests, ran out of tool rounds) that the pipeline passed:
-      the review loop is what lifts cheap models to frontier correctness on code. On design questions the cheap front
-      desk missed rubric items twice (outbox, cache) where Fable covered all; explanations were close (0.83 vs 0.97 avg
-      rubric score). Maths: every cheap-arm failure was a harness bug (token cap), not a reasoning failure; see caveats.
-    changed: >-
-      Benchmark Q&A scores now feed the adaptive ranker, so the front desk's model order for design/explanation is
-      measured, not static. The learned policy routes a task class to the frontier tier only when the gap is >= 0.25
-      with >= 3 runs per arm.
-  - date: 2026-10-01
-    suite: night1
-    title: "What the benchmark found wrong with the benchmark"
-    text: >-
-      Two prompts were ambiguous (eventbus handler signature, roman non-canonical numerals); the rubric judge scored
-      coverage only and let answers with technical errors get full marks; one arm's token cap overrode the reasoning
-      headroom; and the cheapest host for one model was pathologically slow. All are fixed, results are never edited:
-      affected runs carry a visible caveat and were re-run in suite night1-fix.
+- date: 2026-10-01
+  suite: night1
+  title: 'Coding and debugging: the pipeline matched Opus alone on correctness with a fifth of the frontier tokens'
+  text: '12 coding/debugging tasks with hidden tests. Pipeline 12/12, Opus alone 12/12, Fable alone 11/12 (one spec
+    ambiguity), one cheap worker alone 10/12. Frontier tokens per coding task: pipeline ~12.6k vs Opus ~59k vs Fable
+    ~78k. Nominal subscription cost per coding task was about equal for the pipeline (~$0.20) and Opus alone (~$0.17):
+    the pipeline makes several small Opus calls (one plan, one confirmation per task) while a direct call is one
+    big, mostly cached call. The pipeline was ~4x slower (158 s vs 34 s) because cheap workers iterate in tool loops.'
+  changed: Added review.auto_accept=evidence (off by default) so the Opus confirmation is skipped when the cheap
+    screener accepts and harness-run tests pass; added tool-loop elision of old tool outputs to cut quadratic token
+    growth; excluded a host measured 16x slower than the others for the same model. Each will be A/B measured by
+    later suites.
+- date: 2026-10-01
+  suite: night1
+  title: Where cheap models are not enough yet
+  text: 'A lone cheap worker failed one debugging task (5/6 hidden tests, ran out of tool rounds) that the pipeline
+    passed: the review loop is what lifts cheap models to frontier correctness on code. On design questions the
+    cheap front desk missed rubric items twice (outbox, cache) where Fable covered all; explanations were close
+    (0.83 vs 0.97 avg rubric score). Maths: every cheap-arm failure was a harness bug (token cap), not a reasoning
+    failure; see caveats.'
+  changed: Benchmark Q&A scores now feed the adaptive ranker, so the front desk's model order for design/explanation
+    is measured, not static. The learned policy routes a task class to the frontier tier only when the gap is >=
+    0.25 with >= 3 runs per arm.
+- date: 2026-10-01
+  suite: night1
+  title: What the benchmark found wrong with the benchmark
+  text: 'Two prompts were ambiguous (eventbus handler signature, roman non-canonical numerals); the rubric judge
+    scored coverage only and let answers with technical errors get full marks; one arm''s token cap overrode the
+    reasoning headroom; and the cheapest host for one model was pathologically slow. All are fixed, results are
+    never edited: affected runs carry a visible caveat and were re-run in suite night1-fix.'
+  changed: Prompts clarified; caveats file with exclude_from_learning; failed workspaces retained for diagnosis;
+    judge deducts 0.2 per material error; router retries empty reasoning output with more budget then reasoning
+    off; slow hosts excluded from routing.
