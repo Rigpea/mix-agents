@@ -149,7 +149,9 @@
 <ul id="limits-list">
   <li>Independent plan tasks still run sequentially (parallel execution is designed but not enabled).</li>
   <li>Visual work is unmeasured: no visual-QA benchmark tasks yet, so Gemini has no evidence behind its routing position.</li>
-  <li>Evidence volume is modest; the ranker and learned policy are correct by construction but will sharpen with more runs. <code>fleet.py improve</code> is the mechanism for that.</li>
+  <li>Evidence volume is modest (about 160 recorded runs); the ranker and learned policy are correct by construction but will sharpen with more runs. <code>fleet.py improve</code> is the mechanism for that and runs on a schedule.</li>
+  <li>Known failure mode: when a prompt leaves an edge case open, the reviewer and worker can disagree until the attempt cap, and the objective is reported failed even if the code is fine (wordwrap in night2-levers). The reviewer is now told to flag such ambiguity rather than reject; the next suites measure whether that is enough.</li>
+  <li>Rubric scoring measures agreement with the intended approach, not whether a different design would also work; one Opus answer scored 0.4 for choosing a valid alternative.</li>
   <li>Claude Code's harness adds context to every subscription call; running reasoning roles tool-less in an empty directory cut it roughly twenty-fold, but it is still the dominant per-call frontier cost.</li>
 </ul>
 </section>
