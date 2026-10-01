@@ -112,6 +112,8 @@ def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict |
          "test files exist; failed>0 is not acceptable. If this task does not include writing or running tests (e.g. tests are a "
          "separate task), executed=0 is expected and you must judge the diff on its own merits. Never reject for missing "
          "evidence that the task was not asked to produce. You cannot read files; everything you may judge is in this message.\n" if evidence else "") +
+        "If the worker's behaviour is a reasonable reading of an instruction that is ambiguous and the acceptance criteria do not "
+        "settle it, accept and state the ambiguity in feedback; do not reject over an interpretation the task never specified. "
         "Review strictly. 'retry' = same role can fix it with your feedback; 'reassign' = this role is not capable; "
         "'escalate' only for the listed reasons.\n"
         f"Answer with ONLY a JSON object of this shape:\n{json.dumps(REVIEW_SCHEMA, indent=1)}"
