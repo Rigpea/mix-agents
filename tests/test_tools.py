@@ -134,3 +134,17 @@ def test_search_find_edit_and_ranges(sb):
     assert tr.call("run_command", json.dumps({"command": "git push origin main"})).startswith("ERROR")
     m = repo_map(sb)
     assert "pkg/" in m and "pkg/a.py" in m and "tests/test_a.py" in m
+
+
+def test_commit_baseline_hides_setup_files_from_diff(tmp_path):
+    from mix_agents.tools.sandbox import Sandbox
+    sb = Sandbox.temp(prefix="mix-test-")
+    try:
+        (sb.root / "search.py").write_text("def f(): return 1\n")
+        assert "search.py" in sb.diff()
+        rev = sb.commit_baseline("setup")
+        assert rev == sb.base_rev and sb.diff() == "" and sb.changed_files() == []
+        (sb.root / "search.py").write_text("def f(): return 2\n")
+        assert "return 2" in sb.diff() and sb.changed_files() == ["search.py"]
+    finally:
+        sb.remove()

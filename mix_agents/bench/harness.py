@@ -296,6 +296,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
         if sb is not None:
             for rel, content in task.setup_files.items():
                 p = sb.resolve(rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(content)
+            if task.setup_files:
+                sb.commit_baseline("task setup files")   # so evidence diffs show only what the agent changed
         if arm == "fleet":
             status, out = await _arm_fleet(fleet, policy, task, sb)
         elif arm in ARM_MODELS:

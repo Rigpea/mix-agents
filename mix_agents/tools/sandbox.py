@@ -85,6 +85,16 @@ class Sandbox:
                 out.append(line[3:].strip().strip('"'))
         return sorted(out)
 
+    def commit_baseline(self, message: str = "baseline") -> str | None:
+        """Commit everything currently in the workspace so later diffs/changed_files show only the agent's changes.
+        Used by the benchmark after writing a task's starting files. Returns the new base revision."""
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=False, capture_output=True)
+        subprocess.run(["git", "-c", "user.name=mix", "-c", "user.email=mix@local", "commit", "-q", "--allow-empty", "-m", message],
+                       cwd=self.root, check=False, capture_output=True)
+        r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True)
+        self.base_rev = r.stdout.strip() or self.base_rev
+        return self.base_rev
+
     def diff(self, max_chars: int = 20_000) -> str:
         subprocess.run(["git", "add", "-A", "-N"], cwd=self.root, check=False, capture_output=True)  # intent-to-add so new files diff
         r = subprocess.run(["git", "diff", "--no-color"], cwd=self.root, capture_output=True, text=True)
