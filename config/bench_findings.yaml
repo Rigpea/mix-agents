@@ -97,3 +97,13 @@ findings:
   changed: 'Review rule: tests that fail because of code written by an earlier task are accepted and a follow-up
     fix task is added, instead of rejecting the tests. Maths next: give the cheap answer path a Python scratch tool
     so answers are computed, not guessed (both in the chat front desk and the benchmark''s pipeline arm).'
+- date: '2026-10-01'
+  suite: improve-20261001-0501
+  title: 'Cycle 8: both cycle-7 fixes held; computed maths answers are correct, 28x faster and 17x cheaper than
+    reasoning'
+  text: Pipeline 5/5 (eventbus, cache bug under the new review rule, outbox design via Opus, float explanation,
+    fib mod). The fib-mod answer computed in a scratch sandbox took 5 s and 1.5k cheap tokens; the lone reasoning
+    worker took 141 s and 25k tokens for the same correct answer. Reliability 10/10.
+  changed: 'Nothing new: this cycle confirms the follow-up-fix review rule and the computed-answer path. Design
+    remains on the frontier tier (cheap path 5/11); the front desk now ranks DeepSeek first for design, so later
+    cheap-path runs will show whether it can come back.'

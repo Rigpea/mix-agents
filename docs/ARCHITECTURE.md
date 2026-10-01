@@ -512,4 +512,16 @@ machine-read configuration.
   answered a fleet Q&A run; older rows inferred from nominal subscription
   cost), the answer-tier decision uses only cheap-path runs
   (`fleet_cheap` bucket), and flipping back requires gap <= MARGIN - 0.10.
+- **2026-10-01** **Cycle 7 failures and fixes; cycle 8 confirms.** (1) A fix task
+  was accepted incomplete; the following test task wrote correct tests that
+  exposed it and was rejected 4x for "tests failing" (Sonnet reassignment,
+  124k frontier tokens, attempt cap, objective failed; the lone worker
+  passed). Review rule added: tests that fail because of an earlier task's
+  code are accepted with a follow-up fix task. (2) Exploration tried a
+  coding model on a maths question and it guessed wrong; the screener cannot
+  check arithmetic. `tools/compute.py`: quantitative questions are answered
+  in a scratch sandbox with write_file + run_command (python), used by the
+  chat front desk and the benchmark's pipeline arm (task_class
+  maths_reasoning). Cycle 8: pipeline 5/5; computed fib-mod answer 5 s / 1.5k
+  tokens vs 141 s / 25k for the reasoning worker.
 
