@@ -146,6 +146,12 @@ class ChatSession:
             fa = self._frontier_answer(prompt, prompt_id, tc)
             if fa:
                 return fa
+            if tc == "maths_reasoning":
+                # quantitative question: compute it in a scratch sandbox instead of trusting a guessed number
+                from mix_agents.tools import answer_with_compute
+                text, _ = answer_with_compute(self.fleet.router, prompt, task_id=prompt_id, task_class=tc)
+                if text.strip():
+                    d["answer"] = text
         return d
 
     # ---- objective with live status --------------------------------------------------------------

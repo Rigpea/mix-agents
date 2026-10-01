@@ -214,8 +214,14 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
         status, text = await _arm_direct(fleet, "technical_manager", "claude-opus-5-5", task, None)
         return status, text
     _PENDING_TIER[task.id] = "cheap"
-    cap = "debug_worker" if task.category == "maths" else "front_desk"
-    qa_max = max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens   # reasoning needs headroom
+    if task.category == "maths":
+        # production path for quantitative questions: compute in a scratch sandbox (tools/compute.py), same as the chat front desk
+        from mix_agents.tools import answer_with_compute
+        text, _ = answer_with_compute(fleet.router, task.prompt, task_id=f"bench-{task.id}", task_class=task.task_class,
+                                      max_tokens=max(task.max_tokens, 8192), source="bench")
+        return "succeeded", text
+    cap = "front_desk"
+    qa_max = task.max_tokens
     sys_prompt = ROLE_PROMPTS.get(cap, "You are a precise assistant.")
     msgs = [Message("system", sys_prompt), Message("user", task.prompt)]
     res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
