@@ -74,7 +74,10 @@ class WorkerAgent(BaseAgent):
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         task = _task_from_state(ctx)
-        messages = [Message("system", task.get("system", "You are a careful software engineer. Be concise."))]
+        from mix_agents.agents.lessons import lessons_block
+        system = task.get("system") or ("You are a careful software engineer. Be concise."
+                                        + lessons_block(self.fleet.telemetry, self.capability, task.get("task_class")))
+        messages = [Message("system", system)]
         messages.append(Message("user", task["prompt"]))
         loop = asyncio.get_running_loop()
         runner = None

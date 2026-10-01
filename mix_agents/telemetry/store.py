@@ -21,7 +21,12 @@ CREATE TABLE IF NOT EXISTS executions (
   task_class TEXT, started_at REAL, ended_at REAL, latency_s REAL,
   input_tokens INTEGER, cached_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, cost_source TEXT,
   retries INTEGER, tool_calls INTEGER, files_changed TEXT, tests_executed INTEGER, tests_passed INTEGER, tests_failed INTEGER,
-  manager_verdict TEXT, manager_score REAL, escalation_reason TEXT, final_status TEXT, runtime_kind TEXT, error TEXT
+  manager_verdict TEXT, manager_score REAL, escalation_reason TEXT, final_status TEXT, runtime_kind TEXT, error TEXT,
+  source TEXT DEFAULT 'fleet', score REAL
+);
+CREATE TABLE IF NOT EXISTS lessons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, capability TEXT, task_class TEXT, text TEXT, count INTEGER NOT NULL DEFAULT 1,
+  origin TEXT, updated_at REAL, UNIQUE(capability, task_class, text)
 );
 CREATE INDEX IF NOT EXISTS ex_task ON executions(task_id);
 CREATE INDEX IF NOT EXISTS ex_parent ON executions(parent_task_id);
@@ -30,7 +35,7 @@ CREATE INDEX IF NOT EXISTS ex_cap_model ON executions(capability, model);
 COLS = ["task_id", "parent_task_id", "agent_id", "agent_role", "capability", "model", "provider", "task_class", "started_at",
         "ended_at", "latency_s", "input_tokens", "cached_tokens", "output_tokens", "cost_usd", "cost_source", "retries",
         "tool_calls", "files_changed", "tests_executed", "tests_passed", "tests_failed", "manager_verdict", "manager_score",
-        "escalation_reason", "final_status", "runtime_kind", "error"]
+        "escalation_reason", "final_status", "runtime_kind", "error", "source", "score"]
 
 
 class TelemetryStore:
@@ -43,6 +48,11 @@ class TelemetryStore:
         self._lock = threading.Lock()
         with self._lock:
             self._conn.executescript(SCHEMA)
+            have = {r[1] for r in self._conn.execute("PRAGMA table_info(executions)").fetchall()}
+            for col, decl in (("source", "TEXT DEFAULT 'fleet'"), ("score", "REAL")):
+                if col not in have:
+                    self._conn.execute(f"ALTER TABLE executions ADD COLUMN {col} {decl}")
+            self._conn.commit()
 
     def write(self, rec: ExecutionRecord) -> None:
         d = json.loads(rec.to_json())
@@ -64,10 +74,17 @@ class TelemetryStore:
     def recent(self, n: int = 20) -> list[dict]:
         return self._rows("SELECT * FROM executions ORDER BY id DESC LIMIT ?", (n,))
 
-    def summary(self, by: tuple[str, ...] = ("capability", "model"), task_class: str | None = None) -> list[dict]:
+    def summary(self, by: tuple[str, ...] = ("capability", "model"), task_class: str | None = None,
+                include_rounds: bool = False) -> list[dict]:
+        """Per-group outcomes. Per-round tool-loop rows are excluded by default so one task = one run."""
         cols = ", ".join(by)
-        where = "WHERE task_class = ?" if task_class else ""
-        args = (task_class,) if task_class else ()
+        conds, args = [], []
+        if task_class:
+            conds.append("task_class = ?"); args.append(task_class)
+        if not include_rounds:
+            conds.append("COALESCE(source,'fleet') != 'round'")
+        where = ("WHERE " + " AND ".join(conds)) if conds else ""
+        args = tuple(args)
         return self._rows(f"""
             SELECT {cols}, COUNT(*) AS runs,
                    SUM(CASE WHEN final_status='succeeded' THEN 1 ELSE 0 END) AS succeeded,
@@ -95,3 +112,38 @@ class TelemetryStore:
                 SELECT id FROM executions WHERE task_id=? AND final_status='succeeded' ORDER BY id DESC LIMIT 1)""",
                                (verdict, score, task_id))
             self._conn.commit()
+
+    # ---- data for adaptive routing ---------------------------------------------------------------
+    def model_stats(self, capability: str, task_class: str | None = None) -> dict[str, dict]:
+        """Per-model outcome counts for ranking. A run counts as a success only if it finished, was not
+        rejected by the Manager (verdict retry/reassign), and any eval score is >= 0.5. Per-round tool-loop
+        rows (source='round') are excluded."""
+        where = "WHERE capability=? AND source IN ('fleet','eval')"
+        args: list = [capability]
+        if task_class:
+            where += " AND task_class=?"; args.append(task_class)
+        rows = self._rows(f"""
+            SELECT model, COUNT(*) AS n,
+                   SUM(CASE WHEN final_status='succeeded' AND COALESCE(manager_verdict,'accept') NOT IN ('retry','reassign')
+                                 AND COALESCE(score,1.0) >= 0.5 THEN 1 ELSE 0 END) AS successes,
+                   AVG(COALESCE(cost_usd,0)) AS avg_cost_usd, AVG(latency_s) AS avg_latency_s, AVG(score) AS avg_score
+            FROM executions {where} GROUP BY model""", tuple(args))
+        return {r["model"]: r for r in rows}
+
+    # ---- lessons: review rejections and eval failures that shape future prompts ------------------------
+    def add_lesson(self, capability: str, task_class: str | None, text: str, origin: str = "review") -> None:
+        text = " ".join((text or "").split())[:300]
+        if not text:
+            return
+        import time as _t
+        with self._lock:
+            self._conn.execute("""INSERT INTO lessons (capability, task_class, text, count, origin, updated_at) VALUES (?,?,?,1,?,?)
+                ON CONFLICT(capability, task_class, text) DO UPDATE SET count=count+1, updated_at=excluded.updated_at""",
+                               (capability, task_class or "", text, origin, _t.time()))
+            self._conn.commit()
+
+    def top_lessons(self, capability: str, task_class: str | None = None, k: int = 5) -> list[dict]:
+        rows = self._rows("""SELECT capability, task_class, text, count, origin FROM lessons
+                             WHERE capability=? AND (task_class=? OR task_class='') ORDER BY count DESC, updated_at DESC LIMIT ?""",
+                          (capability, task_class or "", k))
+        return rows

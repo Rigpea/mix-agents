@@ -86,9 +86,10 @@ class Router:
     def __init__(self, cmap: CapabilityMap, guard: BudgetGuard, sink: TelemetrySink,
                  client_factory: ClientFactory, has_key: Callable[[str], bool],
                  retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None,
-                 key_remaining: Callable[[str], float | None] | None = None):
+                 key_remaining: Callable[[str], float | None] | None = None, ranker: Any = None):
         self.cmap = cmap
         self._key_remaining = key_remaining
+        self.ranker = ranker   # AdaptiveRanker or None (static order)
         self.guard = guard
         self.sink = sink
         self._factory = client_factory
@@ -120,7 +121,7 @@ class Router:
                 delay = min(self.retry.backoff_base_s * (2 ** (attempt - 1)), self.retry.backoff_max_s)
                 self._sleep(delay)
 
-    def candidates(self, capability: str) -> list[Candidate]:
+    def candidates(self, capability: str, task_class: str | None = None) -> list[Candidate]:
         try:
             cands = self.cmap.capabilities[capability]
         except KeyError:
@@ -128,14 +129,17 @@ class Router:
         eligible = [c for c in cands if self._has_key(c.key_env)]
         if not eligible:
             raise NoEligibleCandidate(f"no candidate for {capability!r} has a configured key")
+        if self.ranker is not None:
+            return self.ranker.rank(capability, task_class, eligible)
         return eligible
 
     def complete(self, capability: str, messages: list[Message], *, task_id: str,
                  task_class: str, parent_task_id: str | None = None,
-                 max_tokens: int | None = None, tools: list[dict] | None = None) -> tuple[CompletionResult, ExecutionRecord]:
+                 max_tokens: int | None = None, tools: list[dict] | None = None,
+                 forced: Candidate | None = None, source: str = "fleet") -> tuple[CompletionResult, ExecutionRecord]:
         last_err: Exception | None = None
         attempts = 0
-        for cand in self.candidates(capability):
+        for cand in ([forced] if forced else self.candidates(capability, task_class)):
             req = CompletionRequest(
                 model=cand.model, messages=messages, tools=tools,
                 max_tokens=max_tokens or cand.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096)),
@@ -144,7 +148,7 @@ class Router:
             )
             rec = ExecutionRecord(task_id=task_id, parent_task_id=parent_task_id, agent_role=capability,
                                   capability=capability, model=cand.model, provider=cand.provider,
-                                  task_class=task_class, retries=attempts)
+                                  task_class=task_class, retries=attempts, source=source)
             try:
                 self._check_key_credit(cand, req)
                 rid = self.guard.reserve(task_id=task_id, model=cand.model, objective_id=parent_task_id,
@@ -184,7 +188,8 @@ class Router:
 
     def complete_with_tools(self, capability: str, messages: list[Message], *, tools: list[dict], tool_executor,
                             task_id: str, task_class: str, parent_task_id: str | None = None,
-                            max_tokens: int | None = None, max_rounds: int = 12) -> tuple[CompletionResult, ExecutionRecord]:
+                            max_tokens: int | None = None, max_rounds: int = 12,
+                            forced: Candidate | None = None, source: str = "fleet") -> tuple[CompletionResult, ExecutionRecord]:
         """Agentic loop: call the model, execute requested tools, feed results back, until a final answer.
 
         Each round is its own budget reservation under the same task_id, so the per-task cap bounds the
@@ -194,15 +199,16 @@ class Router:
         convo = list(messages)
         chosen: Candidate | None = None
         total = ExecutionRecord(task_id=task_id, parent_task_id=parent_task_id, agent_role=capability, capability=capability,
-                                model="", provider="", task_class=task_class)
+                                model="", provider="", task_class=task_class, source=source)
         total.cost_usd = 0.0
         last: CompletionResult | None = None
         for round_no in range(max_rounds):
             if chosen is None:
                 result, rec = self.complete(capability, convo, task_id=task_id, task_class=task_class,
-                                            parent_task_id=parent_task_id, max_tokens=max_tokens, tools=tools)
-                chosen = next(c for c in self.candidates(capability) if c.model == rec.model.split("/", 1)[-1] or c.model == rec.model) \
-                    if any(c.model == rec.model for c in self.candidates(capability)) else self.candidates(capability)[0]
+                                            parent_task_id=parent_task_id, max_tokens=max_tokens, tools=tools,
+                                            forced=forced, source="round")
+                pool = [forced] if forced else self.candidates(capability, task_class)
+                chosen = next((c for c in pool if c.model == rec.model), pool[0])
             else:
                 req = CompletionRequest(model=chosen.model, messages=convo, tools=tools,
                                         max_tokens=max_tokens or chosen.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096)),
@@ -220,7 +226,7 @@ class Router:
                                   input_tokens=result.input_tokens, cached_tokens=result.cached_tokens, output_tokens=result.output_tokens,
                                   cost_usd=result.cost_usd, latency_s=result.latency_s, extra={"capability": capability, "task_class": task_class, "round": round_no})
                 rec = ExecutionRecord(task_id=task_id, agent_role=capability, capability=capability, model=result.model,
-                                      provider=f"{chosen.provider}/{result.provider}", task_class=task_class,
+                                      provider=f"{chosen.provider}/{result.provider}", task_class=task_class, source="round",
                                       input_tokens=result.input_tokens, cached_tokens=result.cached_tokens, output_tokens=result.output_tokens,
                                       cost_usd=result.cost_usd, tool_calls=len(result.tool_calls)).finish("succeeded")
                 self.sink.write(rec)

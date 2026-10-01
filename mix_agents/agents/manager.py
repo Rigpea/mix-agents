@@ -23,6 +23,7 @@ from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event, EventActions
 from google.genai import types
 
+from mix_agents.agents.lessons import lessons_block, record_rejection
 from mix_agents.agents.prompts import ROLE_PROMPTS, decompose_prompt, review_prompt, worker_prompt_with_feedback
 from mix_agents.providers.claude_runtime import RuntimeLimited
 from mix_agents.state import Task
@@ -202,7 +203,8 @@ class ManagerAgent(BaseAgent):
                 attempt += 1
                 upstream = {k: outputs[k] for k in (spec.get("depends_on") or []) if k in outputs}
                 task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
-                        "system": ROLE_PROMPTS.get(role), "allowed_tools": spec.get("allowed_tools") or None,
+                        "system": (ROLE_PROMPTS.get(role) or "") + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
+                        "allowed_tools": spec.get("allowed_tools") or None,
                         "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream)}
                 if sandbox is not None:
                     task["sandbox"] = str(sandbox.root)
@@ -238,6 +240,8 @@ class ManagerAgent(BaseAgent):
                         verdict = Verdict("retry", verdict.score, verdict.feedback or "score below acceptance threshold")
                 if hasattr(self.fleet.telemetry, "set_verdict"):
                     self.fleet.telemetry.set_verdict(t.id, verdict.verdict, verdict.score)
+                if verdict.verdict in ("retry", "reassign") and r.get("status") == "succeeded":
+                    record_rejection(self.fleet.telemetry, role, spec.get("task_class"), verdict.feedback, origin=f"review:{role}")
                 yield _ev(ctx, self.name, f"REVIEW {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
 
                 if verdict.verdict == "accept":

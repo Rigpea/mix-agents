@@ -37,3 +37,17 @@ provider_retry:
 scheduler:
   poll_floor_s: 60
   poll_ceiling_s: 1800
+
+# Adaptive routing (Phase 11): reorder capability candidates from MEASURED
+# outcomes in telemetry (fleet runs with Manager verdicts + eval harness runs).
+adaptive_routing:
+  enabled: true
+  min_samples: 5          # a model needs this many measured runs to be "qualified"
+  threshold: 0.8          # smoothed success probability required to be preferred
+  explore_rate: 0.1       # chance to try an under-sampled candidate first (budget-capped)
+  min_class_samples: 3    # below this, fall back from task-class stats to capability stats
+
+# Eval harness (Phase 10)
+eval:
+  pass_threshold: 1.0     # hidden-test pass ratio required to count as success
+  key_env: OPENROUTER_KEY_EVAL

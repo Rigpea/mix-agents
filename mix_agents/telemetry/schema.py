@@ -44,6 +44,8 @@ class ExecutionRecord:
     final_status: str = "running"        # running | succeeded | failed | escalated | budget_blocked | cancelled
     runtime_kind: str = "api"            # api | subscription
     error: str | None = None
+    source: str = "fleet"                # fleet | eval | round (per tool-loop round; ignored by ranking)
+    score: float | None = None           # eval harness score 0..1 (hidden tests passed / total)
 
     def finish(self, status: str, *, error: str | None = None) -> "ExecutionRecord":
         self.ended_at = time.time()

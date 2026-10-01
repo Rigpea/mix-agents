@@ -11,6 +11,7 @@ from mix_agents import settings
 from mix_agents.budgets import BudgetGuard, PriceTable
 from mix_agents.providers.openrouter import OpenRouterClient
 from mix_agents.routing import Candidate, CapabilityMap, RetryPolicy, Router
+from mix_agents.routing.adaptive import AdaptivePolicy, AdaptiveRanker
 from mix_agents.budgets.openrouter_keys import KeyCredit
 from mix_agents.telemetry import TelemetryStore
 
@@ -42,5 +43,7 @@ def build_router(*, ledger_path: Path | None = None, telemetry_path: Path | None
                                 routing=routing)
 
     retry = RetryPolicy.load(settings.CONFIG_DIR / "policies.yaml")
+    apol = AdaptivePolicy.load(settings.CONFIG_DIR / "policies.yaml")
+    ranker = AdaptiveRanker(sink, apol) if apol.enabled else None
     return Router(cmap, guard, sink, factory, has_key=lambda name: settings.secret(name) is not None, retry=retry,
-                  key_remaining=key_credit.remaining)
+                  key_remaining=key_credit.remaining, ranker=ranker)

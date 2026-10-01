@@ -6,6 +6,9 @@
   uv run python scripts/fleet.py objective "Add X with tests" [--repo /path] [--temp]
   uv run python scripts/fleet.py schedule [--once]           # resume queued / waiting_runtime work
   uv run python scripts/fleet.py report [--task-class X]     # measured success / cost / latency per model
+  uv run python scripts/fleet.py eval --capability coding_worker [--models a,b] [--tasks id1,id2]
+  uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
+  uv run python scripts/fleet.py lessons [--capability X]    # what reviews/evals taught the workers
 """
 from __future__ import annotations
 
@@ -130,6 +133,64 @@ def cmd_report(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval(a: argparse.Namespace) -> int:
+    import yaml
+    from mix_agents.eval import load_tasks, run_suite
+    fleet = build_fleet_context()
+    pol = (yaml.safe_load((settings.CONFIG_DIR / "policies.yaml").read_text()) or {}).get("eval") or {}
+    tasks = load_tasks(settings.CONFIG_DIR / "eval_tasks", a.capability)
+    if a.tasks:
+        want = set(a.tasks.split(",")); tasks = [t for t in tasks if t.id in want]
+    models = a.models.split(",") if a.models else [c.model for c in fleet.router.cmap.capabilities[a.capability]]
+    print(f"eval: {len(tasks)} tasks x {len(models)} models via {pol.get('key_env', 'OPENROUTER_KEY_EVAL')}")
+    results = run_suite(fleet.router, tasks, models, fleet.telemetry, key_env=pol.get("key_env", "OPENROUTER_KEY_EVAL"),
+                        pass_threshold=float(pol.get("pass_threshold", 1.0)), results_path=settings.STATE_DIR / "eval_results.jsonl")
+    print("\nper model:")
+    for m in models:
+        rs = [r for r in results if r.model == m]
+        if rs:
+            print(f"  {m:34s} pass={sum(r.status == 'succeeded' for r in rs)}/{len(rs)} avg_score={sum(r.score for r in rs)/len(rs):.2f} "
+                  f"cost=${sum(r.cost_usd or 0 for r in rs):.5f}")
+    return 0
+
+
+def cmd_routing(a: argparse.Namespace) -> int:
+    fleet = build_fleet_context()
+    r = fleet.router
+    if r.ranker is None:
+        print("adaptive routing disabled"); return 0
+    classes = [a.task_class] if a.task_class else [None, "feature_coding", "bug_diagnosis", "test_writing", "visual_qa"]
+    for cap, static in r.cmap.capabilities.items():
+        eligible = [c for c in static if fleet.router._has_key(c.key_env)]
+        for tc in classes:
+            ranked = r.ranker.explain(cap, tc, eligible)
+            if not any(x.n for x in ranked) and tc is not None:
+                continue
+            print(f"\n{cap} / {tc or '(any task class)'}  basis={ranked[0].basis}")
+            for i, x in enumerate(ranked):
+                flag = "QUALIFIED" if x.qualified else ("explore" if x.explored else "")
+                cost = f"${x.avg_cost_usd:.6f}" if x.avg_cost_usd is not None else "-"
+                print(f"  {i+1}. {x.candidate.model:34s} n={x.n:<3d} ok={x.successes:<3d} p={x.p_success:.2f} avg_cost={cost:12s} {flag}")
+    return 0
+
+
+def cmd_lessons(a: argparse.Namespace) -> int:
+    fleet = build_fleet_context()
+    ts = fleet.telemetry
+    caps = [a.capability] if a.capability else list(fleet.router.cmap.capabilities) + ["senior_engineer"]
+    any_rows = False
+    for cap in caps:
+        rows = ts._rows("SELECT task_class, text, count, origin FROM lessons WHERE capability=? ORDER BY count DESC LIMIT 10", (cap,))
+        if rows:
+            any_rows = True
+            print(f"\n{cap}:")
+            for r in rows:
+                print(f"  ({r['count']}x, {r['task_class'] or 'any'}, {r['origin']}) {r['text'][:140]}")
+    if not any_rows:
+        print("no lessons recorded yet")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -138,6 +199,9 @@ def main() -> int:
     o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)
     rp = sub.add_parser("report"); rp.add_argument("--task-class"); rp.set_defaults(fn=cmd_report)
+    ev = sub.add_parser("eval"); ev.add_argument("--capability", default="coding_worker"); ev.add_argument("--models"); ev.add_argument("--tasks"); ev.set_defaults(fn=cmd_eval)
+    ro = sub.add_parser("routing"); ro.add_argument("--task-class"); ro.set_defaults(fn=cmd_routing)
+    le = sub.add_parser("lessons"); le.add_argument("--capability"); le.set_defaults(fn=cmd_lessons)
     a = p.parse_args()
     return a.fn(a)
 

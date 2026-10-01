@@ -1,0 +1,39 @@
+id: debug_cache_bug
+capability: debug_worker
+task_class: bug_diagnosis
+setup_files:
+  cache.py: |
+    class LRUCache:
+        def __init__(self, capacity):
+            self.capacity = capacity
+            self.data = {}
+            self.order = []
+        def get(self, key):
+            if key not in self.data:
+                return None
+            self.order.append(key)
+            return self.data[key]
+        def put(self, key, value):
+            self.data[key] = value
+            self.order.append(key)
+            if len(self.data) > self.capacity:
+                oldest = self.order.pop(0)
+                del self.data[oldest]
+prompt: |
+  cache.py is meant to be an LRU cache: get() should mark a key as recently used, put() on an existing key should update
+  it without growing the cache, and when over capacity the LEAST recently used key must be evicted. Users report wrong
+  evictions and KeyError crashes. Diagnose and fix cache.py (keep the class and method names), then run your own tests
+  with 'python -m pytest -q -p no:cacheprovider'. State the root cause in one sentence in your summary.
+hidden_tests: |
+  from cache import LRUCache
+  def test_evicts_lru():
+      c = LRUCache(2); c.put("a", 1); c.put("b", 2); c.get("a"); c.put("c", 3)
+      assert c.get("b") is None and c.get("a") == 1 and c.get("c") == 3
+  def test_update_existing_no_growth():
+      c = LRUCache(2); c.put("a", 1); c.put("a", 2); c.put("b", 3); c.put("c", 4)
+      assert c.get("a") is None and c.get("b") == 3 and c.get("c") == 4
+  def test_no_keyerror_after_repeated_access():
+      c = LRUCache(1); c.put("a", 1)
+      for _ in range(5): c.get("a")
+      c.put("b", 2); c.put("c", 3)
+      assert c.get("c") == 3 and c.get("a") is None and c.get("b") is None

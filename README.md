@@ -66,14 +66,17 @@ uv run python scripts/fleet.py status
 uv run python scripts/fleet.py objective "Add is_palindrome with tests" --temp
 uv run python scripts/fleet.py schedule --once     # resume queued / limit-blocked work
 uv run python scripts/fleet.py report              # measured success / cost / latency per model
+uv run python scripts/fleet.py eval --capability coding_worker --models a,b   # hidden-test evals via the eval key
+uv run python scripts/fleet.py routing             # adaptive candidate order and the measurements behind it
+uv run python scripts/fleet.py lessons             # what reviews and evals taught the workers
 ```
 
-Status: Phases 1-9 done (OpenRouter; provider abstraction + budget guard
-with project/objective/task caps and gateway key-credit checks; ADK control
-plane; agent roles + Manager loop; sandboxed tools; provider retry/backoff;
-usage-limit scheduling; SQLite telemetry with queries and `report`).
-Next: Phase 10 evaluation harness (real task set, scored runs per model
-through the eval key) feeding Phase 11 adaptive routing.
+Status: Phases 1-11 done. Evaluations and Manager verdicts are not idle
+data: adaptive routing reorders candidates per task class from measured
+success and cost (`fleet.py routing` shows the order and the numbers), and
+lessons from rejections/failed hidden tests are injected into the next
+worker prompt of that kind (`fleet.py lessons`). Next: Phase 12 command
+center dashboard on the telemetry store, then Phase 13 reliability runs.
 
 ## Layout
 
@@ -95,6 +98,8 @@ mix-agents/
     providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
     agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate)
     tools/         Sandbox (git worktree, path confinement) + confined worker tools
+    eval/          hidden-test evaluation harness (config/eval_tasks/)
+    routing/adaptive.py  measured-outcome candidate ranking
     dashboard/     (later)
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks

@@ -1,0 +1,17 @@
+id: coding_slugify
+capability: coding_worker
+task_class: feature_coding
+prompt: |
+  Create slug.py with a function slugify(text: str) -> str:
+  - lowercase; replace any run of non-alphanumeric characters with a single hyphen
+  - strip leading/trailing hyphens; collapse repeated hyphens
+  - keep ASCII letters and digits only (drop other characters after lowercasing)
+  - empty or all-symbol input returns "".
+  Write a quick test for yourself and run it with 'python -m pytest -q -p no:cacheprovider'.
+hidden_tests: |
+  from slug import slugify
+  def test_basic(): assert slugify("Hello World") == "hello-world"
+  def test_punct(): assert slugify("  Hello,   World!! ") == "hello-world"
+  def test_collapse(): assert slugify("a---b__c") == "a-b-c"
+  def test_empty(): assert slugify("!!!") == "" and slugify("") == ""
+  def test_digits(): assert slugify("Version 2.0 beta") == "version-2-0-beta"

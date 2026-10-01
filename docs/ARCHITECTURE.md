@@ -237,3 +237,25 @@ machine-read configuration.
   prints measured success rate, cost, latency, tests and reviewer score per
   model. These measured rows are what Phase 11 adaptive routing will read;
   no synthetic numbers exist anywhere.
+- **2026-10-01** **Phases 10-11 done: evaluation harness + adaptive routing, closed loop.**
+  `eval/harness.py` runs real tasks (`config/eval_tasks/*.yaml`: setup files,
+  prompt, HIDDEN pytest file) per candidate model in a temp sandbox through
+  the eval key; score = hidden tests passed / total; results are telemetry
+  rows with `source=eval`; hung tests count as failure. `routing/adaptive.py`
+  reorders candidates from measured rows (eval + fleet runs with Manager
+  verdicts): Laplace-smoothed success, a model is QUALIFIED at n>=5 and
+  p>=0.8, qualified models ordered by measured cost, unqualified ordered by
+  measured success (failures sink), 10% exploration of under-sampled
+  candidates, static order when there is no data. Per-round tool-loop rows
+  are tagged `source=round` and excluded from ranking and reports.
+  **The loop feeds back in two ways:** (1) `Router.candidates()` consults
+  the ranker per task class, so evals change which model gets the next
+  task; (2) `agents/lessons.py` stores Manager rejection feedback and eval
+  failures per (capability, task_class) and injects the most frequent ones
+  into the worker system prompt for the next task of that kind.
+- **2026-10-01** First measured findings (5 tasks, 3 models, $0.0169 total):
+  qwen3-coder-next 5/5; deepseek-v4.1-flash 5/5 and 2-3x faster on coding;
+  qwen3-coder-30b-a3b 0/5 — it answered in prose with zero tool calls on
+  coding tasks and left an infinite loop on the debug task. Routing effect:
+  coder-30b sank to last for coding; deepseek-v4.1-flash moved to second and
+  will be preferred on cost once it reaches 5 samples. Lessons recorded.
