@@ -207,6 +207,14 @@ class _Stop(Exception):
         self.status, self.message, self.extra = status, message, extra
 
 
+def evidence_green(evidence: dict | None) -> bool:
+    """Harness ran tests, at least one executed, none failed. Enough to judge a round-exhausted attempt on evidence
+    (a verification task legitimately changes no files); NOT enough to skip the Opus confirmation."""
+    if not evidence or evidence.get("tests_run_by", "harness") != "harness":
+        return False
+    return int(evidence.get("tests_executed") or 0) > 0 and int(evidence.get("tests_failed") or 0) == 0
+
+
 def evidence_backed(evidence: dict | None) -> bool:
     """True only when the harness itself ran tests in the workspace, at least one executed, none failed, and files changed.
     Tasks without tests (e.g. tests are a separate task) never qualify, so Opus still judges those diffs."""
@@ -447,7 +455,7 @@ class ManagerAgent(BaseAgent):
             evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
                                               "test_output", "diff", "tests_run_by")} if sandbox is not None else None
             exhausted = r.get("status") == "failed" and "rounds" in str(r.get("error") or "")
-            if r.get("status") != "succeeded" and not (exhausted and evidence_backed(evidence)):
+            if r.get("status") != "succeeded" and not (exhausted and evidence_green(evidence)):
                 # A worker that ran out of tool rounds with harness-verified passing tests and changed files has done the
                 # work; it is reviewed on that evidence (measured: blind retries cost 28 rounds / 218k tokens on one task).
                 hint = " You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary." if exhausted else ""

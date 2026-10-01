@@ -135,7 +135,9 @@ async def test_profile_caps_tasks_and_objective_spend(tmp_path, guard):
 
 @pytest.mark.asyncio
 async def test_evidence_auto_accept_skips_opus_only_with_passing_harness_tests(tmp_path, guard):
-    from mix_agents.agents.manager import evidence_backed
+    from mix_agents.agents.manager import evidence_backed, evidence_green
+    assert evidence_green({"files_changed": [], "tests_executed": 2, "tests_failed": 0}) and not evidence_green({"files_changed": [], "tests_executed": 0, "tests_failed": 0})
+    assert not evidence_green({"files_changed": ["m.py"], "tests_executed": 3, "tests_failed": 1})
     assert evidence_backed({"files_changed": ["m.py"], "tests_executed": 2, "tests_failed": 0, "tests_run_by": "harness"})
     assert not evidence_backed({"files_changed": ["m.py"], "tests_executed": 0, "tests_failed": 0})          # no tests: Opus judges
     assert not evidence_backed({"files_changed": ["m.py"], "tests_executed": 2, "tests_failed": 1})

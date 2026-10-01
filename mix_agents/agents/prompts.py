@@ -88,8 +88,10 @@ def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str
         f"Objective:\n{objective}\n\n"
         + (f"Context:\n{context}\n\n" if context else "")
         + f"Decompose this into at most {max_tasks} small tasks for cheap workers. Prefer coding_worker for "
-        "implementation, debug_worker for diagnosis/verification, visual_worker for UI. Use senior_engineer "
-        "only for genuinely hard pieces. Each prompt must be self-contained.\n"
+        "implementation, debug_worker for diagnosis, visual_worker for UI. Use senior_engineer "
+        "only for genuinely hard pieces. Each prompt must be self-contained. Do NOT add a separate 'verify' or 'run the "
+        "suite' task: the harness runs the whole test suite itself after the last task and re-plans on failure, and such "
+        "tasks measured as the most expensive step (open-ended re-running). Fold any checking into the task that writes the tests.\n"
         f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}"
     )
 
