@@ -107,3 +107,15 @@ findings:
   changed: 'Nothing new: this cycle confirms the follow-up-fix review rule and the computed-answer path. Design
     remains on the frontier tier (cheap path 5/11); the front desk now ranks DeepSeek first for design, so later
     cheap-path runs will show whether it can come back.'
+- date: '2026-10-01'
+  suite: improve-cycles-9-10
+  title: 'Cycles 9-10: 10/10 on the pipeline; the recurring cost sink is the Manager-planned verification task'
+  text: Across all ten scheduled cycles so far the pipeline arm passed 44/50 sampled tasks (the misses were the
+    two harness defects in cycle 1, the review-rule gap in cycle 7, one exploration miss on maths and one cheap-path
+    explanation). In cycle 10 the intervals objective passed but took 485 s and $0.056 of API because a planned
+    'verify against the spec and run the suite' task exhausted its rounds twice and was reassigned to a pricier
+    model; the integration run already covers that check. The lone worker keeps missing the same binary-search edge
+    case (4 of 5 tries); the review loop catches it every time.
+  changed: The decompose prompt now forbids separate verify/run-the-suite tasks; a round-exhausted attempt is judged
+    on green tests alone (verification changes no files); improve cycles sample the least-measured task per category
+    first. The next cycles measure the effect on objective latency and API cost.
