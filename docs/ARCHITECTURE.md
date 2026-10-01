@@ -602,4 +602,14 @@ machine-read configuration.
   execution is factored into `execute_worker_task`, shared by the ADK
   WorkerAgent and the wave so telemetry is identical. Tests: measured time
   overlap of the two first attempts, conflict fallback, sequential default.
+- **2026-10-01** **Provider errors mid-loop no longer abort an objective.** In
+  suite long2 the pipeline had completed five of six tasks when a provider
+  returned 400 in a later round of a follow-up task; the error escaped the
+  tool loop, the ADK run, and the benchmark scored the objective 0 without
+  running the hidden tests. Now a `ProviderError` in a later round ends that
+  attempt as a failed record (the Manager retries or reassigns, possibly on
+  another model), `execute_worker_task` turns any remaining provider error
+  into a failed payload, and the benchmark scores the workspace even when an
+  arm ends in error, so partial work is measured. The affected long2 run is
+  caveated and the pipeline arm re-run.
 

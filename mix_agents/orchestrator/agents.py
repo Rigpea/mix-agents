@@ -31,7 +31,7 @@ from google.genai import types
 
 from mix_agents.budgets import BudgetExceeded
 from mix_agents.providers import Message
-from mix_agents.providers.base import ProviderCreditExhausted
+from mix_agents.providers.base import ProviderCreditExhausted, ProviderError
 from mix_agents.providers.claude_runtime import ClaudeRuntime, RuntimeLimited
 from mix_agents.routing import NoEligibleCandidate, Router
 from mix_agents.state import RuntimeAvailability, Task, TaskStore
@@ -132,6 +132,9 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
     except NoEligibleCandidate as e:
         if act: act(task["id"], role=capability, model=None, status="failed", detail=str(e)[:120])
         return {"status": "failed", "error": str(e), "_escalate": True}
+    except ProviderError as e:
+        if act: act(task["id"], role=capability, model=None, status="failed", detail=str(e)[:120])
+        return {"status": "failed", "error": f"provider error: {e}"}
     payload = {
         "status": "succeeded" if rec.final_status == "succeeded" else "failed", "capability": capability,
         "model": rec.model, "provider": rec.provider, "content": result.content, "input_tokens": rec.input_tokens,

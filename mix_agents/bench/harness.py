@@ -351,6 +351,14 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
         status, detail = "waiting_runtime", str(e)
     except (ProviderError, NoEligibleCandidate) as e:
         status, detail = "error", str(e)[:300]
+        if sb is not None and task.scoring == "hidden_tests":
+            # score what was built anyway: an error late in an objective should not hide 90% of the work
+            try:
+                passed, failed, fails, output = _run_hidden_tests(sb, task.hidden_tests or "", f"test_hidden_{task.id}.py", task.test_timeout_s)
+                score = passed / (passed + failed) if (passed + failed) else 0.0
+                detail = f"hidden {passed}/{passed + failed} (after error: {str(e)[:120]})"
+            except Exception:  # noqa: BLE001 - scoring is best effort here
+                pass
     finally:
         if sb is not None:
             if score < 1.0:

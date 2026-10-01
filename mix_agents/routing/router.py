@@ -272,9 +272,16 @@ class Router:
                                          input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
                 try:
                     result = self._call_with_retry(chosen, req)
-                except ProviderError:
+                except ProviderCreditExhausted:
                     self.guard.release(rid)
                     raise
+                except ProviderError as e:
+                    # A provider error mid-loop (e.g. a 400 on a long context) ends THIS attempt as a failure; the Manager's
+                    # retry/reassign path then tries again, possibly on another model. Measured: an escaped 400 in a late
+                    # follow-up task aborted a 5-task objective that was otherwise complete.
+                    self.guard.release(rid)
+                    total.retries = round_no
+                    return last, total.finish("failed", error=f"provider error in round {round_no}: {e}")
                 self.guard.record(rid, task_id=task_id, model=result.model, provider=f"{chosen.provider}/{result.provider}",
                                   input_tokens=result.input_tokens, cached_tokens=result.cached_tokens, output_tokens=result.output_tokens,
                                   cost_usd=result.cost_usd, latency_s=result.latency_s, extra={"capability": capability, "task_class": task_class, "round": round_no})

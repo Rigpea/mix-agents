@@ -38,3 +38,28 @@ def test_no_retry_when_reasoning_off(tmp_path):
     r, c, ts = _router(tmp_path, reasoning=False)
     res, _ = r.complete("debug_worker", [Message("user", "q")], task_id="t", task_class="x")
     assert res.content == "ANSWER: 42" and len(c.reqs) == 1
+
+
+def test_provider_error_in_a_later_tool_round_ends_the_attempt_as_failed(tmp_path):
+    """A 400 in round 2 of a tool loop must come back as a failed attempt (so the Manager retries/reassigns), not escape."""
+    from mix_agents.providers.base import ProviderError
+
+    class FlakyTools:
+        def __init__(self): self.n = 0
+        def complete(self, req):
+            self.n += 1
+            if self.n == 1:
+                call = {"id": "c1", "type": "function", "function": {"name": "noop", "arguments": "{}"}}
+                return CompletionResult(model=req.model, provider="H", content=None, input_tokens=5, cached_tokens=0, output_tokens=5,
+                                        cost_usd=0.0001, latency_s=0.1, tool_calls=[call])
+            raise ProviderError("openrouter error 400", 400)
+
+    prices = PriceTable({"m/x": Price(1.0, 1.0)})
+    guard = BudgetGuard(tmp_path / "ledger.jsonl", hard_cap_usd=5.0, per_task_cap_usd=1.0, per_objective_cap_usd=2.0, prices=prices)
+    cmap = CapabilityMap(defaults={"max_tokens": 100, "temperature": 0.0}, capabilities={"coding_worker": [Candidate("m/x", "K")]})
+    ts = TelemetryStore(tmp_path / "t.sqlite3"); c = FlakyTools()
+    r = Router(cmap, guard, ts, client_factory=lambda cand: c, has_key=lambda k: True, retry=RetryPolicy(max_attempts=1))
+    res, rec = r.complete_with_tools("coding_worker", [Message("user", "go")], tools=[{"type": "function", "function": {"name": "noop", "parameters": {}}}],
+                                     tool_executor=lambda n, a: "ok", task_id="t", task_class="x", max_rounds=5)
+    assert rec.final_status == "failed" and "provider error in round 1" in rec.error and c.n == 2
+    assert guard.status()["spent_usd"] >= 0            # reservation for the failed call was released (no exception)
