@@ -58,3 +58,16 @@ findings:
     Ranker success bar raised from 0.5 to 0.8 to match the benchmark. A model's measured outcomes on a task class
     now transfer across capability labels, so the front desk ranks DeepSeek above qwen3.7-flash on design from its
     benchmark evidence instead of waiting for exploration.
+- date: '2026-10-01'
+  suite: improve-cycles-1-3
+  title: 'Three scheduled improve cycles: the pipeline arm went 2/5 (both harness/judge defects), then 5/5, then
+    5/5'
+  text: 'Each cycle samples one task per category and runs the pipeline and a lone cheap worker, then re-learns
+    policy, runs the 10 offline reliability scenarios and rebuilds the report. Cycle 1 exposed the sandbox-baseline
+    defect and the uncapped judge; cycles 2 and 3, with both fixed, passed every pipeline task (wordwrap, cache
+    bug, outbox design via Opus, GIL, fib; slugify, binary search, multitenant design via Opus, git rebase, coins).
+    The lone worker missed the binary-search edge case twice out of three tries; the review loop catches it every
+    time. Reliability stayed 10/10 across cycles. OpenRouter spend across all three cycles: about $0.15.'
+  changed: 'Nothing new in cycles 2-3: this is the loop confirming the earlier fixes hold. Design stays on the frontier
+    tier (gap 0.30 with 12 runs); the next lever is measuring the front desk on DeepSeek for design, which the ranker
+    now prefers.'
