@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-01 14:09:29",
+ "generated_at": "2026-10-01 14:09:51",
  "bench": {
   "summary": {
    "runs": 509,
@@ -14249,6 +14249,11 @@
   }
  ],
  "commits": [
+  {
+   "hash": "3c3b3cb",
+   "date": "2026-10-01",
+   "subject": "improve cycle 29 outputs (5/5 pipeline, reliability 10/10)"
+  },
   {
    "hash": "21c1b7f",
    "date": "2026-10-01",
