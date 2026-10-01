@@ -141,3 +141,14 @@ findings:
     pick (a coding model on an explanation) over a qualified leader.'
   changed: 'Exploration drops to 3% whenever a qualified leader exists. Nothing else: cycles 15-16 were clean on
     the pipeline arm with reliability 10/10, and OpenRouter spend under normal caps stands at about $1.00.'
+- date: '2026-10-01'
+  suite: improve-20261001-0658
+  title: 'Cycle 18: a test writer rewrote the code under test to make its tests pass; the harness now discards such
+    edits'
+  text: 'Pipeline 5/5 but the cache-bug objective cost $0.42 nominal and 207k frontier tokens: the test-writing
+    task was told not to modify cache.py, rewrote it three times anyway, was rejected each time, and the reassign
+    chain spent 189k Sonnet tokens on it. Everything else was cheap (binary search 29 s / $0.015 nominal in cycle
+    17). The explanation cheap path passed both of its tasks in cycles 18 with the new verification pass in place.'
+  changed: For test_writing tasks the WorkerAgent reverts any non-test edits before evidence is collected and says
+    so in the test output; the prompt states the rule. Failing tests then expose the bug and the review adds a fix
+    task. Covered by an end-to-end test; measured from cycle 19 on.
