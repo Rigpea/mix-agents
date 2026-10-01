@@ -120,6 +120,9 @@
 
 <section id="meaning">
 <h2>What the benchmarks mean</h2>
+<h3>Findings, dated, with what changed because of them</h3>
+<div id="findings"></div>
+<h3>Reading of the live numbers</h3>
 <div id="meaning-text"></div>
 <div class="callout"><b>How to read a pass rate.</b> Coding tasks pass only if every hidden test passes; maths tasks pass only on the exact verified answer; explanation and design tasks pass at 80% of rubric items as judged blind by Opus. A 100% on three tasks is weaker evidence than 90% on twenty; the run counts are shown next to every rate, and the learned policy refuses to act on fewer than three runs per class and arm.</div>
 <div class="callout warn"><b>Subscription cost is nominal.</b> "sub ~$" is what the same tokens would have cost on the API, reported by Claude Code. It is not billed; it consumes your subscription's usage window. Frontier tokens are the comparable quantity across arms.</div>
@@ -189,6 +192,7 @@ function render(d) {
   $("bench-runs").innerHTML = `<table><tr><th>task</th><th>arm</th><th>status</th><th class="num">score</th><th class="num">API $</th><th class="num">sub ~$</th><th class="num">frontier tok</th><th class="num">cheap tok</th><th class="num">s</th><th>detail</th></tr>` +
     d.bench.runs.map(r => `<tr><td>${esc(r.task_id)}</td><td>${ARM_LABEL[r.arm] || esc(r.arm)}</td><td><span class="pill ${r.passed ? "good" : r.status === "succeeded" ? "warn" : "bad"}">${r.passed ? "pass" : esc(r.status === "succeeded" ? "fail" : r.status)}</span></td><td class="num">${r.score}</td><td class="num">${usd(r.api_cost_usd)}</td><td class="num">${usd(r.nominal_subscription_usd, 3)}</td><td class="num">${r.tokens_frontier}</td><td class="num">${r.tokens_cheap}</td><td class="num">${r.latency_s}</td><td class="small muted">${esc(r.detail)}${r.note ? `<br><span class="pill warn">caveat</span> ${esc(r.note)}` : ""}</td></tr>`).join("") + "</table>";
 
+  $("findings").innerHTML = (d.findings || []).map(f => `<div class="card" style="margin-bottom:10px"><h3>${esc(f.title)}</h3><div class="muted">${esc(f.date)} · suite ${esc(f.suite)}</div><p>${esc(f.text)}</p><p class="why"><b>What changed:</b> ${esc(f.changed)}</p></div>`).join("") || "<p class='muted'>No findings recorded yet.</p>";
   // meaning: generated from the actual numbers
   const lines = [];
   cats.forEach(c => {
