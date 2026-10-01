@@ -45,3 +45,16 @@ findings:
     it is counted as recorded.
   changed: review.auto_accept=evidence is now the default. The review prompt tells the reviewer to flag, not reject
     over, an interpretation the acceptance criteria never specified.
+- date: '2026-10-01'
+  suite: night2-qa-v3
+  title: Under the calibrated judge, the cheap front desk is the weak link on design; a different cheap model is
+    not
+  text: 'Design and explanation re-run on all four arms with judge v3 (material errors cost points, minor ones do
+    not). Design: Opus alone 4/5 (avg 0.88), Fable alone 3/5 (0.76), one DeepSeek worker alone 3/5 (0.76), the pipeline''s
+    front desk on qwen3.7-flash 0/5 (0.52). Explanation: Opus and Fable 6/6 (0.97), DeepSeek alone 5/6 (0.90), front
+    desk 4/6 (0.80). The errors were concrete (inverted 0-RTT advice, wrong lock levels, TTL stacking that breaks
+    a stated bound); several applied to every arm on the cache task, i.e. the task''s bound is strict.'
+  changed: Learned policy routes design to the frontier tier (gap 0.4) and keeps explanation cheap (gap 0.23 < 0.25).
+    Ranker success bar raised from 0.5 to 0.8 to match the benchmark. A model's measured outcomes on a task class
+    now transfer across capability labels, so the front desk ranks DeepSeek above qwen3.7-flash on design from its
+    benchmark evidence instead of waiting for exploration.

@@ -79,8 +79,10 @@ class AdaptiveRanker:
         for c in static:
             st = stats.get(c.model)
             st_basis = basis
-            if st is None and class_stats.get(c.model) and int(class_stats[c.model]["n"]) >= pol.min_class_samples:
-                st, st_basis = class_stats[c.model], "model_class"
+            cs = class_stats.get(c.model)
+            if cs and int(cs["n"]) >= pol.min_class_samples and (st is None or int(st["n"]) < pol.min_class_samples) \
+                    and int(cs["n"]) > int(st["n"] if st else 0):
+                st, st_basis = cs, "model_class"   # capability-level evidence too thin; the class-level evidence is broader
             n = int(st["n"]) if st else 0
             succ = int(st["successes"]) if st else 0
             p = (succ + 1) / (n + 2)

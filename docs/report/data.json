@@ -1,14 +1,15 @@
 {
- "generated_at": "2026-10-01 02:56:30",
+ "generated_at": "2026-10-01 03:38:43",
  "bench": {
   "summary": {
-   "runs": 170,
+   "runs": 214,
    "excluded_runs": 14,
    "suites": [
     "improve-20261001-0232",
     "night1",
     "night1-fix",
     "night2-levers",
+    "night2-qa-v3",
     "smoke"
    ],
    "by_category": {
@@ -121,107 +122,107 @@
      }
     },
     "design|fable_direct": {
-     "runs": 5,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.2828,
-     "avg_frontier_tokens": 6978,
-     "avg_cheap_tokens": 0,
-     "avg_latency_s": 81.2,
-     "statuses": {
-      "succeeded": 5
-     }
-    },
-    "design|fleet": {
-     "runs": 6,
-     "pass_rate": 0.667,
-     "avg_score": 0.767,
-     "avg_api_usd": 0.0009,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 5732,
-     "avg_latency_s": 62.7,
-     "statuses": {
-      "succeeded": 6
-     }
-    },
-    "design|opus_direct": {
-     "runs": 5,
+     "runs": 10,
      "pass_rate": 0.8,
      "avg_score": 0.88,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.1043,
-     "avg_frontier_tokens": 6898,
+     "avg_nominal_usd": 0.2979,
+     "avg_frontier_tokens": 7279,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 57.9,
+     "avg_latency_s": 87.9,
      "statuses": {
-      "succeeded": 5
+      "succeeded": 10
+     }
+    },
+    "design|fleet": {
+     "runs": 11,
+     "pass_rate": 0.364,
+     "avg_score": 0.655,
+     "avg_api_usd": 0.0009,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 6781,
+     "avg_latency_s": 77.1,
+     "statuses": {
+      "succeeded": 11
+     }
+    },
+    "design|opus_direct": {
+     "runs": 10,
+     "pass_rate": 0.8,
+     "avg_score": 0.88,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.102,
+     "avg_frontier_tokens": 6951,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 58.9,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "design|worker_direct": {
-     "runs": 6,
-     "pass_rate": 0.833,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00121,
+     "runs": 11,
+     "pass_rate": 0.727,
+     "avg_score": 0.782,
+     "avg_api_usd": 0.00117,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 1991,
-     "avg_latency_s": 35.7,
+     "avg_cheap_tokens": 1961,
+     "avg_latency_s": 39.8,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 11
      }
     },
     "explanation|fable_direct": {
-     "runs": 6,
+     "runs": 12,
      "pass_rate": 1.0,
      "avg_score": 0.967,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.1409,
-     "avg_frontier_tokens": 4896,
+     "avg_nominal_usd": 0.144,
+     "avg_frontier_tokens": 4957,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 41.1,
+     "avg_latency_s": 43.6,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 12
      }
     },
     "explanation|fleet": {
-     "runs": 8,
-     "pass_rate": 0.75,
-     "avg_score": 0.725,
-     "avg_api_usd": 0.00052,
-     "avg_nominal_usd": 0.0046,
-     "avg_frontier_tokens": 384,
-     "avg_cheap_tokens": 4489,
-     "avg_latency_s": 48.8,
+     "runs": 14,
+     "pass_rate": 0.714,
+     "avg_score": 0.757,
+     "avg_api_usd": 0.00053,
+     "avg_nominal_usd": 0.0026,
+     "avg_frontier_tokens": 220,
+     "avg_cheap_tokens": 4044,
+     "avg_latency_s": 46.6,
      "statuses": {
-      "succeeded": 8
+      "succeeded": 14
      }
     },
     "explanation|opus_direct": {
-     "runs": 6,
+     "runs": 12,
      "pass_rate": 1.0,
      "avg_score": 0.967,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.0634,
-     "avg_frontier_tokens": 5202,
+     "avg_nominal_usd": 0.064,
+     "avg_frontier_tokens": 5232,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 35.7,
+     "avg_latency_s": 36.4,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 12
      }
     },
     "explanation|worker_direct": {
-     "runs": 8,
-     "pass_rate": 0.875,
-     "avg_score": 0.825,
-     "avg_api_usd": 0.00125,
-     "avg_nominal_usd": 0.002,
-     "avg_frontier_tokens": 339,
-     "avg_cheap_tokens": 1608,
-     "avg_latency_s": 23.3,
+     "runs": 14,
+     "pass_rate": 0.857,
+     "avg_score": 0.857,
+     "avg_api_usd": 0.00104,
+     "avg_nominal_usd": 0.0012,
+     "avg_frontier_tokens": 194,
+     "avg_cheap_tokens": 1483,
+     "avg_latency_s": 25.7,
      "statuses": {
-      "succeeded": 8
+      "succeeded": 14
      }
     },
     "maths|fable_direct": {
@@ -333,107 +334,107 @@
      }
     },
     "design|fable_direct": {
-     "runs": 5,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.2828,
-     "avg_frontier_tokens": 6978,
-     "avg_cheap_tokens": 0,
-     "avg_latency_s": 81.2,
-     "statuses": {
-      "succeeded": 5
-     }
-    },
-    "design|fleet": {
-     "runs": 6,
-     "pass_rate": 0.667,
-     "avg_score": 0.767,
-     "avg_api_usd": 0.0009,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 5732,
-     "avg_latency_s": 62.7,
-     "statuses": {
-      "succeeded": 6
-     }
-    },
-    "design|opus_direct": {
-     "runs": 5,
+     "runs": 10,
      "pass_rate": 0.8,
      "avg_score": 0.88,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.1043,
-     "avg_frontier_tokens": 6898,
+     "avg_nominal_usd": 0.2979,
+     "avg_frontier_tokens": 7279,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 57.9,
+     "avg_latency_s": 87.9,
      "statuses": {
-      "succeeded": 5
+      "succeeded": 10
+     }
+    },
+    "design|fleet": {
+     "runs": 11,
+     "pass_rate": 0.364,
+     "avg_score": 0.655,
+     "avg_api_usd": 0.0009,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 6781,
+     "avg_latency_s": 77.1,
+     "statuses": {
+      "succeeded": 11
+     }
+    },
+    "design|opus_direct": {
+     "runs": 10,
+     "pass_rate": 0.8,
+     "avg_score": 0.88,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.102,
+     "avg_frontier_tokens": 6951,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 58.9,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "design|worker_direct": {
-     "runs": 6,
-     "pass_rate": 0.833,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00121,
+     "runs": 11,
+     "pass_rate": 0.727,
+     "avg_score": 0.782,
+     "avg_api_usd": 0.00117,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 1991,
-     "avg_latency_s": 35.7,
+     "avg_cheap_tokens": 1961,
+     "avg_latency_s": 39.8,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 11
      }
     },
     "explanation|fable_direct": {
-     "runs": 6,
+     "runs": 12,
      "pass_rate": 1.0,
      "avg_score": 0.967,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.1409,
-     "avg_frontier_tokens": 4896,
+     "avg_nominal_usd": 0.144,
+     "avg_frontier_tokens": 4957,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 41.1,
+     "avg_latency_s": 43.6,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 12
      }
     },
     "explanation|fleet": {
-     "runs": 8,
-     "pass_rate": 0.75,
-     "avg_score": 0.725,
-     "avg_api_usd": 0.00052,
-     "avg_nominal_usd": 0.0046,
-     "avg_frontier_tokens": 384,
-     "avg_cheap_tokens": 4489,
-     "avg_latency_s": 48.8,
+     "runs": 14,
+     "pass_rate": 0.714,
+     "avg_score": 0.757,
+     "avg_api_usd": 0.00053,
+     "avg_nominal_usd": 0.0026,
+     "avg_frontier_tokens": 220,
+     "avg_cheap_tokens": 4044,
+     "avg_latency_s": 46.6,
      "statuses": {
-      "succeeded": 8
+      "succeeded": 14
      }
     },
     "explanation|opus_direct": {
-     "runs": 6,
+     "runs": 12,
      "pass_rate": 1.0,
      "avg_score": 0.967,
      "avg_api_usd": 0.0,
-     "avg_nominal_usd": 0.0634,
-     "avg_frontier_tokens": 5202,
+     "avg_nominal_usd": 0.064,
+     "avg_frontier_tokens": 5232,
      "avg_cheap_tokens": 0,
-     "avg_latency_s": 35.7,
+     "avg_latency_s": 36.4,
      "statuses": {
-      "succeeded": 6
+      "succeeded": 12
      }
     },
     "explanation|worker_direct": {
-     "runs": 8,
-     "pass_rate": 0.875,
-     "avg_score": 0.825,
-     "avg_api_usd": 0.00125,
-     "avg_nominal_usd": 0.002,
-     "avg_frontier_tokens": 339,
-     "avg_cheap_tokens": 1608,
-     "avg_latency_s": 23.3,
+     "runs": 14,
+     "pass_rate": 0.857,
+     "avg_score": 0.857,
+     "avg_api_usd": 0.00104,
+     "avg_nominal_usd": 0.0012,
+     "avg_frontier_tokens": 194,
+     "avg_cheap_tokens": 1483,
+     "avg_latency_s": 25.7,
      "statuses": {
-      "succeeded": 8
+      "succeeded": 14
      }
     },
     "feature_coding|fable_direct": {
@@ -543,7 +544,7 @@
      }
     }
    },
-   "learning_runs": 156
+   "learning_runs": 200
   },
   "runs": [
    {
@@ -3265,6 +3266,710 @@
     "tokens_cheap": 22567,
     "detail": "got '73920' expected '73920'",
     "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 67.2,
+    "api_cost_usd": 0.000612,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 5431,
+    "detail": "[1, 1, 1, 1, 1] material=2: Claims 35s TTL guarantees <60s; stacked CDN+Redis+local TTLs can exceed 60s; Kafka lag fallback claims \u226440s staleness, ignoring layered TTL  minor=4 Broad coverage of all rubric areas. The freshness guarantee ignores additive staleness across layers. The consistency trade-off discussion is thin.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "fable_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 93.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.3391,
+    "tokens_frontier": 5130,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] material=2: Mark-stale on purge lets the CDN re-cache old payload, breaking the Redis-before-CDN ordering; Claims stale-serve is within budget, but 120s minor=1 Thorough and covers every rubric item. Serving stale after a purge conflicts with the 60s freshness goal and the stated purge order. The answer is cut off at the end.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "opus_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 55.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0887,
+    "tokens_frontier": 6427,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] material=2: Stacked TTLs plus SWR can exceed 60s when invalidation fails; Staleness budget formula leaves out the 60s L2 soft TTL and SWR windows Thorough design covering all rubric items. The TTL backstop math is inconsistent: the chosen values break the stated 60s budget when no purge succeeds.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 55.2,
+    "api_cost_usd": 0.001238,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2120,
+    "detail": "[1, 1, 1, 1, 1] material=3: max-age=60 plus stale-while-revalidate=30 lets responses be up to 90s stale; Stacked 60s TTLs across CDN/in-process/Redis compound staleness minor=2 Covers every rubric area well, but the freshness bound is overstated because of SWR, stacked TTLs and jitter.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 122.7,
+    "api_cost_usd": 0.001418,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 12613,
+    "detail": "[1, 1, 1, 1, 1] material=6: Claims ADD COLUMN takes ACCESS SHARE; it needs a brief ACCESS EXCLUSIVE lock; CREATE INDEX without CONCURRENTLY on a 2 TB table blocks write minor=3 The answer meets every rubric item, but it has several serious Postgres locking mistakes and a one-way trigger that breaks the cutover and rollback.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "fable_direct",
+    "score": 0.4,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 134.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.4132,
+    "tokens_frontier": 10337,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 0] material=2: Claims CREATE TRIGGER's SHARE ROW EXCLUSIVE lock doesn't block writes; it does; UNIQUE constraints cannot be added NOT VALID then validated minor=2 Strong expand/contract plan with batching, ordering and parity checks. There is no explicit rollback plan, only remarks about reversible deploys. Two locking/constraint claims are wrong.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "opus_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 73.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1097,
+    "tokens_frontier": 7515,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] material=1: Column-level REVOKE does nothing while roles still hold table-level privileges. minor=1 Thorough expand/contract plan. The brownout step would fail silently unless table-level grants are first replaced with column-level grants.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 0.4,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 44.8,
+    "api_cost_usd": 0.000895,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1535,
+    "detail": "[1, 1, 1, 0, 1] material=2: Sync trigger skips UPDATEs once both columns are non-null, so they diverge.; Using a DEFAULT on the new column breaks the IS NULL sync and b minor=1 Covers expand/contract, batching, rollout and rollback well. The only check is for old-name references, not data parity. Trigger and default logic is flawed.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "fleet",
+    "score": 0.4,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 144.7,
+    "api_cost_usd": 0.001339,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 11787,
+    "detail": "[1, 1, 1, 0, 1] material=3: Says databases can't enforce tenant-scoped FKs; composite (tenant_id,id) FKs can; Session-level SET with PgBouncer pooling can leak tenant c minor=5 The answer is truncated. It recommends 5000 separate databases and plays down the operational cost. It misses the usual hybrid design: pooled small tenants plus siloed large ones. Migration implications are covered only thi",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 96.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.3517,
+    "tokens_frontier": 9089,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=2 Thorough, tier-aware hybrid recommendation with RLS, cells and expand/contract migrations. The answer is truncated mid-section, but every rubric item is already covered.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 63.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1162,
+    "tokens_frontier": 7822,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=2 A thorough answer that meets every rubric item: it rejects schema-per-tenant for good reasons and makes a cell-based hybrid recommendation tied to the 1000x size skew.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 55.8,
+    "api_cost_usd": 0.001154,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1988,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Covers every rubric item: a clear three-way comparison, a tiered recommendation tied to the size skew, noisy neighbours, migrations and cost, and RLS. Omits that table owners bypass RLS without FORCE ROW LEVEL SECURITY.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "fleet",
+    "score": 0.4,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 69.7,
+    "api_cost_usd": 0.000581,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 5102,
+    "detail": "[0, 1, 1, 1, 1] material=5: Says the idempotent producer prevents duplicates when the publisher crashes before the status update; Promises zero duplication and exactly- minor=3 The outbox design is solid. The dual-write problem is hinted at but never explained. Duplicate-free and exactly-once claims are overstated, and ordering under concurrent publishers is unhandled.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 59.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1979,
+    "tokens_frontier": 6031,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Thorough answer covering every rubric item: outbox and CDC, at-least-once delivery with event_id dedup, per-key ordering, a failure matrix, and cleanup plus lag monitoring.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 41.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.073,
+    "tokens_frontier": 5682,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Thorough and accurate. It covers dual-write, outbox with CDC, idempotent consumers, ordering, retries, cleanup and monitoring. The trailing note about connectors is irrelevant but harmless.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 37.4,
+    "api_cost_usd": 0.001054,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1800,
+    "detail": "[1, 1, 1, 1, 1] material=1: Claims several SKIP LOCKED relays with ORDER BY id keep per-order ordering; they can reorder events minor=1 Strong, complete design. The main flaw is that several SKIP LOCKED relay workers can reorder events for the same key; the partition-by-hash caveat is mentioned but contradicted elsewhere.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 67.8,
+    "api_cost_usd": 0.000567,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 5269,
+    "detail": "[1, 1, 1, 1, 1] material=3: Claims strong cross-node consistency despite local cache with async sync; \u00b15% drift unjustified; per-node local counters can over-admit up t minor=5 Meets every rubric item, but the local fast path and local-only fallback undercut its global accuracy, and it wrongly claims strong consistency.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "fable_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 89.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.2626,
+    "tokens_frontier": 7314,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] material=1: The tenant-wide rule isn't hash-tagged by API key, so one cluster EVALSHA hits a CROSSSLOT error. minor=4 Strong, thorough design that meets every rubric item. The one material flaw: the tenant rule can't run in the same atomic multi-key script in Redis Cluster.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 65.7,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1111,
+    "tokens_frontier": 7573,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Strong answer: justified GCRA, atomic Lua on Redis Cluster, leases and bursts, degraded fail-open plus load shedding, monitoring and per-IP abuse limits. The trailing connector note doesn't belong.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 30.6,
+    "api_cost_usd": 0.001278,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2188,
+    "detail": "[1, 1, 1, 1, 1] minor=4 Strong, complete design covering every rubric item. The errors are minor naming slips and loose claims; none would change what gets built.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 41.8,
+    "api_cost_usd": 0.001017,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2599,
+    "detail": "[1, 1, 1, 1, 1] material=1: Claims within-region partitions can be handled transparently with synchronous replication minor=3 Definitions and the C-vs-A framing are solid. Nuance comes from tunable consistency; the latency trade-off (PACELC) is only hinted at, not explained.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 45.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1306,
+    "tokens_frontier": 4690,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The definitions are accurate, and the answer explains PACELC, the latency trade-off and consistency as a spectrum. It gives concrete per-data and architecture guidance. I found no factual errors.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 33.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0522,
+    "tokens_frontier": 4647,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer meets every rubric item. It covers PACELC, per-data-type choices, home-region pinning and conflict resolution. The only flaw is a loose latency figure. The closing connector remark is irrelevant but not an error.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 33.4,
+    "api_cost_usd": 0.000839,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1433,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer meets all five rubric items. It uses accurate definitions, covers PACELC and the latency trade-off, and gives concrete per-data guidance. The only flaw is a slightly loose claim about quorum guarantees.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 41.7,
+    "api_cost_usd": 0.000401,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 3624,
+    "detail": "[1, 1, 1, 1, 0] minor=4 Covers every core point correctly. It loses the conciseness item because it's long and padded, with emojis and extra rules, and has a few minor inaccuracies.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 47.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1533,
+    "tokens_frontier": 5138,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 0, 1] minor=1 Accurate and thorough, but long. It names tolerance comparison only as a warning sign for money and never recommends it for general float comparisons.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 42.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0695,
+    "tokens_frontier": 5502,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 0] minor=1 Rubric items 1\u20134 are covered. Item 5 fails: the answer is long and the JavaScript example output is wrong. It also adds an off-topic note about connectors.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 19.8,
+    "api_cost_usd": 0.000576,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1009,
+    "detail": "[1, 1, 1, 0, 1] minor=1 Strong and accurate overall. It never mentions epsilon/tolerance comparison for general floats; it only says never to compare money as floats.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 25.3,
+    "api_cost_usd": 0.000534,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1709,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer meets every rubric item and is accurate overall. The only error is minor: PyPy has a GIL; the GIL-free STM version was experimental and abandoned.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 32.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1059,
+    "tokens_frontier": 4197,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer meets every rubric item and is accurate overall, including on the free-threaded build. Its one slip is listing GraalPy among the implementations without a GIL.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 29.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.052,
+    "tokens_frontier": 4636,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer meets all five rubric items. It accurately covers the CPython-specific GIL, I/O release, native extensions, multiprocessing and free-threading. The connector note at the end is irrelevant but harmless.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 22.3,
+    "api_cost_usd": 0.000492,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 856,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Covers every rubric point accurately. The only issue is a slightly loose single-core phrasing. The details on CPython specificity, switch interval and free-threading are correct.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 30.2,
+    "api_cost_usd": 0.000302,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2806,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Covers merge, rebase, the golden rule and when to use each. It is accurate overall; the only issue is a slightly exaggerated claim about conflicts.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 32.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0953,
+    "tokens_frontier": 3985,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Thorough, accurate answer covering all rubric points. It has diagrams and good workflow guidance. One small overstatement about losing timing context.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 22.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0386,
+    "tokens_frontier": 3967,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate and complete. The --force-with-lease description is a little simplified because a fetch updates the tracking ref, but it's acceptable. The connector note is unrelated but harmless.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 18.6,
+    "api_cost_usd": 0.000456,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 798,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer is thorough and accurate. It covers both mechanisms, the golden rule and when to use each. The only issue is a minor oversimplification: fast-forward merges create no merge commit.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 59.1,
+    "api_cost_usd": 0.000527,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 4981,
+    "detail": "[1, 1, 1, 1, 1] material=3: finally block deletes the stored response, defeating idempotency so retries charge again; Duplicate during processing calls json.loads('proc minor=3 The concepts are covered well, but the Redis example is broken: duplicate requests can still trigger a second charge.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 68.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.2311,
+    "tokens_frontier": 6699,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 The answer meets every rubric item and is thorough. The only flaw is in the code: after taking over a stale lock, it inserts a new payment row (new ID). The provider still dedupes the charge.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 50.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0993,
+    "tokens_frontier": 6998,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Thorough and correct. Covers the definition, how RFC 9110 classifies each method, key storage, concurrency via a unique constraint, stale locks, and per-user key expiry. The connector remark is irrelevant.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 36.8,
+    "api_cost_usd": 0.001094,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1859,
+    "detail": "[1, 1, 1, 1, 1] material=2: Claiming the key in the same transaction as the external charge defeats in_progress/crash safety; Claims storing the response atomically wit Meets every rubric item. The design wraps the external card charge in the DB transaction. A crash rolls back the claim, so a retry can double-charge, and the in_progress/409 path never appears.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 64.0,
+    "api_cost_usd": 0.000529,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 4980,
+    "detail": "[1, 1, 1, 1, 0] material=1: 0-RTT advice inverted: payments/mutations are non-idempotent, not 'idempotent-only' minor=6 Covers all core concepts well. However, the 0-RTT guidance says 'idempotent' where it means non-idempotent, and there are several smaller protocol inaccuracies.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 50.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1663,
+    "tokens_frontier": 5403,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer is thorough and accurate on TLS 1.3 and 1.2. It covers CA chain validation, ECDHE, forward secrecy, asymmetric vs. symmetric keys and HKDF. I found no material errors.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 44.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0757,
+    "tokens_frontier": 5820,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Thorough and accurate overall. The only issue is loose wording about record sequence numbers, which doesn't affect any decision. The unrelated connector remark at the end is off-topic.",
+    "note": null
+   },
+   {
+    "suite": "night2-qa-v3",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 42.2,
+    "api_cost_usd": 0.001143,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1939,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Covers all rubric points accurately. The only flaw is a loose contrast between the TLS 1.2 and 1.3 Finished constructions, which doesn't affect any decision.",
+    "note": null
    }
   ],
   "by_suite": {
@@ -3747,6 +4452,112 @@
      }
     }
    },
+   "night2-qa-v3": {
+    "design|fable_direct": {
+     "runs": 5,
+     "pass_rate": 0.6,
+     "avg_score": 0.76,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.3129,
+     "avg_frontier_tokens": 7580,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 94.6,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|fleet": {
+     "runs": 5,
+     "pass_rate": 0.0,
+     "avg_score": 0.52,
+     "avg_api_usd": 0.0009,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 8040,
+     "avg_latency_s": 94.4,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|opus_direct": {
+     "runs": 5,
+     "pass_rate": 0.8,
+     "avg_score": 0.88,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0997,
+     "avg_frontier_tokens": 7004,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 59.8,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|worker_direct": {
+     "runs": 5,
+     "pass_rate": 0.6,
+     "avg_score": 0.76,
+     "avg_api_usd": 0.00112,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1926,
+     "avg_latency_s": 44.8,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "explanation|fable_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.1471,
+     "avg_frontier_tokens": 5019,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 46.1,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|fleet": {
+     "runs": 6,
+     "pass_rate": 0.667,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.00055,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 3450,
+     "avg_latency_s": 43.7,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|opus_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0646,
+     "avg_frontier_tokens": 5262,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 37.2,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|worker_direct": {
+     "runs": 6,
+     "pass_rate": 0.833,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.00077,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1316,
+     "avg_latency_s": 28.8,
+     "statuses": {
+      "succeeded": 6
+     }
+    }
+   },
    "smoke": {
     "coding|fleet": {
      "runs": 1,
@@ -3830,7 +4641,7 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-01T06:56:25Z",
+  "generated_at": "2026-10-01T07:37:04Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
@@ -3843,22 +4654,22 @@
     "evidence_runs": 11
    },
    "design": {
-    "fleet_pass_rate": 0.8,
-    "worker_direct_pass_rate": 1.0,
-    "fable_direct_pass_rate": 1.0,
+    "fleet_pass_rate": 0.4,
+    "worker_direct_pass_rate": 0.8,
+    "fable_direct_pass_rate": 0.8,
     "opus_direct_pass_rate": 0.8,
-    "evidence_runs": 20,
-    "answer_tier": "cheap",
-    "gap_vs_best_frontier": 0.2
+    "evidence_runs": 40,
+    "answer_tier": "frontier",
+    "gap_vs_best_frontier": 0.4
    },
    "explanation": {
-    "fleet_pass_rate": 0.857,
-    "worker_direct_pass_rate": 0.857,
+    "fleet_pass_rate": 0.769,
+    "worker_direct_pass_rate": 0.846,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 26,
+    "evidence_runs": 50,
     "answer_tier": "cheap",
-    "gap_vs_best_frontier": 0.143
+    "gap_vs_best_frontier": 0.231
    },
    "feature_coding": {
     "fleet_pass_rate": 1.0,
@@ -3899,18 +4710,34 @@
   {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 84,
-   "succeeded": 76,
-   "success_rate": 0.905,
-   "cost_usd": 0.214472,
-   "avg_cost_usd": 0.002553,
-   "avg_latency_s": 28.162,
-   "input_tokens": 502521,
-   "output_tokens": 296489,
+   "runs": 95,
+   "succeeded": 87,
+   "success_rate": 0.916,
+   "cost_usd": 0.22469,
+   "avg_cost_usd": 0.002365,
+   "avg_latency_s": 28.044,
+   "input_tokens": 503038,
+   "output_tokens": 313497,
    "tool_calls": 238,
    "tests_passed": 4479,
    "tests_failed": 4,
    "avg_manager_score": 0.86125
+  },
+  {
+   "capability": "judge",
+   "model": "claude-opus-5-5",
+   "runs": 94,
+   "succeeded": 94,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 8.677,
+   "input_tokens": 188,
+   "output_tokens": 48139,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "reviewer",
@@ -3929,32 +4756,48 @@
    "avg_manager_score": null
   },
   {
-   "capability": "judge",
-   "model": "claude-opus-5-5",
-   "runs": 50,
-   "succeeded": 50,
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 55,
+   "succeeded": 55,
    "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 7.269,
-   "input_tokens": 100,
-   "output_tokens": 18201,
+   "cost_usd": 0.009773,
+   "avg_cost_usd": 0.000178,
+   "avg_latency_s": 2.851,
+   "input_tokens": 122063,
+   "output_tokens": 5896,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
   },
   {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
+   "capability": "direct:technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 45,
+   "succeeded": 45,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 44.015,
+   "input_tokens": 1906,
+   "output_tokens": 128997,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "direct:technical_manager",
+   "model": "claude-opus-5-5",
    "runs": 44,
    "succeeded": 44,
    "success_rate": 1.0,
-   "cost_usd": 0.008179,
-   "avg_cost_usd": 0.000186,
-   "avg_latency_s": 2.242,
-   "input_tokens": 106091,
-   "output_tokens": 3958,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 29.81,
+   "input_tokens": 638,
+   "output_tokens": 115370,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -3977,32 +4820,16 @@
    "avg_manager_score": 0.8727027027027027
   },
   {
-   "capability": "direct:technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 34,
-   "succeeded": 34,
+   "capability": "front_desk",
+   "model": "qwen/qwen3.7-flash",
+   "runs": 26,
+   "succeeded": 26,
    "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 39.191,
-   "input_tokens": 1884,
-   "output_tokens": 87656,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "direct:technical_manager",
-   "model": "claude-opus-5-5",
-   "runs": 33,
-   "succeeded": 33,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 27.356,
-   "input_tokens": 616,
-   "output_tokens": 78096,
+   "cost_usd": 0.009574,
+   "avg_cost_usd": 0.000368,
+   "avg_latency_s": 37.183,
+   "input_tokens": 5956,
+   "output_tokens": 72273,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -4023,22 +4850,6 @@
    "tests_passed": 158,
    "tests_failed": 0,
    "avg_manager_score": 0.7145454545454546
-  },
-  {
-   "capability": "front_desk",
-   "model": "qwen/qwen3.7-flash",
-   "runs": 15,
-   "succeeded": 15,
-   "success_rate": 1.0,
-   "cost_usd": 0.004669,
-   "avg_cost_usd": 0.000311,
-   "avg_latency_s": 30.858,
-   "input_tokens": 1588,
-   "output_tokens": 35548,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
   },
   {
    "capability": "technical_ceo",
@@ -4137,6 +4948,22 @@
    "avg_manager_score": 0.7166666666666667
   },
   {
+   "capability": "front_desk",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 4,
+   "succeeded": 4,
+   "success_rate": 1.0,
+   "cost_usd": 0.002219,
+   "avg_cost_usd": 0.000555,
+   "avg_latency_s": 24.836,
+   "input_tokens": 348,
+   "output_tokens": 3763,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "runs": 3,
@@ -4154,31 +4981,15 @@
   },
   {
    "capability": "front_desk",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 3,
-   "succeeded": 3,
-   "success_rate": 1.0,
-   "cost_usd": 0.001808,
-   "avg_cost_usd": 0.000603,
-   "avg_latency_s": 28.695,
-   "input_tokens": 315,
-   "output_tokens": 3080,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "front_desk",
    "model": "qwen/qwen3-coder-next",
-   "runs": 1,
-   "succeeded": 1,
+   "runs": 2,
+   "succeeded": 2,
    "success_rate": 1.0,
-   "cost_usd": 0.001427,
-   "avg_cost_usd": 0.001427,
-   "avg_latency_s": 25.845,
-   "input_tokens": 48,
-   "output_tokens": 1776,
+   "cost_usd": 0.002344,
+   "avg_cost_usd": 0.001172,
+   "avg_latency_s": 22.782,
+   "input_tokens": 89,
+   "output_tokens": 2917,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -4275,10 +5086,10 @@
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 319,
-   "avg_latency_s": 3.64,
+   "n": 320,
+   "avg_latency_s": 3.69,
    "max_latency_s": 162.6,
-   "avg_cost_usd": 0.000555,
+   "avg_cost_usd": 0.000556,
    "ignored": false
   },
   {
@@ -4320,10 +5131,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 402,
-   "avg_latency_s": 7.28,
+   "n": 425,
+   "avg_latency_s": 7.75,
    "max_latency_s": 105.3,
-   "avg_cost_usd": 0.000778,
+   "avg_cost_usd": 0.000764,
    "ignored": false
   },
   {
@@ -4374,10 +5185,10 @@
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 94,
-   "avg_latency_s": 14.63,
-   "max_latency_s": 58.1,
-   "avg_cost_usd": 0.000204,
+   "n": 105,
+   "avg_latency_s": 17.9,
+   "max_latency_s": 60.7,
+   "avg_cost_usd": 0.00023,
    "ignored": false
   }
  ],
@@ -4409,6 +5220,13 @@
    "title": "A/B of the three levers: same correctness, half the subscription cost, a third fewer frontier tokens",
    "text": "Same 12 coding/debugging tasks through the pipeline with evidence-backed auto-accept, tool-loop elision and provider health on. Pass rate 12/12 both times. Nominal subscription per task $0.212 -> $0.106; frontier tokens 13.5k -> 9.1k; seconds per task 189 -> 132; API dollars $0.0090 -> $0.0077. The pipeline is now below Opus alone on nominal subscription cost ($0.168) at equal pass rate, with ~15% of its frontier tokens. One objective (wordwrap) hit the attempt cap over an edge case the prompt leaves ambiguous, although its hidden tests pass; it is counted as recorded.",
    "changed": "review.auto_accept=evidence is now the default. The review prompt tells the reviewer to flag, not reject over, an interpretation the acceptance criteria never specified."
+  },
+  {
+   "date": "2026-10-01",
+   "suite": "night2-qa-v3",
+   "title": "Under the calibrated judge, the cheap front desk is the weak link on design; a different cheap model is not",
+   "text": "Design and explanation re-run on all four arms with judge v3 (material errors cost points, minor ones do not). Design: Opus alone 4/5 (avg 0.88), Fable alone 3/5 (0.76), one DeepSeek worker alone 3/5 (0.76), the pipeline's front desk on qwen3.7-flash 0/5 (0.52). Explanation: Opus and Fable 6/6 (0.97), DeepSeek alone 5/6 (0.90), front desk 4/6 (0.80). The errors were concrete (inverted 0-RTT advice, wrong lock levels, TTL stacking that breaks a stated bound); several applied to every arm on the cache task, i.e. the task's bound is strict.",
+   "changed": "Learned policy routes design to the frontier tier (gap 0.4) and keeps explanation cheap (gap 0.23 < 0.25). Ranker success bar raised from 0.5 to 0.8 to match the benchmark. A model's measured outcomes on a task class now transfer across capability labels, so the front desk ranks DeepSeek above qwen3.7-flash on design from its benchmark evidence instead of waiting for exploration."
   }
  ],
  "lessons": [
@@ -4498,6 +5316,26 @@
   }
  ],
  "commits": [
+  {
+   "hash": "0818517",
+   "date": "2026-10-01",
+   "subject": "Adaptive ranking: a model's measured outcomes on a task class transfer across capability labels (front desk now sees DeepSeek's design evidence)"
+  },
+  {
+   "hash": "011a699",
+   "date": "2026-10-01",
+   "subject": "ranker: success means measured score >= 0.8 (benchmark pass bar), not 0.5"
+  },
+  {
+   "hash": "fa1bb03",
+   "date": "2026-10-01",
+   "subject": "docs: improve cycle 1, baseline fix, judge v3 calibration"
+  },
+  {
+   "hash": "aec7d05",
+   "date": "2026-10-01",
+   "subject": "improve cycle 1 outputs: learned policy, report snapshot"
+  },
   {
    "hash": "9a0c168",
    "date": "2026-10-01",
@@ -4749,7 +5587,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 124,
+ "test_count": 125,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

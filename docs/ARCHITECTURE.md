@@ -486,4 +486,15 @@ machine-read configuration.
   tag and the learner compares rubric runs scored the same way only; v2 runs
   are caveated and excluded from learning. Suite night2-qa-v3 re-runs design
   and explanation on all four arms under v3.
+- **2026-10-01** **Suite night2-qa-v3 (design + explanation, 4 arms, judge v3).**
+  Design: Opus 4/5 (0.88), Fable 3/5 (0.76), DeepSeek worker alone 3/5
+  (0.76), pipeline front desk (qwen3.7-flash) 0/5 (0.52). Explanation: Opus
+  and Fable 6/6, DeepSeek alone 5/6, front desk 4/6. Reading: the cheap
+  tier is not the problem; the cheapest cheap model is. Changes: learned
+  policy routes design to the frontier tier; ranker success bar 0.5 -> 0.8
+  (benchmark pass bar); `model_stats(None, task_class)` lets a model's
+  class-level evidence transfer across capability labels (basis
+  `model_class`), so the front desk ranks DeepSeek first on design from the
+  benchmark arm's evidence. Next cycles measure whether the front desk on
+  DeepSeek closes the gap enough to bring design back to the cheap tier.
 

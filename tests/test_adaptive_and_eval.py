@@ -152,6 +152,7 @@ def test_model_skill_on_a_task_class_transfers_across_capability_labels(tmp_path
     for _ in range(6):
         ts.write(rec("front_desk", "qwen/flash", 0.5))        # measured poor under front_desk
         ts.write(rec("debug_worker", "ds/flash", 1.0))        # measured good on design, but under another capability
+    ts.write(rec("front_desk", "ds/flash", 0.0))             # one thin exploratory failure under front_desk must not hide 6 class-level successes
     static = [Candidate("qwen/flash", "K"), Candidate("ds/flash", "K"), Candidate("new/model", "K")]
     ranker = AdaptiveRanker(ts, AdaptivePolicy(min_samples=5, threshold=0.8, explore_rate=0.0, min_class_samples=3))
     ex = ranker.explain("front_desk", "design", static)
