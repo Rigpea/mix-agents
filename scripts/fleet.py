@@ -313,9 +313,12 @@ def cmd_improve(a: argparse.Namespace) -> int:
     from mix_agents.reliability import run_all
     fleet = build_fleet_context()
     policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
-    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks")
+    cats = set(a.categories.split(",")) if a.categories else None
+    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", cats)
     by_cat = {}
     for t in tasks:
+        if cats is None and t.category == "long":
+            continue   # long tasks (~10 min, ~$0.5 nominal each) run on demand: pass --categories long to include them
         by_cat.setdefault(t.category, []).append(t)
     rng = random.Random()
     # prefer the least-measured tasks in each category (ties random) so cycles widen coverage instead of re-rolling favourites
@@ -373,7 +376,8 @@ def main() -> int:
     ch = sub.add_parser("chat"); ch.add_argument("--repo"); ch.add_argument("-p", "--prompt"); ch.set_defaults(fn=cmd_chat)
     be = sub.add_parser("bench"); be.add_argument("--arms"); be.add_argument("--categories"); be.add_argument("--tasks"); be.add_argument("--suite"); be.set_defaults(fn=cmd_bench)
     ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
-    im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true"); im.set_defaults(fn=cmd_improve)
+    im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
+    im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)
     rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)
     a = p.parse_args()
     return a.fn(a)
