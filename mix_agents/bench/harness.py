@@ -29,6 +29,7 @@ import yaml
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
+from mix_agents import settings
 from mix_agents.agents.manager import parse_json_block
 from mix_agents.agents.prompts import ROLE_PROMPTS, SCREENER_SYSTEM
 from mix_agents.budgets import BudgetExceeded
