@@ -178,3 +178,30 @@ async def test_round_exhaustion_with_passing_evidence_is_reviewed_not_retried(tm
     r = state["objective_result"]
     assert r["status"] == "succeeded" and r["tasks"]["t1"]["attempts"] == 1
     assert len(fleet.runtimes["technical_manager"].prompts) == 1       # decompose only: reviewed on evidence, no blind retry
+
+
+@pytest.mark.asyncio
+async def test_test_writing_task_cannot_change_code_under_test(tmp_path, guard):
+    # the worker writes a test AND rewrites m.py; the harness reverts m.py, the test then fails against the original code,
+    # the screener accepts the tests with a follow-up fix task (review rule), the fix task makes it pass
+    w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "test_m.py", "content": "from m import f\ndef test_f(): assert f() == 2\n"}),
+                                               tool_call("c2", "write_file", {"path": "m.py", "content": "def f(): return 2\n"})]
+    w2 = result(content=None); w2.tool_calls = [tool_call("c3", "edit_file", {"path": "m.py", "old_text": "return 1", "new_text": "return 2"})]
+    plan1 = json.dumps({"tasks": [{"key": "t1", "title": "tests", "task_class": "test_writing", "required_role": "coding_worker",
+                                   "prompt": "write tests for m.py", "acceptance_criteria": ["tests cover f"], "depends_on": []}]})
+    fix = {"key": "fix1", "title": "fix f", "task_class": "bug_diagnosis", "required_role": "coding_worker", "prompt": "make f return 2", "acceptance_criteria": ["tests pass"]}
+    accept_with_fix = json.dumps({"verdict": "accept", "score": 0.9, "feedback": "tests expose a real bug", "escalation_reason": None, "new_tasks": [fix]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[w1, result(content="wrote tests"), w2, result(content="fixed")],
+                                  screener=[result(content=accept_with_fix, model="screen/model"), result(content=verdict("accept", 0.9), model="screen/model")],
+                                  manager=[plan1, accept_with_fix, verdict("accept", 0.9)])
+    from mix_agents.tools.sandbox import Sandbox
+    sb = Sandbox.temp(prefix="mix-test-"); (sb.root / "m.py").write_text("def f(): return 1\n"); sb.commit_baseline("setup")
+    try:
+        state, _ = await submit(fleet, {"objective": "x", "sandbox_path": str(sb.root)}, policy)
+        r = state["objective_result"]
+        assert r["status"] == "succeeded" and set(r["outputs"]) == {"t1", "fix1"}
+        t1 = next(x for x in fleet.telemetry.read_all() if x["task_id"] and x["agent_role"] == "coding_worker" and x["task_class"] == "test_writing" and x["source"] == "fleet")
+        assert t1["tests_failed"] == 1 and t1["files_changed"] == ["test_m.py"]     # m.py edit discarded; test fails against original
+        assert (sb.root / "m.py").read_text() == "def f(): return 2\n"               # fixed by the follow-up task
+    finally:
+        sb.remove()

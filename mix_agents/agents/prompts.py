@@ -129,6 +129,10 @@ def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict |
 def worker_prompt_with_feedback(task: dict, feedback: str | None, prior_output: str | None, upstream: dict[str, str],
                                 workspace_map: str | None = None) -> str:
     parts = [task["prompt"]]
+    if task.get("task_class") == "test_writing":
+        parts.append("Rule for test-writing tasks: create or edit TEST files only (test_*.py, *_test.py, conftest.py, tests/). Do not "
+                     "edit the code under test; the harness discards such edits. If a correct test fails because the code is wrong, "
+                     "keep the test and say which tests expose the bug.")
     if workspace_map:
         parts.append("Workspace map (paths are relative to the workspace root; use search_files/read_file before editing):\n" + workspace_map)
     if upstream:

@@ -125,7 +125,21 @@ class WorkerAgent(BaseAgent):
                 tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
         if runner is not None:
             from mix_agents.tools import collect_evidence
+            from mix_agents.tools.sandbox import is_test_path
+            reverted: list[str] = []
+            if task.get("task_class") == "test_writing":
+                # A test-writing task may not change the code under test (measured: workers "fixed" the code to make their
+                # own tests pass, were rejected repeatedly and escalated). Non-test edits are discarded before evidence is
+                # collected; failing tests then expose the bug and the review adds a fix task.
+                offending = [f for f in runner.sb.changed_files() if not is_test_path(f)]
+                if offending:
+                    reverted = await loop.run_in_executor(None, lambda: runner.sb.revert(offending))
             ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
+            if reverted:
+                ev["reverted_non_test_files"] = reverted
+                ev["files_changed"] = [f for f in ev.get("files_changed") or [] if f not in reverted]
+                ev["test_output"] = (f"[harness] reverted edits to non-test files (test-writing tasks may not change the code "
+                                     f"under test): {', '.join(reverted)}\n" + (ev.get("test_output") or ""))
             payload.update(ev, tool_errors=runner.stats.errors)
             rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
             self.fleet.telemetry.write(rec)

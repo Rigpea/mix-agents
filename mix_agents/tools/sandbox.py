@@ -20,6 +20,13 @@ class SandboxError(RuntimeError):
     pass
 
 
+def is_test_path(rel: str) -> bool:
+    """Test files a test-writing task may create or edit: test_*.py, *_test.py, conftest.py, anything under tests/."""
+    name = rel.replace("\\", "/").split("/")[-1]
+    parts = rel.replace("\\", "/").split("/")
+    return name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py" or "tests" in parts[:-1]
+
+
 @dataclass
 class Sandbox:
     root: Path
@@ -84,6 +91,21 @@ class Sandbox:
             if len(line) > 3:
                 out.append(line[3:].strip().strip('"'))
         return sorted(out)
+
+    def revert(self, paths: list[str]) -> list[str]:
+        """Discard the agent's changes to the given paths (tracked files restored from HEAD, untracked ones deleted).
+        Returns the paths actually reverted."""
+        done = []
+        for rel in paths:
+            p = self.resolve(rel)
+            tracked = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=self.root, capture_output=True).returncode == 0
+            if tracked:
+                subprocess.run(["git", "checkout", "--", rel], cwd=self.root, capture_output=True)
+                done.append(rel)
+            elif p.exists():
+                p.unlink()
+                done.append(rel)
+        return done
 
     def commit_baseline(self, message: str = "baseline") -> str | None:
         """Commit everything currently in the workspace so later diffs/changed_files show only the agent's changes.
