@@ -1,0 +1,102 @@
+# Using Mix-Agents
+
+Mix-Agents is a software-development fleet: Claude Fable 5.1 and Opus 5.5 (your Claude Code subscription) only plan,
+review and decide; cheap API models (OpenRouter: DeepSeek, Qwen, Gemini) do the token-heavy work; a local budget guard
+caps every dollar. Everything below is measured, not assumed; see `docs/report/index.html` for the numbers.
+
+## 1. One-time setup
+
+```bash
+cd ~/Desktop/mix-agents
+uv sync                                   # Python deps (Google ADK, Claude Agent SDK, FastAPI)
+claude --version                          # Claude Code must be installed and logged in (subscription, no API key)
+cp .env.example .env                      # then store keys WITHOUT pasting them into a terminal or chat:
+scripts/store_secret.sh OPENROUTER_KEY_CODING   # copies the key from your clipboard into .env and clears the clipboard
+```
+
+Keys in `.env` (all OpenRouter, prepaid, each capped monthly at the gateway): `OPENROUTER_KEY_CODING`, `_DEBUG`,
+`_VISUAL`, `_EVAL`, plus `OPENROUTER_MANAGEMENT_KEY` for key administration. Never put an Anthropic API key in `.env`;
+Fable/Opus/Sonnet come from Claude Code. If one is present in your shell, run commands with
+`env -u ANTHROPIC_API_KEY env -u CLAUDECODE uv run python scripts/fleet.py ...` so no paid fallback can happen.
+
+Budget caps live in `.env` and are enforced locally before every call:
+
+```
+MIX_BUDGET_HARD_CAP_USD=5.00            # total API spend (ledger is the source of truth)
+MIX_BUDGET_PER_OBJECTIVE_CAP_USD=1.00   # per build request
+MIX_BUDGET_PER_TASK_CAP_USD=0.25        # per worker task
+```
+
+Gateway caps: `uv run python scripts/openrouter_admin.py list` / `setlimit mix-agents-coding 10`. Nothing can spend
+past either cap; a capped objective stops with a resumable id and a receipt.
+
+## 2. Daily use: the chat entry point
+
+```bash
+uv run python scripts/fleet.py chat --repo /path/to/your/project
+```
+
+- Questions are answered by the cheap tier, verified for material errors, with maths computed in a scratch sandbox.
+  Design questions route to Opus because the benchmark measured the cheap tier as not good enough there.
+- Build requests ("add X with tests", "fix Y", "refactor Z") open an objective: Opus writes a plan, cheap workers
+  implement in a git worktree of your repo (never your checkout), the harness runs your tests after every task, a cheap
+  screener reviews, Opus confirms only what the evidence does not already prove, the whole suite runs at the end, and
+  you get a branch name plus a receipt.
+- Every prompt prints a receipt: calls, tokens and API dollars per model, nominal subscription cost, which models ran.
+- One-shot: `fleet.py chat --repo PATH -p "your prompt"`.
+
+Objectives directly:
+
+```bash
+uv run python scripts/fleet.py objective "Add a Stack class in stack.py with tests" --repo PATH --profile small
+uv run python scripts/fleet.py objective --resume obj-12345678 --repo PATH      # continue after a cap or a limit
+```
+
+Profiles bound the work: `small` (4 tasks, $0.50), `medium` (8 tasks, $2.00, 2 tasks in parallel), `large` (16 tasks,
+$6.00, 3 in parallel). The objective cap is always the lower of the profile and your `.env`.
+
+## 3. Watching and operating
+
+```bash
+uv run python scripts/fleet.py status        # budget, key credit, runtimes and their reset times, open tasks
+uv run python scripts/fleet.py dashboard     # http://127.0.0.1:8765 live floors; /report is the full report
+uv run python scripts/fleet.py schedule      # waits for a usage-limited runtime using the service's own reset time
+uv run python scripts/fleet.py routing       # measured model order per capability and host health
+uv run python scripts/fleet.py lessons       # what reviewers keep correcting; injected into worker prompts
+```
+
+Usage limits: when Claude Code reports a limit, the fleet records the exact reset timestamp the service supplies,
+queues the work, and resumes at that time. It never estimates a reset; if the service gives none it says so and waits.
+
+## 4. Measuring and improving
+
+```bash
+uv run python scripts/fleet.py bench --suite mysuite                 # 36 tasks x 4 arms (pipeline, Fable, Opus, worker)
+uv run python scripts/fleet.py bench --suite s --categories long     # the three long tasks (about $0.5 nominal each)
+uv run python scripts/fleet.py learn                                 # results -> config/learned_policy.yaml
+uv run python scripts/fleet.py improve --sample 1                    # one cycle: sample, bench, learn, reliability, report
+uv run python scripts/fleet.py report-build                          # docs/report/index.html + data.json
+uv run python scripts/fleet.py reliability                           # 10 offline fault scenarios
+```
+
+Add a task: a YAML file in `config/bench_tasks/` with `prompt`, `hidden_tests` (or `answer`, or `rubric`), `category`,
+`task_class`; validate the hidden tests against a reference solution first. Results are never edited: a questionable
+run gets a caveat in `config/bench_notes.yaml` (`exclude_from_learning: true` if superseded) and is re-run; what a
+suite taught us goes in `config/bench_findings.yaml` and the decision log in `docs/ARCHITECTURE.md`.
+
+## 5. What to expect (measured, 2026-10-01)
+
+| | pipeline | Opus alone |
+|---|---|---|
+| small coding tasks (12) | 12/12, $0.08-0.11 nominal, 6-9k frontier tokens, 1.5-2 min | 12/12, $0.17, 59k, 0.5 min |
+| long tasks (3, 42 hidden tests) | 42/42, 30-87% of Opus's nominal cost, 7-14x fewer frontier tokens, 1.8-4x slower | 42/42 |
+| short Q&A | explanations and maths on the cheap tier at near-zero cost; design routed to Opus | |
+
+Use Opus alone (plain Claude Code) when wall-clock time on a small task is all that matters. Use the fleet when you want
+frontier usage stretched 7-14x, hard spending caps, verified evidence, resumability, and the work done in a worktree.
+
+## 6. Where things are
+
+- `state/local/`: ledger (`spend_ledger.jsonl`), telemetry (`telemetry.sqlite3`), task store, benchmark results, logs.
+- `config/`: capabilities (models per role), policies (review, retries, parallelism, profiles), learned policy, prices.
+- `docs/ARCHITECTURE.md`: every decision with the measurement behind it. `docs/PROVIDERS.md`: provider facts.

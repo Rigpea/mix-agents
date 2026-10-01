@@ -17,6 +17,7 @@ capability: tool-using workers, harness-run evidence, two-tier review,
 checkpoints/resume, budget profiles), B (4-arm benchmark harness + learned
 policy), C (report page + provider health), D (continuous `improve` loop).
 
+- `docs/USAGE.md`: how to set up, run, watch, measure and improve the fleet (start here).
 - `docs/ARCHITECTURE.md`: living decision record (read the decision log first).
 - `docs/PROVIDERS.md`: per-provider setup, budget-control facts, verified models.
 - `docs/report/index.html` (also `/report` on the dashboard): what was built,
