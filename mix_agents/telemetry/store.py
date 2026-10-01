@@ -44,6 +44,9 @@ COLS = ["task_id", "parent_task_id", "agent_id", "agent_role", "capability", "mo
         "escalation_reason", "final_status", "runtime_kind", "error", "source", "score", "nominal_cost_usd"]
 
 
+SUCCESS_SCORE = 0.8   # a measured score below this is a failure for routing purposes (same bar as the benchmark's rubric pass)
+
+
 class TelemetryStore:
     def __init__(self, path: Path | str = ":memory:"):
         self.path = str(path)
@@ -159,7 +162,8 @@ class TelemetryStore:
     # ---- data for adaptive routing ---------------------------------------------------------------
     def model_stats(self, capability: str, task_class: str | None = None) -> dict[str, dict]:
         """Per-model outcome counts for ranking. A run counts as a success only if it finished, was not
-        rejected by the Manager (verdict retry/reassign), and any eval score is >= 0.5. Per-round tool-loop
+        rejected by the Manager (verdict retry/reassign), and any measured score is >= SUCCESS_SCORE (the benchmark's
+        rubric pass bar; hidden-test and exact-answer runs score 0/1 or a fraction). Per-round tool-loop
         rows (source='round') are excluded."""
         where = "WHERE capability=? AND source IN ('fleet','eval','bench')"
         args: list = [capability]
@@ -168,7 +172,7 @@ class TelemetryStore:
         rows = self._rows(f"""
             SELECT model, COUNT(*) AS n,
                    SUM(CASE WHEN final_status='succeeded' AND COALESCE(manager_verdict,'accept') NOT IN ('retry','reassign')
-                                 AND COALESCE(score,1.0) >= 0.5 THEN 1 ELSE 0 END) AS successes,
+                                 AND COALESCE(score,1.0) >= {SUCCESS_SCORE} THEN 1 ELSE 0 END) AS successes,
                    AVG(COALESCE(cost_usd,0)) AS avg_cost_usd, AVG(latency_s) AS avg_latency_s, AVG(score) AS avg_score
             FROM executions {where} GROUP BY model""", tuple(args))
         return {r["model"]: r for r in rows}
