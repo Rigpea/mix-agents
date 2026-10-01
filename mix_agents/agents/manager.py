@@ -136,19 +136,30 @@ class ManagerAgent(BaseAgent):
     policy: Any     # Policy
 
     async def _manager_call(self, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
+        return await self._runtime_call(self.policy.runtime_role, prompt, task_id=task_id, task_class=task_class, objective_id=objective_id)
+
+    async def _ceo_advice(self, spec: dict, output: str, reason: str, feedback: str, *, objective_id: str, task_id: str) -> str:
+        """The CEO decides; it never implements. One short, tool-less call; the decision goes back to the worker tier."""
+        prompt = (f"Escalation reason: {reason}\nTask: {spec['title']}\nInstructions given to the worker:\n{spec['prompt']}\n\n"
+                  f"Acceptance criteria:\n- " + "\n- ".join(spec.get("acceptance_criteria") or []) +
+                  f"\n\nLatest worker output:\n{output[:4000]}\n\nManager's concern:\n{feedback}\n\n"
+                  "Give the decision and the concrete constraints the worker must follow, in under 250 words. Do not write the code.")
+        return await self._runtime_call(self.policy.escalate_to, prompt, task_id=task_id, task_class="escalation", objective_id=objective_id)
+
+    async def _runtime_call(self, role: str, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
         from mix_agents.telemetry import ExecutionRecord
-        rt = self.fleet.runtimes[self.policy.runtime_role]
+        rt = self.fleet.runtimes[role]
         act = getattr(self.fleet.telemetry, "set_activity", None)
-        if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="running", detail=task_class, objective_id=task_id if task_class == "decompose" else None)
-        rec = ExecutionRecord(task_id=task_id, parent_task_id=objective_id, agent_role=self.policy.runtime_role,
-                              capability=self.policy.runtime_role, model=rt.model, provider="claude_code", task_class=task_class,
+        if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="running", detail=task_class, objective_id=objective_id)
+        rec = ExecutionRecord(task_id=task_id, parent_task_id=objective_id, agent_role=role,
+                              capability=role, model=rt.model, provider="claude_code", task_class=task_class,
                               runtime_kind="subscription", cost_source="subscription")
         if not self.fleet.availability.available(rt.name):
             st = self.fleet.store.runtime(rt.name)
             self.fleet.telemetry.write(rec.finish("escalated", error=st.human()))
             raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
         try:
-            res = await rt.run_async(prompt, system_prompt=ROLE_PROMPTS[self.policy.runtime_role], allowed_tools=[])
+            res = await rt.run_async(prompt, system_prompt=ROLE_PROMPTS[role], allowed_tools=[])
         except RuntimeLimited as e:
             self.fleet.telemetry.write(rec.finish("escalated", error=str(e)))
             raise
@@ -158,7 +169,7 @@ class ManagerAgent(BaseAgent):
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
         rec.nominal_cost_usd = res.nominal_cost_usd
         self.fleet.telemetry.write(rec.finish("succeeded"))
-        if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="succeeded", detail=task_class, tool_calls=res.num_turns)
+        if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="succeeded", detail=task_class, tool_calls=res.num_turns)
         return res.text
 
     async def _dispatch(self, ctx: InvocationContext, task: dict) -> AsyncGenerator[Event, None]:
@@ -211,6 +222,7 @@ class ManagerAgent(BaseAgent):
             role, attempt, feedback, prior = spec["required_role"], 0, None, None
             chain = list(self.policy.reassign_chain.get(role, []))
             retries_left = self.policy.max_retries
+            ceo_advised = False
             t = self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
                                           required_role=role, spec=spec, parent_id=obj_id))
             final: dict | None = None
@@ -265,30 +277,48 @@ class ManagerAgent(BaseAgent):
                     final = {"status": "succeeded", "role": role, "attempts": attempt, "score": verdict.score, "task_id": t.id}
                     break
                 if verdict.verdict == "escalate":
-                    if verdict.escalation_reason not in self.policy.escalation_reasons:
-                        verdict = Verdict("retry", verdict.score, f"escalation refused ({verdict.escalation_reason}); fix: {verdict.feedback}")
+                    reason = verdict.escalation_reason
+                    # Gate: allowed reason AND the worker tier has already had a retry (security issues may escalate at once).
+                    # The CEO advises once per task; it never becomes the executor.
+                    allowed = (reason in self.policy.escalation_reasons and (attempt >= 2 or reason == "security_sensitive")
+                               and not ceo_advised and self.policy.escalate_to in self.fleet.runtimes)
+                    if not allowed:
+                        verdict = Verdict("retry", verdict.score, f"escalation refused ({reason}, attempt {attempt}); fix: {verdict.feedback}")
                     else:
-                        role, chain, retries_left = self.policy.escalate_to, [], 0
-                        feedback, prior = f"Escalated by Manager: {verdict.escalation_reason}. {verdict.feedback}", output
-                        if self.policy.escalate_to not in self.fleet.runtimes:
-                            t.status, t.error = "escalated", feedback
-                            final = {"status": "escalated", "reason": verdict.escalation_reason, "task_id": t.id}
-                            break
-                        continue
+                        try:
+                            advice = await self._ceo_advice(spec, output, reason, verdict.feedback, objective_id=obj_id, task_id=t.id)
+                        except RuntimeLimited as e:
+                            st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+                            summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())
+                            yield _ev(ctx, self.name, st.human(), {"objective_result": summary}, escalate=True); return
+                        ceo_advised = True
+                        yield _ev(ctx, self.name, f"CEO DECISION for {t.id} ({reason}): {advice[:120]}")
+                        feedback = f"Technical CEO decision ({reason}):\n{advice}\n\nReviewer feedback: {verdict.feedback}"
+                        prior, retries_left = output, self.policy.max_retries
+                        continue  # same worker tier implements the decision
                 # retry or reassign
                 feedback, prior = verdict.feedback, output
-                if verdict.verdict == "retry" and retries_left > 0 and role != self.policy.escalate_to:
+                if verdict.verdict == "retry" and retries_left > 0:
                     retries_left -= 1
                     continue
                 if chain:
                     role, retries_left = chain.pop(0), self.policy.max_retries
                     continue
-                if role == self.policy.escalate_to or self.policy.escalate_to not in self.fleet.runtimes:
-                    t.status, t.error = "failed", feedback
-                    final = {"status": "failed", "role": role, "attempts": attempt, "feedback": feedback, "task_id": t.id}
-                    break
-                role, retries_left = self.policy.escalate_to, 0
-                feedback = f"Escalated: reassign chain exhausted. Last feedback: {feedback}"
+                if not ceo_advised and self.policy.escalate_to in self.fleet.runtimes:
+                    try:
+                        advice = await self._ceo_advice(spec, output, "reassign_chain_exhausted", feedback, objective_id=obj_id, task_id=t.id)
+                    except RuntimeLimited as e:
+                        st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+                        summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())
+                        yield _ev(ctx, self.name, st.human(), {"objective_result": summary}, escalate=True); return
+                    ceo_advised = True
+                    yield _ev(ctx, self.name, f"CEO DECISION for {t.id} (reassign_chain_exhausted): {advice[:120]}")
+                    feedback = f"Technical CEO decision (reassign chain exhausted):\n{advice}\n\nLast reviewer feedback: {feedback}"
+                    retries_left = 0
+                    continue  # one final attempt by the current (highest) tier
+                t.status, t.error = "failed", feedback
+                final = {"status": "failed", "role": role, "attempts": attempt, "feedback": feedback, "task_id": t.id}
+                break
             self.fleet.store.update(t)
             summary["tasks"][spec["key"]] = final
             if final["status"] != "succeeded":

@@ -180,16 +180,19 @@ def scenario_review_rejection_cycle(tmp: Path) -> ScenarioResult:
 
 
 def scenario_reassign_then_escalate(tmp: Path) -> ScenarioResult:
-    """Worker and senior both fail review; Manager escalates for an allowed reason; CEO resolves; objective succeeds."""
+    """Worker fails 3x -> senior; senior's attempt is escalated (allowed reason, attempt>=2); CEO advises once;
+    the SENIOR implements the decision and is accepted. The CEO never executes."""
     clients = {"cheap/model": ScriptedClient([result(content="bad")] * 3 + [result(content="t2")]), "pricey/model": ScriptedClient([])}
     mgr = [PLAN2] + [verdict("retry", 0.1, "no")] * 3 + [verdict("escalate", 0.2, "needs design decision", "architecture_decision"),
                                                             verdict("accept", 0.9), verdict("accept", 0.9)]
-    fleet = make_fleet(tmp, clients=clients, manager=mgr, senior=["senior attempt"], ceo=["CEO decision"])
+    fleet = make_fleet(tmp, clients=clients, manager=mgr, senior=["senior attempt", "senior attempt per CEO decision"], ceo=["CEO decision"])
     state, _ = asyncio.run(submit(fleet, {"objective": "x"}, _policy()))
     r = state["objective_result"]
     t1 = r["tasks"]["t1"]
-    ok = r["status"] == "succeeded" and t1["role"] == "technical_ceo" and fleet.runtimes["senior_engineer"].prompts and fleet.runtimes["technical_ceo"].prompts
-    return ScenarioResult("reassign_then_escalate", bool(ok), f"t1={t1}", check_invariants(fleet))
+    senior, ceo = fleet.runtimes["senior_engineer"], fleet.runtimes["technical_ceo"]
+    ok = (r["status"] == "succeeded" and t1["role"] == "senior_engineer" and t1["attempts"] == 5 and len(ceo.prompts) == 1
+          and len(senior.prompts) == 2 and "Technical CEO decision" in senior.prompts[1])
+    return ScenarioResult("reassign_then_escalate", bool(ok), f"t1={t1} ceo_calls={len(ceo.prompts)} senior_calls={len(senior.prompts)}", check_invariants(fleet))
 
 
 def scenario_approval_gate(tmp: Path) -> ScenarioResult:

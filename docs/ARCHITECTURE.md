@@ -328,3 +328,15 @@ machine-read configuration.
   biggest frontier consumer is now the Manager's per-task review (10 of 15
   calls). Next cost lever: a cheap first-pass reviewer with Opus only for
   final acceptance or disagreement, and batching reviews per objective.
+- **2026-10-01** **Escalation redesigned: the CEO advises, never executes.** The
+  first live chat build showed the Manager escalating a trivial task to Fable
+  on the first attempt under an allowed reason, and the old loop then made the
+  CEO the task's executor (6+ minutes of Fable per task). Now: escalation is
+  accepted only for an allowed reason AND after the worker tier has had a
+  retry (attempt >= 2; `security_sensitive` may escalate at once), at most
+  once per task. The CEO gets one tool-less call (<250 words: decision +
+  constraints) recorded as task_class `escalation`; the decision is injected
+  into the worker's next attempt as feedback and the same tier (or senior)
+  implements it. When the reassign chain is exhausted the CEO advises once and
+  the highest tier gets one final attempt; then the task fails. Covered by
+  tests and the `reassign_then_escalate` reliability scenario.

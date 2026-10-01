@@ -108,14 +108,17 @@ async def test_reassign_to_senior_after_retries_exhausted(cmap, guard, sink, pol
 
 @pytest.mark.asyncio
 async def test_escalation_to_ceo_for_allowed_reason(cmap, guard, sink, policy):
-    fleet, _ = fleet_with(cmap, guard, sink, ["draft", "test"],
-                          [PLAN, verdict("escalate", 0.5, "needs a security decision", "security_sensitive"),
-                           verdict("accept", 0.9), verdict("accept", 0.9)],
-                          ceo_script=["Decision: use parameterised queries"])
+    fleet, clients = fleet_with(cmap, guard, sink, ["draft", "fixed per decision", "test"],
+                                [PLAN, verdict("escalate", 0.5, "needs a security decision", "security_sensitive"),
+                                 verdict("accept", 0.9), verdict("accept", 0.9)],
+                                ceo_script=["Decision: use parameterised queries"])
     _, state = await run_objective(build_fleet_director(fleet, policy=policy))
     r = state["objective_result"]
-    assert r["tasks"]["t1"]["role"] == "technical_ceo" and r["tasks"]["t1"]["status"] == "succeeded"
-    assert fleet.runtimes["technical_ceo"].prompts and "Escalated by Manager: security_sensitive" in fleet.runtimes["technical_ceo"].prompts[0]
+    # the CEO advised once; the WORKER implemented the decision (the CEO is never the executor)
+    assert r["tasks"]["t1"]["role"] == "coding_worker" and r["tasks"]["t1"]["attempts"] == 2 and r["tasks"]["t1"]["status"] == "succeeded"
+    assert len(fleet.runtimes["technical_ceo"].prompts) == 1 and "security_sensitive" in fleet.runtimes["technical_ceo"].prompts[0]
+    assert "Technical CEO decision" in clients["cheap/model"].requests[1].messages[-1].content
+    assert "parameterised queries" in clients["cheap/model"].requests[1].messages[-1].content
 
 
 @pytest.mark.asyncio
@@ -168,3 +171,14 @@ async def test_claude_role_without_sandbox_gets_no_tools(cmap, guard, sink):
     rt.run_async = spy
     _, state = await run_request(build_fleet_director(fleet), {"title": "d", "required_role": "technical_ceo", "task_class": "architecture", "prompt": "decide"})
     assert state["task_result"]["status"] == "succeeded" and captured["allowed_tools"] == []
+
+
+@pytest.mark.asyncio
+async def test_first_attempt_escalation_for_non_security_reason_is_refused(cmap, guard, sink, policy):
+    fleet, _ = fleet_with(cmap, guard, sink, ["draft", "fixed", "test"],
+                          [PLAN, verdict("escalate", 0.5, "big design question", "architecture_decision"),
+                           verdict("accept", 0.9), verdict("accept", 0.9)], ceo_script=["should not be used"])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    assert state["objective_result"]["status"] == "succeeded"
+    assert fleet.runtimes["technical_ceo"].prompts == []          # refused on attempt 1 -> retry instead
+    assert state["objective_result"]["tasks"]["t1"]["attempts"] == 2
