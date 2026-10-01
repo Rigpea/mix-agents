@@ -63,6 +63,8 @@ class BenchTask:
     max_rounds: int = 12
     max_tokens: int = 4096
     test_timeout_s: int = 60
+    profile: str = "small"          # pipeline budget profile for hidden-test tasks (small | medium | large)
+    direct_max_turns: int = 40      # Claude Code turn budget for the frontier-alone arms on hidden-test tasks
 
 
 @dataclass
@@ -199,7 +201,7 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
         director = build_fleet_director(fleet, policy=policy)
         runner = InMemoryRunner(agent=director, app_name="bench")
         s = await runner.session_service.create_session(app_name="bench", user_id="bench")
-        req = {"objective": task.prompt, "id": f"bench-{task.id}-{uuid.uuid4().hex[:6]}", "profile": "small", "sandbox_path": str(sb.root)}
+        req = {"objective": task.prompt, "id": f"bench-{task.id}-{uuid.uuid4().hex[:6]}", "profile": task.profile, "sandbox_path": str(sb.root)}
         async for _ in runner.run_async(user_id="bench", session_id=s.id, new_message=types.Content(role="user", parts=[types.Part(text=json.dumps(req))])):
             pass
         s = await runner.session_service.get_session(app_name="bench", user_id="bench", session_id=s.id)
@@ -239,7 +241,7 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
 async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     """A frontier model alone via Claude Code (subscription)."""
     rt = ClaudeRuntime(role, model=model, cwd=sb.root if sb else None, permission_mode="acceptEdits" if sb else "dontAsk",
-                       max_turns=40 if sb else 6, allow_api_fallback=False)
+                       max_turns=task.direct_max_turns if sb else 6, allow_api_fallback=False)
     rec = ExecutionRecord(task_id=f"bench-{task.id}-{role}", agent_role=role, capability=f"direct:{role}", model=model, provider="claude_code",
                           task_class=task.task_class, runtime_kind="subscription", cost_source="subscription", source="bench")
     act = getattr(fleet.telemetry, "set_activity", None)

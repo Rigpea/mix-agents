@@ -1,0 +1,205 @@
+id: long_jobqueue
+category: long
+capability: coding_worker
+task_class: long_coding
+prompt: 'Build a small but complete job-queue library and CLI as a Python package named `jobq` in this (currently empty) repository.
+  Python 3.12, standard library only, no third-party packages. Put a short README.md at the root. Write your own tests under
+  tests/ and run `python -m pytest -q -p no:cacheprovider` before finishing. Every public name below is part of the contract
+  and will be exercised by hidden tests; keep names, signatures and behaviours exact.
+
+
+  Package layout (all required):
+
+  - `jobq/__init__.py` exposes: Job, STATUSES, JobStore, Worker, HandlerRegistry, Config, load_config, backoff_delay, format_event.
+
+  - `jobq/models.py`, `jobq/backoff.py`, `jobq/registry.py`, `jobq/store.py`, `jobq/worker.py`, `jobq/config.py`, `jobq/logfmt.py`,
+  `jobq/cli.py`.
+
+
+  1. jobq/models.py
+
+  - `STATUSES = ("queued", "running", "succeeded", "dead")`.
+
+  - `@dataclass class Job`: `id: int`, `name: str`, `payload: dict`, `status: str`, `attempts: int`, `max_attempts: int`,
+  `run_at: float`, `created_at: float`, `updated_at: float`, `last_error: str | None`.
+
+
+  2. jobq/backoff.py
+
+  - `backoff_delay(attempt: int, base: float = 1.0, factor: float = 2.0, cap: float = 60.0) -> float` returns `min(cap, base
+  * factor ** (attempt - 1))`. `attempt < 1` raises ValueError.
+
+
+  3. jobq/registry.py
+
+  - `class HandlerRegistry`: `register(name: str)` is a decorator that stores the function and returns it unchanged; registering
+  a name twice raises ValueError. `get(name) -> callable` raises KeyError for unknown names. `names() -> list[str]` sorted.
+
+
+  4. jobq/store.py (SQLite via the sqlite3 module; one file per store; ":memory:" is allowed)
+
+  - `class JobStore(path)`: creates the schema on open if missing. Usable as a context manager (`with JobStore(p) as s:`),
+  and `close()`.
+
+  - `enqueue(name: str, payload: dict | None = None, *, run_at: float | None = None, max_attempts: int = 3, now: float | None
+  = None) -> int`: inserts a job with status "queued", attempts 0, payload `{}` when None, `created_at = updated_at = now`
+  (default `time.time()`), `run_at = run_at if given else created_at`. Returns the new integer id (ids start at 1 and increase).
+  Payload is stored as JSON and must round-trip nested dicts/lists/strings/ints/floats/bools/None exactly.
+
+  - `get(job_id: int) -> Job` raises KeyError when missing.
+
+  - `list(status: str | None = None) -> list[Job]` ordered by id ascending; optional status filter.
+
+  - `update(job: Job) -> None` persists status, attempts, run_at, updated_at, last_error, payload for that id.
+
+  - `claim(now: float) -> Job | None`: selects the queued job with `run_at <= now`, ordered by `run_at` ascending then `id`
+  ascending; sets its status to "running" and `updated_at = now` in the same transaction; returns the updated Job, or None
+  if nothing is due. Jobs with `run_at > now` are never claimed.
+
+  - `counts() -> dict[str, int]` with every status in STATUSES as a key (0 when none).
+
+  - Data persists across close and reopen of the same path.
+
+
+  5. jobq/worker.py
+
+  - `class Worker(store: JobStore, registry: HandlerRegistry, *, clock=time.time, base: float = 1.0, factor: float = 2.0,
+  cap: float = 60.0)`.
+
+  - `run_once() -> Job | None`: `now = clock()`; `job = store.claim(now)`; if None return None. Look up `registry.get(job.name)`;
+  a missing handler counts as a failure with `last_error = "no handler: <name>"`. Otherwise call `handler(job.payload)`; the
+  return value is ignored. Success: status "succeeded", `updated_at = clock()`. Failure (any exception): `attempts += 1`,
+  `last_error = f"{type(e).__name__}: {e}"`; if `attempts < max_attempts`: status "queued" and `run_at = clock() + backoff_delay(attempts,
+  base, factor, cap)`; else status "dead". In every case `updated_at = clock()` and the job is persisted with `store.update`
+  before returning the updated Job.
+
+  - `run_until_idle(max_jobs: int | None = None) -> int`: calls `run_once` until it returns None (or `max_jobs` jobs were
+  processed) and returns the number processed.
+
+
+  6. jobq/config.py
+
+  - `@dataclass class Config`: `db: str = "jobq.sqlite3"`, `base: float = 1.0`, `factor: float = 2.0`, `cap: float = 60.0`,
+  `max_attempts: int = 3`.
+
+  - `load_config(path) -> Config`: text file with one `key = value` per line (spaces around `=` optional); blank lines and
+  lines starting with `#` are ignored; keys are exactly the Config field names; unknown key raises ValueError; a value that
+  does not parse as the field''s type raises ValueError; a missing file raises FileNotFoundError. Omitted keys keep defaults.
+
+
+  7. jobq/logfmt.py
+
+  - `format_event(level: str, msg: str, **fields) -> str` returns ONE line: `json.dumps({"level": level, "msg": msg, **fields},
+  sort_keys=True)`.
+
+
+  8. jobq/cli.py
+
+  - `main(argv: list[str] | None = None) -> int` using argparse with subcommands; `python -m jobq.cli` must also work (add
+  `if __name__ == "__main__": raise SystemExit(main())`).
+
+  - `enqueue --db PATH NAME [--payload JSON] [--max-attempts N] [--run-at FLOAT]`: prints the new job id on its own line to
+  stdout; returns 0. Invalid JSON payload: prints `error: invalid payload` to stderr and returns 2.
+
+  - `list --db PATH [--status STATUS]`: one line per job, tab-separated `id`, `name`, `status`, `attempts`, in id order; returns
+  0.
+
+  - `stats --db PATH`: prints `json.dumps(store.counts(), sort_keys=True)`; returns 0.
+
+  - `run --db PATH --handlers MODULE [--max-jobs N]`: imports MODULE with importlib and uses its module-level attribute `registry`
+  (a HandlerRegistry); runs `Worker(...).run_until_idle(max_jobs)` and prints the processed count; returns 0. A module without
+  `registry` prints `error: no registry` to stderr and returns 2.
+
+  - No arguments or an unknown subcommand returns 2 (argparse''s behaviour is fine as long as the exit status is 2; catch
+  SystemExit inside main and return its code).
+
+  '
+hidden_tests: "import json\nimport sys\nimport textwrap\n\nimport pytest\n\nfrom jobq import STATUSES, Config, HandlerRegistry,\
+  \ Job, JobStore, Worker, backoff_delay, format_event, load_config\n\n\n# ---- models / backoff / registry ------------------------------------------------------------------------------\n\
+  def test_statuses_and_job_fields():\n    assert STATUSES == (\"queued\", \"running\", \"succeeded\", \"dead\")\n    j =\
+  \ Job(id=1, name=\"n\", payload={}, status=\"queued\", attempts=0, max_attempts=3, run_at=0.0, created_at=0.0, updated_at=0.0,\
+  \ last_error=None)\n    assert j.id == 1 and j.last_error is None\n\n\ndef test_backoff_formula_and_cap():\n    assert backoff_delay(1)\
+  \ == 1.0 and backoff_delay(2) == 2.0 and backoff_delay(3) == 4.0\n    assert backoff_delay(10) == 60.0\n    assert backoff_delay(2,\
+  \ base=0.5, factor=3.0, cap=100.0) == 1.5\n    with pytest.raises(ValueError):\n        backoff_delay(0)\n\n\ndef test_registry_register_get_names_and_duplicates():\n\
+  \    r = HandlerRegistry()\n\n    @r.register(\"a\")\n    def ha(p):\n        return p\n\n    assert ha({\"x\": 1}) == {\"\
+  x\": 1}\n    r.register(\"b\")(lambda p: None)\n    assert r.names() == [\"a\", \"b\"] and r.get(\"a\") is ha\n    with\
+  \ pytest.raises(KeyError):\n        r.get(\"zzz\")\n    with pytest.raises(ValueError):\n        r.register(\"a\")(lambda\
+  \ p: None)\n\n\n# ---- store ------------------------------------------------------------------------------------------------------\n\
+  def test_enqueue_defaults_and_payload_roundtrip(tmp_path):\n    with JobStore(tmp_path / \"q.db\") as s:\n        jid =\
+  \ s.enqueue(\"send\", {\"to\": \"x\", \"n\": [1, 2, {\"k\": None}], \"ok\": True, \"f\": 1.5}, now=100.0)\n        assert\
+  \ jid == 1\n        j = s.get(1)\n        assert j.name == \"send\" and j.status == \"queued\" and j.attempts == 0 and j.max_attempts\
+  \ == 3\n        assert j.created_at == 100.0 and j.updated_at == 100.0 and j.run_at == 100.0 and j.last_error is None\n\
+  \        assert j.payload == {\"to\": \"x\", \"n\": [1, 2, {\"k\": None}], \"ok\": True, \"f\": 1.5}\n        assert s.enqueue(\"\
+  noop\", now=100.0) == 2 and s.get(2).payload == {}\n        with pytest.raises(KeyError):\n            s.get(99)\n\n\ndef\
+  \ test_list_order_and_status_filter(tmp_path):\n    s = JobStore(tmp_path / \"q.db\")\n    for i in range(3):\n        s.enqueue(f\"\
+  j{i}\", now=float(i))\n    assert [j.id for j in s.list()] == [1, 2, 3]\n    j = s.get(2); j.status = \"dead\"; s.update(j)\n\
+  \    assert [j.id for j in s.list(status=\"queued\")] == [1, 3] and [j.id for j in s.list(status=\"dead\")] == [2]\n   \
+  \ s.close()\n\n\ndef test_claim_picks_earliest_due_then_lowest_id_and_sets_running(tmp_path):\n    s = JobStore(tmp_path\
+  \ / \"q.db\")\n    s.enqueue(\"late\", run_at=50.0, now=1.0)       # id 1, due at 50\n    s.enqueue(\"b\", run_at=10.0,\
+  \ now=1.0)          # id 2, due at 10\n    s.enqueue(\"c\", run_at=10.0, now=1.0)          # id 3, due at 10 (same time,\
+  \ higher id)\n    s.enqueue(\"future\", run_at=1000.0, now=1.0)   # id 4, never due in this test\n    j = s.claim(now=20.0)\n\
+  \    assert j.id == 2 and j.status == \"running\" and j.updated_at == 20.0\n    assert s.get(2).status == \"running\"\n\
+  \    assert s.claim(now=20.0).id == 3\n    assert s.claim(now=20.0) is None               # id 1 due at 50, id 4 at 1000\n\
+  \    assert s.claim(now=60.0).id == 1\n    assert s.claim(now=60.0) is None\n    s.close()\n\n\ndef test_counts_includes_every_status(tmp_path):\n\
+  \    s = JobStore(\":memory:\")\n    assert s.counts() == {\"queued\": 0, \"running\": 0, \"succeeded\": 0, \"dead\": 0}\n\
+  \    s.enqueue(\"a\", now=0.0); s.enqueue(\"b\", now=0.0)\n    s.claim(0.0)\n    assert s.counts() == {\"queued\": 1, \"\
+  running\": 1, \"succeeded\": 0, \"dead\": 0}\n\n\ndef test_persistence_across_reopen(tmp_path):\n    p = tmp_path / \"q.db\"\
+  \n    s = JobStore(p); s.enqueue(\"a\", {\"v\": 1}, now=5.0); s.close()\n    s2 = JobStore(p)\n    j = s2.get(1)\n    assert\
+  \ j.name == \"a\" and j.payload == {\"v\": 1} and j.created_at == 5.0\n    assert s2.enqueue(\"b\", now=6.0) == 2\n    s2.close()\n\
+  \n\n# ---- worker -----------------------------------------------------------------------------------------------------\n\
+  class Clock:\n    def __init__(self, t=0.0): self.t = t\n    def __call__(self): return self.t\n\n\ndef test_worker_success_path(tmp_path):\n\
+  \    s = JobStore(\":memory:\"); r = HandlerRegistry(); seen = []\n    r.register(\"ok\")(lambda p: seen.append(p))\n  \
+  \  s.enqueue(\"ok\", {\"a\": 1}, now=0.0)\n    clk = Clock(10.0)\n    w = Worker(s, r, clock=clk)\n    j = w.run_once()\n\
+  \    assert j.id == 1 and j.status == \"succeeded\" and j.attempts == 0 and j.updated_at == 10.0 and seen == [{\"a\": 1}]\n\
+  \    assert s.get(1).status == \"succeeded\"\n    assert w.run_once() is None\n\n\ndef test_worker_retry_with_backoff_then_dead(tmp_path):\n\
+  \    s = JobStore(\":memory:\"); r = HandlerRegistry()\n\n    def boom(p):\n        raise RuntimeError(\"nope\")\n\n   \
+  \ r.register(\"boom\")(boom)\n    s.enqueue(\"boom\", max_attempts=3, now=0.0)\n    clk = Clock(100.0)\n    w = Worker(s,\
+  \ r, clock=clk, base=2.0, factor=3.0, cap=1000.0)\n    j1 = w.run_once()\n    assert j1.status == \"queued\" and j1.attempts\
+  \ == 1 and j1.last_error == \"RuntimeError: nope\" and j1.run_at == 102.0   # 2*3**0\n    assert w.run_once() is None  \
+  \                    # not due yet (run_at 102 > 100)\n    clk.t = 102.0\n    j2 = w.run_once()\n    assert j2.status ==\
+  \ \"queued\" and j2.attempts == 2 and j2.run_at == 108.0                                             # 2*3**1\n    clk.t\
+  \ = 108.0\n    j3 = w.run_once()\n    assert j3.status == \"dead\" and j3.attempts == 3 and j3.updated_at == 108.0\n   \
+  \ assert w.run_once() is None and s.counts()[\"dead\"] == 1\n\n\ndef test_worker_missing_handler_is_a_failure(tmp_path):\n\
+  \    s = JobStore(\":memory:\"); r = HandlerRegistry()\n    s.enqueue(\"ghost\", max_attempts=1, now=0.0)\n    j = Worker(s,\
+  \ r, clock=Clock(1.0)).run_once()\n    assert j.status == \"dead\" and j.attempts == 1 and j.last_error == \"no handler:\
+  \ ghost\"\n\n\ndef test_run_until_idle_counts_and_max_jobs(tmp_path):\n    s = JobStore(\":memory:\"); r = HandlerRegistry();\
+  \ r.register(\"n\")(lambda p: None)\n    for _ in range(5):\n        s.enqueue(\"n\", now=0.0)\n    w = Worker(s, r, clock=Clock(1.0))\n\
+  \    assert w.run_until_idle(max_jobs=2) == 2\n    assert s.counts()[\"succeeded\"] == 2 and s.counts()[\"queued\"] == 3\n\
+  \    assert w.run_until_idle() == 3 and w.run_until_idle() == 0\n\n\n# ---- config / logfmt --------------------------------------------------------------------------------------------\n\
+  def test_load_config_defaults_parsing_and_errors(tmp_path):\n    p = tmp_path / \"c.cfg\"\n    p.write_text(\"# comment\\\
+  n\\ndb = jobs.sqlite3\\nbase=0.5\\nfactor = 4\\nmax_attempts = 5\\n\")\n    c = load_config(p)\n    assert c == Config(db=\"\
+  jobs.sqlite3\", base=0.5, factor=4.0, cap=60.0, max_attempts=5)\n    (tmp_path / \"empty.cfg\").write_text(\"\")\n    assert\
+  \ load_config(tmp_path / \"empty.cfg\") == Config()\n    (tmp_path / \"bad.cfg\").write_text(\"colour = red\\n\")\n    with\
+  \ pytest.raises(ValueError):\n        load_config(tmp_path / \"bad.cfg\")\n    (tmp_path / \"bad2.cfg\").write_text(\"cap\
+  \ = fast\\n\")\n    with pytest.raises(ValueError):\n        load_config(tmp_path / \"bad2.cfg\")\n    with pytest.raises(FileNotFoundError):\n\
+  \        load_config(tmp_path / \"missing.cfg\")\n\n\ndef test_format_event_is_one_sorted_json_line():\n    line = format_event(\"\
+  info\", \"claimed\", job_id=3, name=\"x\")\n    assert \"\\n\" not in line\n    assert json.loads(line) == {\"level\": \"\
+  info\", \"msg\": \"claimed\", \"job_id\": 3, \"name\": \"x\"}\n    assert line == json.dumps({\"level\": \"info\", \"msg\"\
+  : \"claimed\", \"job_id\": 3, \"name\": \"x\"}, sort_keys=True)\n\n\n# ---- cli --------------------------------------------------------------------------------------------------------\n\
+  def test_cli_enqueue_list_stats(tmp_path, capsys):\n    from jobq.cli import main\n    db = str(tmp_path / \"cli.db\")\n\
+  \    assert main([\"enqueue\", \"--db\", db, \"send\", \"--payload\", '{\"to\": \"a\"}']) == 0\n    assert capsys.readouterr().out.strip()\
+  \ == \"1\"\n    assert main([\"enqueue\", \"--db\", db, \"other\", \"--max-attempts\", \"1\", \"--run-at\", \"5.0\"]) ==\
+  \ 0\n    assert capsys.readouterr().out.strip() == \"2\"\n    assert main([\"enqueue\", \"--db\", db, \"bad\", \"--payload\"\
+  , \"{not json\"]) == 2\n    assert \"error: invalid payload\" in capsys.readouterr().err\n    assert main([\"list\", \"\
+  --db\", db]) == 0\n    assert capsys.readouterr().out.splitlines() == [\"1\\tsend\\tqueued\\t0\", \"2\\tother\\tqueued\\\
+  t0\"]\n    assert main([\"stats\", \"--db\", db]) == 0\n    assert json.loads(capsys.readouterr().out) == {\"dead\": 0,\
+  \ \"queued\": 2, \"running\": 0, \"succeeded\": 0}\n    with JobStore(db) as s:\n        assert s.get(2).max_attempts ==\
+  \ 1 and s.get(2).run_at == 5.0\n\n\ndef test_cli_run_with_handlers_module(tmp_path, capsys, monkeypatch):\n    from jobq.cli\
+  \ import main\n    (tmp_path / \"myhandlers.py\").write_text(textwrap.dedent(\"\"\"\n        from jobq import HandlerRegistry\n\
+  \        registry = HandlerRegistry()\n        @registry.register(\"send\")\n        def send(payload):\n            return\
+  \ payload\n        @registry.register(\"fail\")\n        def fail(payload):\n            raise ValueError(\"x\")\n    \"\
+  \"\"))\n    (tmp_path / \"nothing.py\").write_text(\"x = 1\\n\")\n    monkeypatch.syspath_prepend(str(tmp_path))\n    db\
+  \ = str(tmp_path / \"run.db\")\n    with JobStore(db) as s:\n        s.enqueue(\"send\", {\"to\": \"a\"}, now=0.0); s.enqueue(\"\
+  fail\", max_attempts=1, now=0.0); s.enqueue(\"send\", now=0.0)\n    assert main([\"run\", \"--db\", db, \"--handlers\",\
+  \ \"myhandlers\", \"--max-jobs\", \"2\"]) == 0\n    assert capsys.readouterr().out.strip() == \"2\"\n    assert main([\"\
+  run\", \"--db\", db, \"--handlers\", \"myhandlers\"]) == 0\n    assert capsys.readouterr().out.strip() == \"1\"\n    with\
+  \ JobStore(db) as s:\n        assert s.counts() == {\"queued\": 0, \"running\": 0, \"succeeded\": 2, \"dead\": 1}\n    assert\
+  \ main([\"run\", \"--db\", db, \"--handlers\", \"nothing\"]) == 2\n    assert \"error: no registry\" in capsys.readouterr().err\n\
+  \n\ndef test_cli_no_args_and_unknown_return_2():\n    from jobq.cli import main\n    assert main([]) == 2\n    assert main([\"\
+  frobnicate\"]) == 2\n"
+scoring: hidden_tests
+setup_files: {}
+max_rounds: 60
+test_timeout_s: 120
+profile: large
+direct_max_turns: 200
