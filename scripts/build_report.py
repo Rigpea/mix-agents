@@ -58,8 +58,9 @@ def report_data() -> dict:
         "telemetry_summary": ts.summary(),
         "by_objective": ts.by_objective()[:12],
         "provider_health": _provider_health(ts),
-        "findings": ((yaml.safe_load((settings.CONFIG_DIR / "bench_findings.yaml").read_text()) or {}).get("findings", [])
-                     if (settings.CONFIG_DIR / "bench_findings.yaml").exists() else []),
+        "findings": [{**f, "date": str(f.get("date", ""))} for f in
+                     ((yaml.safe_load((settings.CONFIG_DIR / "bench_findings.yaml").read_text()) or {}).get("findings", [])
+                      if (settings.CONFIG_DIR / "bench_findings.yaml").exists() else [])],
         "lessons": ts._rows("SELECT capability, task_class, text, count, origin FROM lessons ORDER BY count DESC LIMIT 12"),
         "commits": commits,
         "test_count": n_tests,
