@@ -547,4 +547,12 @@ machine-read configuration.
   p >= 0.87 was available. `adaptive_routing.explore_rate_when_qualified`
   (0.03) now applies whenever a qualified candidate exists; the full
   `explore_rate` applies only when nobody is qualified yet.
+- **2026-10-01** **Verification pass for cheap answers (`entry/verify.py`).** The
+  cheap path's explanation/design misses were material errors (wrong lock
+  level, a snippet that deletes the key on any exception) that the lenient
+  "is this complete?" screener accepted (explanation cheap path 79% vs
+  frontier 100% after 17 cycles). A cheap reviewer now lists material errors
+  with the judge's definition and the answering model revises once to fix
+  exactly those; used by the chat front desk (explanation, design) and the
+  benchmark's pipeline arm. One or two cheap calls, no frontier tokens.
 

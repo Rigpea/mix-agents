@@ -152,6 +152,10 @@ class ChatSession:
                 text, _ = answer_with_compute(self.fleet.router, prompt, task_id=prompt_id, task_class=tc)
                 if text.strip():
                     d["answer"] = text
+            elif tc in ("explanation", "design") and (d.get("answer") or "").strip():
+                # cheap verification pass: material errors are listed by a reviewer and fixed in one revision
+                from mix_agents.entry.verify import verify_and_revise
+                d["answer"], d["verify"] = verify_and_revise(self.fleet.router, prompt, d["answer"], task_id=prompt_id, task_class=tc)
         return d
 
     # ---- objective with live status --------------------------------------------------------------

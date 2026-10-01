@@ -226,16 +226,10 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
     msgs = [Message("system", sys_prompt), Message("user", task.prompt)]
     res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
     answer = res.content or ""
+    from mix_agents.entry.verify import verify_and_revise
     try:
-        screen_msgs = [Message("system", SCREENER_SYSTEM.replace("code reviewer", "answer reviewer")),
-                       Message("user", f"Task:\n{task.prompt}\n\nAnswer:\n{answer}\n\nIs this answer complete, correct and well explained? "
-                                       "Answer ONLY JSON: {\"verdict\": \"accept\"|\"retry\", \"score\": 0..1, \"feedback\": \"...\"}")]
-        sres, _ = fleet.router.complete(policy.screener_capability, screen_msgs, task_id=f"bench-{task.id}", task_class="screen", source="bench")
-        v = parse_json_block(sres.content or "")
-        if v.get("verdict") == "retry" and v.get("feedback"):
-            msgs += [Message("assistant", answer), Message("user", f"Reviewer feedback: {v['feedback']}\nRevise and give a complete, corrected answer.")]
-            res2, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
-            answer = res2.content or answer
+        answer, _info = verify_and_revise(fleet.router, task.prompt, answer, task_id=f"bench-{task.id}", task_class=task.task_class,
+                                          answer_capability=cap, reviewer_capability=policy.screener_capability, max_tokens=qa_max, source="bench")
     except (NoEligibleCandidate, ProviderError, ValueError):
         pass
     return "succeeded", answer
