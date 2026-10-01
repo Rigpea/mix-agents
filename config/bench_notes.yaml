@@ -92,3 +92,9 @@ notes:
   exclude_from_learning: true
   note: 'Harness regression, not a capability gap: the first version of the test-writing guard reverted an UNTRACKED file created by an earlier task, which deletes it (csvstats.py ended up empty). Fixed
     with a per-task checkpoint commit; re-run in the next cycle.'
+- suite: long2
+  task_id: long_kvwal
+  arm: fleet
+  exclude_from_learning: true
+  note: 'Pipeline defect, since fixed: a provider 400 in a later round of a follow-up task escaped the tool loop and aborted the objective after 5 of 6 tasks were accepted; the benchmark then scored it
+    0 without running the hidden tests. Provider errors mid-loop now end the attempt (retry/reassign) and the workspace is scored even after an arm error. Re-run as suite long2-fix.'
