@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-01 08:20:00",
+ "generated_at": "2026-10-01 08:20:36",
  "bench": {
   "summary": {
    "runs": 444,
@@ -12096,6 +12096,13 @@
    "title": "Cycles 19-21: the test-writing guard holds; one self-inflicted regression caught and fixed by the loop",
    "text": "Across 21 scheduled cycles the pipeline arm has passed 96/105 sampled tasks and a lone cheap worker 86/105. Cycle 20 exposed a regression in the first version of the test-writing guard (reverting an untracked file created by an earlier task deletes it; csvstats.py ended up empty). Cycles 19 and 21 with the guard in place passed 10/10; the cache-bug objective, the most expensive task of the night, ran in cycle 21 in 100 s at $0.067 nominal and 44k cheap tokens (cycle 18: 322 s, $0.424, 303k).",
    "changed": "Per-task checkpoint commits: every sandboxed task starts from a commit of the workspace, so reverts restore the pre-task state and each task's diff is its own. Regression test added; the affected run is caveated and excluded from learning."
+  },
+  {
+   "date": "2026-10-01",
+   "suite": "improve-cycles-22-24",
+   "title": "Cycles 22-24: full-answer prompt for cheap Q&A; 110/120 pipeline passes over 24 cycles",
+   "text": "Across 24 scheduled cycles the pipeline arm has passed 110/120 sampled tasks and a lone cheap worker 98/120. Cycle 22 showed the same cheap model scoring 1.0 as a plain 'precise expert' but 0.6 behind the pipeline's terse front-desk persona on the float explanation (omissions, not errors). Cycles 23-24 with the full-answer prompt: pipeline 10/10, explanation cheap path 2/2. The lone worker's recurring misses are unchanged: the binary-search last-element case (now 7 of 8 tries), the eventbus ordering requirement (3 of 4), and material errors on designs.",
+   "changed": "ANSWER_SYSTEM drives the answering call for explanation/design on the cheap tier in both chat and the benchmark; the verification revision no longer asks for concision. OpenRouter spend under normal caps: about $1.25."
   }
  ],
  "lessons": [
@@ -12185,6 +12192,11 @@
   }
  ],
  "commits": [
+  {
+   "hash": "74821e0",
+   "date": "2026-10-01",
+   "subject": "improve cycle 24 outputs (5/5 pipeline, reliability 10/10)"
+  },
   {
    "hash": "ffbd691",
    "date": "2026-10-01",
