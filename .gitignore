@@ -1,0 +1,41 @@
+# ---- secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+service-account*.json
+secrets/
+.secrets/
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# ---- node (dashboard, later) ----
+node_modules/
+
+# ---- local state / telemetry / caches ----
+state/local/
+telemetry/local/
+*.sqlite
+*.sqlite3
+*.db
+.cache/
+logs/
+
+# ---- editors / os ----
+.DS_Store
+.idea/
+.vscode/
+*.swp

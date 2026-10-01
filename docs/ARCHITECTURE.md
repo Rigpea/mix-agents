@@ -1,0 +1,131 @@
+# Mix-Agents Architecture (living decision record)
+
+Last updated: 2026-09-30. Keep this file current; it is the memory that
+survives between Claude Code sessions. Append decisions with a date.
+
+## 1. Objective
+
+A multi-model software-development organization:
+
+| Layer | Runtime | Role |
+|---|---|---|
+| Technical CEO | Claude Fable 5.1 via Claude Code (Codex top model optional) | architecture, hard decisions, security, major refactors, final escalation |
+| Technical Manager | Claude Opus 5.5 via Claude Code (GPT/Codex optional) | decompose, task, select workers, review, retry/reassign, integrate |
+| Senior engineer (optional) | Claude Sonnet via Claude Code | work too hard for cheap workers, not worth Opus/Fable |
+| Worker fleet | Qwen (implementation), DeepSeek (debug/verify), Gemini (visual/UI) | token-heavy execution |
+
+Routing objective: **cheapest available worker with a sufficiently high
+demonstrated probability of completing the task correctly.** Codex is
+optional; the system must run with Fable as sole CEO.
+
+Control plane: Google ADK (state, workflows, delegation, parallelism,
+retries, escalation, dependencies, budget-aware routing, availability,
+human approval gates). LiteLLM is used only if it materially simplifies the
+API-worker provider layer, and never for Claude Code / Codex subscription
+runtimes.
+
+## 2. Trust boundaries and resource classes
+
+Two fundamentally different resource classes. They must never be conflated
+in config, routing or telemetry:
+
+1. **Subscription runtimes** (Claude Code, Codex CLI): invoked as local
+   processes; usage-limited, not metered per token in dollars. Preferred
+   for CEO/Manager/Senior roles. Hitting a limit yields a *reset timestamp*
+   supplied by the service.
+2. **API-backed workers** (Qwen, DeepSeek, Gemini, and *only if explicitly
+   enabled* Anthropic/OpenAI APIs): metered in dollars; governed by our own
+   hard budget guard.
+
+Paid Anthropic/OpenAI API fallback is OFF by default and requires
+`MIX_ALLOW_*_API_FALLBACK=true` plus a key. There is no silent fallback.
+
+Each external provider is a separate trust boundary. Workers receive only
+the files and tools scoped to their assignment; never `.env`, SSH keys,
+cloud credentials, tokens, or unrelated repositories.
+
+## 3. Budget guard (mandatory, provider-independent)
+
+Decision 2026-09-30: **no provider in the fleet is trusted to hard-stop
+spend.** See `docs/PROVIDERS.md` for the per-provider findings. Therefore:
+
+- `budgets/` enforces a local hard cap (`MIX_BUDGET_HARD_CAP_USD`) and a
+  per-task cap, computed from telemetry using `config/prices.json`.
+- Every paid dispatch must pass the guard *before* the request is sent, with
+  a conservative estimate (input tokens + max_tokens at output price).
+- The guard is fail-closed: unknown price ⇒ refuse dispatch.
+- The ledger lives in `state/local/spend_ledger.jsonl` (git-ignored).
+
+## 4. Usage-limit handling (subscription runtimes)
+
+On a usage-limit response: parse the *service-supplied* reset timestamp,
+persist it in `state/`, mark the runtime unavailable, surface
+`"<runtime> unavailable — usage resets at <local time>"`, queue tier-bound
+tasks, continue other work, and reactivate exactly at the timestamp. If no
+trustworthy timestamp exists: mark unavailable, say so, do not invent one,
+do not poll aggressively.
+
+## 5. Capability abstraction
+
+Orchestrator requests capabilities (`coding_worker`, `debug_worker`,
+`visual_worker`, `manager`, `ceo`), never vendor model IDs. `config/` maps
+capability → ordered candidates; `routing/` later replaces static order with
+measured success/cost/latency. No fabricated performance numbers are ever
+stored; only measured ones.
+
+## 6. Repository layout
+
+See README. Deviations from the requested layout: added `scripts/` (one-off
+checks) and `docs/` (this record + provider facts) so `config/` holds only
+machine-read configuration.
+
+## 7. Decision log
+
+- **2026-09-30** `mix-agents` initialised as its own git repo. Reason: the
+  parent `~/Desktop` is itself a git repo (Acadia), so an un-isolated
+  `.env` would have been visible to that repo's index.
+- **2026-09-30** Alibaba region = **Singapore / ap-southeast-1**, not
+  US (Virginia). US Virginia was activated first (nearest region) but the
+  official budget docs state service-stop is not supported there. Singapore
+  supports "stop when budget reached", free quota, and API-key-level
+  budgets. Cost: Singapore list prices are ~2x Virginia for the same model;
+  accepted for safety during the testing phase. Revisit once the local
+  budget guard is proven (Phase 8).
+- **2026-09-30** Primary Qwen coding worker = **qwen3-coder-flash**
+  (console-verified in Singapore: $0.30/$1.50 per 1M in/out, 1M context,
+  the only non-retiring Qwen coder model). `qwen3-coder-next`, `-plus`,
+  `-480b`, `-30b` are all marked *Retiring*.
+- **2026-09-30** Account-level $5/month budget with stop-on-reach saved in
+  Singapore; effective from the 2026-10 cycle (current month not covered).
+- **2026-09-30** API key creation blocked by account verification
+  ("complete the account information or finish the safe mode process");
+  owner action required. Key policy recorded in docs/PROVIDERS.md.
+- **2026-09-30** Alibaba **Coding Plan rejected** for the fleet: it is a
+  true hard-capped $50/mo subscription, but its terms restrict use to
+  interactive coding tools and forbid automated/backend use.
+- **2026-09-30** Phase order fixed: providers → abstraction → ADK →
+  roles → routing → retries → limit handling → budgets → telemetry →
+  eval harness → adaptive routing → dashboard → E2E reliability.
+- **2026-09-30** Owner will NOT submit government ID to Alibaba. Official
+  Model Studio docs state identity verification is required for
+  pay-as-you-go, and the account is held by risk control
+  (`RISK.RISK_CONTROL_REJECTION`), so **Alibaba Model Studio is on hold**
+  pending the support ticket; if ID remains required it is dropped.
+  Qwen models are open-weight, so "Qwen coding worker" does not require
+  Alibaba: candidates are OpenRouter (prepaid credits, per-key credit
+  limits, 5.5% purchase fee, hosts `qwen/qwen3-coder`) or another
+  open-weight host. DeepSeek direct is prepaid-balance billing (a true
+  hard stop) and needs no ID. Decision pending owner's choice.
+- **2026-09-30** **Alibaba Model Studio DROPPED.** Owner declined ID
+  verification. Cleanup done: both Model Studio API keys deleted (0/50),
+  `QWEN_*` removed from `.env`; owner is closing the Alibaba Cloud account
+  (self-service, Account Center → Security Settings → Close Account).
+  Qwen models remain a candidate via other hosts (OpenRouter etc.).
+  Next providers: DeepSeek direct (prepaid) and OpenRouter (prepaid).
+- **2026-09-30** **OpenRouter adopted as the primary API-worker gateway.**
+  Owner funded $50 prepaid (auto top-up OFF). Keys per role with monthly
+  caps: coding $10, debug $5, visual $5, eval $5 (total $25; $25 reserve).
+  A management key (30-day expiry) exists only for key administration via
+  `scripts/openrouter_admin.py`; agents never see it. Every response's
+  `usage.cost` feeds telemetry. Default routing prefs: `data_collection:
+  deny`, `sort: price`; adaptive routing will override per task class.

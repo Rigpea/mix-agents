@@ -1,0 +1,53 @@
+{
+  "_note": "USD per 1M tokens, observed in Model Studio console 2026-09-30. Prices differ by region; keys are region-bound. Re-verify before relying on these for budget enforcement; tiered pricing may apply above certain input sizes.",
+  "qwen": {
+    "_region": "ap-southeast-1 (Singapore)",
+    "qwen3-coder-flash": {
+      "input_per_1m": 0.3,
+      "output_per_1m": 1.5,
+      "context": "1M",
+      "status": "active"
+    },
+    "qwen3-coder-next": {
+      "input_per_1m": 0.3,
+      "output_per_1m": 1.5,
+      "context": "256K",
+      "status": "retiring"
+    },
+    "qwen3-coder-plus": {
+      "input_per_1m": 1.0,
+      "output_per_1m": 5.0,
+      "context": "1M",
+      "status": "retiring"
+    },
+    "qwen3-coder-30b-a3b-instruct": {
+      "input_per_1m": 0.45,
+      "output_per_1m": 2.25,
+      "context": "256K",
+      "status": "retiring"
+    },
+    "qwen3-coder-480b-a35b-instruct": {
+      "input_per_1m": 1.5,
+      "output_per_1m": 7.5,
+      "context": "256K",
+      "status": "retiring"
+    },
+    "deepseek-v4.1-flash": {
+      "input_per_1m": 0.15,
+      "output_per_1m": 0.6,
+      "context": "1M",
+      "status": "active (third-party, sold by Alibaba Cloud)"
+    }
+  },
+  "qwen_us_east_1_reference_only": {
+    "_note": "US (Virginia) prices; region NOT used (no budget stop).",
+    "qwen3-coder-flash": {
+      "input_per_1m": 0.144,
+      "output_per_1m": 0.574
+    },
+    "qwen3.8-flash": {
+      "input_per_1m": 0.113,
+      "output_per_1m": 0.382
+    }
+  }
+}
