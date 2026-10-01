@@ -260,6 +260,18 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     return "succeeded", res.content or ""
 
 
+def _retain_failure(sb, suite: str, task_id: str, arm: str) -> None:
+    """Keep the workspace of a failed hidden-test run (minus .git) so the cause can be inspected, never guessed."""
+    import shutil
+    dest = settings.STATE_DIR / "bench_failures" / suite / f"{task_id}__{arm}"
+    try:
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(sb.root, dest, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
+    except OSError:
+        pass
+
+
 # ---- one run ------------------------------------------------------------------------------------------------------------
 async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge_role: str = "technical_manager") -> BenchResult:
     ts = fleet.telemetry
@@ -301,6 +313,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
         status, detail = "error", str(e)[:300]
     finally:
         if sb is not None:
+            if score < 1.0:
+                _retain_failure(sb, suite, task.id, arm)
             sb.remove()
     latency = time.monotonic() - t0
     lines, api, nominal, tf, tc = _account(ts, since)
