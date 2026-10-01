@@ -1,11 +1,46 @@
-# Caveats attached to recorded benchmark runs. Results are never edited or deleted; a note explains a result that
-# should not be read as a capability difference. Rendered next to the run in the report.
 notes:
-  - suite: night1
-    task_id: coding_eventbus
-    arm: fable_direct
-    note: "Spec ambiguity, not a capability gap: the prompt did not state the handler signature; Fable chose handler(topic, payload), the hidden test calls handler(payload). Prompt clarified afterwards; task re-run in a follow-up suite."
-  - suite: night1
-    task_id: coding_eventbus
-    arm: worker_direct
-    note: "Same prompt ambiguity suspected (handler signature); the worker reported its own 8 tests passing but the hidden test failed. Cause not verified (sandbox not retained). Re-run in a follow-up suite with the clarified prompt."
+- suite: night1
+  task_id: coding_eventbus
+  arm: fable_direct
+  note: 'Spec ambiguity, not a capability gap: the prompt did not state the handler signature; Fable chose handler(topic, payload), the hidden test calls handler(payload). Prompt clarified afterwards; task
+    re-run in a follow-up suite.'
+- suite: night1
+  task_id: coding_eventbus
+  arm: worker_direct
+  note: Same prompt ambiguity suspected (handler signature); the worker reported its own 8 tests passing but the hidden test failed. Cause not verified (sandbox not retained). Re-run in a follow-up suite
+    with the clarified prompt.
+- suite: night1
+  task_id: math_coins
+  arm: fleet
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_coins
+  arm: worker_direct
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_fib_mod
+  arm: fleet
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_fib_mod
+  arm: worker_direct
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_prime_sum
+  arm: worker_direct
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_triangle
+  arm: fleet
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
+- suite: night1
+  task_id: math_triangle
+  arm: worker_direct
+  note: 'Harness bug, not a capability gap: the maths path passed an explicit 4096-token cap that overrode the 8192 set for reasoning, so the model''s thinking consumed the whole budget and no answer text
+    was returned. Fixed (router also now retries empty reasoning output); re-run in suite night1-fix.'
