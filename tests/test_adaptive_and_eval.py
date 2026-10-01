@@ -138,3 +138,22 @@ def test_summary_counts_one_run_per_task_not_per_round():
                                  task_class="c", cost_usd=0.001, source=src).finish("succeeded"))
     assert ts.summary()[0]["runs"] == 1
     assert ts.summary(include_rounds=True)[0]["runs"] == 3
+
+
+def test_model_skill_on_a_task_class_transfers_across_capability_labels(tmp_path):
+    import time
+    from mix_agents.routing import Candidate
+    from mix_agents.routing.adaptive import AdaptivePolicy, AdaptiveRanker
+    from mix_agents.telemetry import ExecutionRecord, TelemetryStore
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    def rec(cap, model, score):
+        return ExecutionRecord(task_id="t", agent_id="a", agent_role=cap, capability=cap, model=model, provider="openrouter/H",
+                               task_class="design", source="bench", score=score, started_at=time.time(), ended_at=time.time()).finish("succeeded")
+    for _ in range(6):
+        ts.write(rec("front_desk", "qwen/flash", 0.5))        # measured poor under front_desk
+        ts.write(rec("debug_worker", "ds/flash", 1.0))        # measured good on design, but under another capability
+    static = [Candidate("qwen/flash", "K"), Candidate("ds/flash", "K"), Candidate("new/model", "K")]
+    ranker = AdaptiveRanker(ts, AdaptivePolicy(min_samples=5, threshold=0.8, explore_rate=0.0, min_class_samples=3))
+    ex = ranker.explain("front_desk", "design", static)
+    assert [r.candidate.model for r in ex] == ["ds/flash", "new/model", "qwen/flash"]
+    assert ex[0].basis == "model_class" and ex[0].qualified and ex[2].basis == "task_class" and not ex[2].qualified

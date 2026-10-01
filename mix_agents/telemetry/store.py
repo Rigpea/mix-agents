@@ -160,13 +160,15 @@ class TelemetryStore:
             self._conn.commit()
 
     # ---- data for adaptive routing ---------------------------------------------------------------
-    def model_stats(self, capability: str, task_class: str | None = None) -> dict[str, dict]:
+    def model_stats(self, capability: str | None, task_class: str | None = None) -> dict[str, dict]:
         """Per-model outcome counts for ranking. A run counts as a success only if it finished, was not
         rejected by the Manager (verdict retry/reassign), and any measured score is >= SUCCESS_SCORE (the benchmark's
         rubric pass bar; hidden-test and exact-answer runs score 0/1 or a fraction). Per-round tool-loop
         rows (source='round') are excluded."""
-        where = "WHERE capability=? AND source IN ('fleet','eval','bench')"
-        args: list = [capability]
+        where = "WHERE source IN ('fleet','eval','bench') AND runtime_kind='api'"
+        args: list = []
+        if capability:   # None = this task class under ANY capability label (a model's skill on a class transfers)
+            where += " AND capability=?"; args.append(capability)
         if task_class:
             where += " AND task_class=?"; args.append(task_class)
         rows = self._rows(f"""

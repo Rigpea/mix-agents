@@ -71,14 +71,21 @@ class AdaptiveRanker:
         if sum(int(v["n"]) for v in stats.values()) < pol.min_class_samples:
             stats = self.store.model_stats(capability, None)
             basis = "capability" if stats else "static"
+        # A candidate with no history under THIS capability may still have measured outcomes on this task class under
+        # another capability label (e.g. the same model answering design questions as debug_worker in a benchmark arm).
+        # Use that as its evidence rather than treating it as unknown; basis is reported as 'model_class'.
+        class_stats = self.store.model_stats(None, task_class) if task_class else {}
         ranked: list[RankedCandidate] = []
         for c in static:
             st = stats.get(c.model)
+            st_basis = basis
+            if st is None and class_stats.get(c.model) and int(class_stats[c.model]["n"]) >= pol.min_class_samples:
+                st, st_basis = class_stats[c.model], "model_class"
             n = int(st["n"]) if st else 0
             succ = int(st["successes"]) if st else 0
             p = (succ + 1) / (n + 2)
             rc = RankedCandidate(c, n=n, successes=succ, p_success=p, avg_cost_usd=(float(st["avg_cost_usd"]) if st and st["avg_cost_usd"] is not None else None),
-                                 qualified=(n >= pol.min_samples and p >= pol.threshold), basis=basis if st else "static")
+                                 qualified=(n >= pol.min_samples and p >= pol.threshold), basis=st_basis if st else "static")
             ranked.append(rc)
         if not pol.enabled or not stats:
             return ranked
