@@ -109,7 +109,11 @@ def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict |
         f"Acceptance criteria:\n- " + "\n- ".join(task.get("acceptance_criteria") or ["task completed as instructed"]) + "\n\n"
         f"Worker summary:\n{worker_output}\n\n" + ev +
         ("Judge the diff and the test evidence above, not the worker's summary. The harness ran the workspace tests itself when "
-         "test files exist; failed>0 is not acceptable. If this task does not include writing or running tests (e.g. tests are a "
+         "test files exist; failed>0 is not acceptable for code this task wrote. EXCEPTION: if this task wrote tests and the "
+         "failures are in code written by an EARLIER task (the tests are correct and expose a real bug there), do not reject the "
+         "tests: accept them and add ONE new_tasks entry (task_class bug_diagnosis, required_role coding_worker) that names the "
+         "failing tests and the file to fix; retrying the test writer cannot fix someone else's code. "
+         "If this task does not include writing or running tests (e.g. tests are a "
          "separate task), executed=0 is expected and you must judge the diff on its own merits. Never reject for missing "
          "evidence that the task was not asked to produce. You cannot read files; everything you may judge is in this message.\n" if evidence else "") +
         "If the worker's behaviour is a reasonable reading of an instruction that is ambiguous and the acceptance criteria do not "
