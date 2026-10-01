@@ -1,48 +1,48 @@
-generated_at: '2026-10-01T12:41:56Z'
+generated_at: '2026-10-01T12:51:16Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
 task_classes:
   bug_diagnosis:
-    fleet_pass_rate: 0.966
-    worker_direct_pass_rate: 0.607
+    fleet_pass_rate: 0.967
+    worker_direct_pass_rate: 0.621
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 61
+    evidence_runs: 63
   design:
-    fleet_pass_rate: 0.829
-    worker_direct_pass_rate: 0.714
+    fleet_pass_rate: 0.833
+    worker_direct_pass_rate: 0.722
     fable_direct_pass_rate: 0.8
     opus_direct_pass_rate: 0.8
-    evidence_runs: 90
+    evidence_runs: 92
     answer_tier: frontier
     cheap_path_runs: 11
     cheap_path_pass_rate: 0.455
     gap_vs_best_frontier: 0.345
   explanation:
-    fleet_pass_rate: 0.816
+    fleet_pass_rate: 0.821
+    worker_direct_pass_rate: 0.923
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 102
+    answer_tier: cheap
+    cheap_path_runs: 38
+    cheap_path_pass_rate: 0.842
+    gap_vs_best_frontier: 0.158
+  feature_coding:
+    fleet_pass_rate: 1.0
     worker_direct_pass_rate: 0.921
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 100
-    answer_tier: cheap
-    cheap_path_runs: 37
-    cheap_path_pass_rate: 0.838
-    gap_vs_best_frontier: 0.162
-  feature_coding:
-    fleet_pass_rate: 1.0
-    worker_direct_pass_rate: 0.919
-    fable_direct_pass_rate: 1.0
-    opus_direct_pass_rate: 1.0
-    evidence_runs: 103
+    evidence_runs: 105
     gap_vs_best_frontier: 0.0
   maths_reasoning:
-    fleet_pass_rate: 0.947
+    fleet_pass_rate: 0.949
     worker_direct_pass_rate: 1.0
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 95
+    evidence_runs: 97
     answer_tier: cheap
-    cheap_path_runs: 38
-    cheap_path_pass_rate: 0.947
-    gap_vs_best_frontier: 0.053
+    cheap_path_runs: 39
+    cheap_path_pass_rate: 0.949
+    gap_vs_best_frontier: 0.051
