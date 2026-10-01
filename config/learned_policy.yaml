@@ -1,48 +1,48 @@
-generated_at: '2026-10-01T10:01:49Z'
+generated_at: '2026-10-01T10:09:27Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
 task_classes:
   bug_diagnosis:
-    fleet_pass_rate: 0.929
-    worker_direct_pass_rate: 0.615
+    fleet_pass_rate: 0.933
+    worker_direct_pass_rate: 0.643
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 31
+    evidence_runs: 33
   design:
-    fleet_pass_rate: 0.7
-    worker_direct_pass_rate: 0.8
+    fleet_pass_rate: 0.714
+    worker_direct_pass_rate: 0.762
     fable_direct_pass_rate: 0.8
     opus_direct_pass_rate: 0.8
-    evidence_runs: 60
+    evidence_runs: 62
     answer_tier: frontier
     cheap_path_runs: 11
     cheap_path_pass_rate: 0.455
     gap_vs_best_frontier: 0.345
   explanation:
-    fleet_pass_rate: 0.826
-    worker_direct_pass_rate: 0.87
+    fleet_pass_rate: 0.833
+    worker_direct_pass_rate: 0.875
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 70
-    answer_tier: cheap
-    cheap_path_runs: 22
-    cheap_path_pass_rate: 0.864
-    gap_vs_best_frontier: 0.136
-  feature_coding:
-    fleet_pass_rate: 1.0
-    worker_direct_pass_rate: 1.0
-    fable_direct_pass_rate: 1.0
-    opus_direct_pass_rate: 1.0
-    evidence_runs: 74
-    gap_vs_best_frontier: 0.0
-  maths_reasoning:
-    fleet_pass_rate: 0.913
-    worker_direct_pass_rate: 1.0
-    fable_direct_pass_rate: 1.0
-    opus_direct_pass_rate: 1.0
-    evidence_runs: 65
+    evidence_runs: 72
     answer_tier: cheap
     cheap_path_runs: 23
-    cheap_path_pass_rate: 0.913
-    gap_vs_best_frontier: 0.087
+    cheap_path_pass_rate: 0.87
+    gap_vs_best_frontier: 0.13
+  feature_coding:
+    fleet_pass_rate: 1.0
+    worker_direct_pass_rate: 0.957
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 76
+    gap_vs_best_frontier: 0.0
+  maths_reasoning:
+    fleet_pass_rate: 0.917
+    worker_direct_pass_rate: 1.0
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 67
+    answer_tier: cheap
+    cheap_path_runs: 24
+    cheap_path_pass_rate: 0.917
+    gap_vs_best_frontier: 0.083
