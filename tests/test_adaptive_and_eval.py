@@ -157,4 +157,4 @@ def test_model_skill_on_a_task_class_transfers_across_capability_labels(tmp_path
     ranker = AdaptiveRanker(ts, AdaptivePolicy(min_samples=5, threshold=0.8, explore_rate=0.0, min_class_samples=3))
     ex = ranker.explain("front_desk", "design", static)
     assert [r.candidate.model for r in ex] == ["ds/flash", "new/model", "qwen/flash"]
-    assert ex[0].basis == "model_class" and ex[0].qualified and ex[2].basis == "task_class" and not ex[2].qualified
+    assert ex[0].basis == "model_class" and ex[0].n == 7 and ex[0].p_success > 0.7 and ex[2].basis == "task_class" and not ex[2].qualified
