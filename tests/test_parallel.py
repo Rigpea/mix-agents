@@ -121,3 +121,48 @@ async def test_default_policy_is_sequential(tmp_path, guard):
         assert a_e <= b_s or b_e <= a_s, "sequential by default"
     finally:
         sb.remove()
+
+
+class ChainClient:
+    """t1 writes base.py (uncommitted when the wave starts); wave tasks B and C each write a test that imports base.
+    If the forks were taken from a stale commit, base.py would be missing in the forks and the tests would fail there."""
+    def __init__(self): self.seen = {}; self.lock = threading.Lock(); self.fork_test_results = []
+    def complete(self, req):
+        text = "\n".join(m.content or "" for m in req.messages)
+        marker = "T1" if "write BASE" in text else ("B" if "FILE_B" in text else "C")
+        with self.lock:
+            n = self.seen[marker] = self.seen.get(marker, 0) + 1
+        if n % 2 == 1:
+            if marker == "T1":
+                calls = [tool_call("c1", "write_file", {"path": "base.py", "content": "VALUE = 7\n"})]
+            else:
+                calls = [tool_call(f"c{marker}", "write_file", {"path": f"test_{marker.lower()}.py", "content": "from base import VALUE\ndef test_v(): assert VALUE == 7\n"}),
+                         tool_call(f"r{marker}", "run_command", {"command": "python -m pytest -q -p no:cacheprovider"})]
+            return CompletionResult(model=req.model, provider="H", content=None, input_tokens=5, cached_tokens=0, output_tokens=5, cost_usd=0.0001, latency_s=0.1, tool_calls=calls)
+        # record what the fork's own test run said (the tool result is the last message)
+        self.fork_test_results.append((marker, req.messages[-1].content or ""))
+        return CompletionResult(model=req.model, provider="H", content=f"done {marker}", input_tokens=5, cached_tokens=0, output_tokens=5, cost_usd=0.0001, latency_s=0.1)
+
+
+PLAN_CHAIN = json.dumps({"tasks": [
+    {"key": "t1", "title": "base", "task_class": "feature_coding", "required_role": "coding_worker", "prompt": "write BASE", "acceptance_criteria": ["x"], "depends_on": []},
+    {"key": "b", "title": "B", "task_class": "test_writing", "required_role": "coding_worker", "prompt": "write FILE_B test", "acceptance_criteria": ["x"], "depends_on": ["t1"]},
+    {"key": "c", "title": "C", "task_class": "test_writing", "required_role": "coding_worker", "prompt": "write FILE_C test", "acceptance_criteria": ["x"], "depends_on": ["t1"]},
+]})
+
+
+@pytest.mark.asyncio
+async def test_wave_forks_see_uncommitted_work_of_earlier_tasks(tmp_path, guard):
+    cc = ChainClient()
+    fleet, policy = make(tmp_path, guard, cc, screener_n=6)
+    fleet.runtimes["technical_manager"] = ScriptedRuntime("technical_manager", [PLAN_CHAIN, verdict("accept", 0.9), verdict("accept", 0.9), verdict("accept", 0.9)])
+    policy.parallel_tasks = 2
+    sb = Sandbox.temp(prefix="mix-par-")
+    try:
+        state, _ = await submit(fleet, {"objective": "x", "sandbox_path": str(sb.root), "profile": "small"}, policy)
+        r = state["objective_result"]
+        assert r["status"] == "succeeded" and set(r["outputs"]) == {"t1", "b", "c"}
+        assert all("1 passed" in out for m, out in cc.fork_test_results if m in ("B", "C")), cc.fork_test_results
+        assert r["tasks"]["b"]["attempts"] == 1 and r["tasks"]["c"]["attempts"] == 1
+    finally:
+        sb.remove()

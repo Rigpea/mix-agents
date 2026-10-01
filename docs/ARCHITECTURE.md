@@ -612,4 +612,16 @@ machine-read configuration.
   into a failed payload, and the benchmark scores the workspace even when an
   arm ends in error, so partial work is measured. The affected long2 run is
   caveated and the pipeline arm re-run.
+- **2026-10-01** **Parallel wave, second iteration (after the first live run
+  failed).** Suite long-par, job queue: 15/17 and the objective failed at
+  the attempt cap after 20 minutes and 168k frontier tokens. Two defects:
+  forks were taken from HEAD while the previous task's work was still
+  uncommitted (so wave tasks built against an incomplete tree and a patch
+  did not apply), and all wave patches were applied before any review, so
+  the CLI task was judged on a sibling test-writing task's failing tests.
+  Now the sandbox is checkpointed before forking, and each wave task is
+  merged, evidenced and reviewed one at a time in plan order
+  (`_merge_wave_result`). Also observed: Opus plans near-chains, which
+  caps the available parallelism; the decompose prompt now asks for
+  depends_on only on true import dependencies.
 

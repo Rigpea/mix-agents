@@ -417,9 +417,12 @@ class ManagerAgent(BaseAgent):
                     yield _ev(ctx, self.name, f"PARALLEL {len(wave)} tasks: " + ", ".join(t['key'] for t in wave))
                     firsts = await self._parallel_wave(wave, done, obj_id, sandbox, wmap, profile)
                     for spec in wave:
-                        fr = firsts.get(spec["key"])
+                        fr = firsts[spec["key"]]
+                        merged = self._merge_wave_result(sandbox, fr)      # one task at a time: its evidence is its own
+                        if merged is None and fr.get("payload") is not None:
+                            yield _ev(ctx, self.name, f"MERGE CONFLICT {fr['task'].id} ({spec['key']}): re-running sequentially")
                         async for ev in self._run_task(ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary,
-                                                       first_result=fr["payload"] if fr else None, task_row=fr["task"] if fr else None):
+                                                       first_result=merged, task_row=fr["task"]):
                             yield ev
                         save("running", plan.tasks, sandbox)
                     continue
@@ -457,12 +460,13 @@ class ManagerAgent(BaseAgent):
         return task
 
     async def _parallel_wave(self, wave, done, obj_id, sandbox, wmap, profile) -> dict:
-        """Run the first attempt of each wave task concurrently in a private fork of the sandbox. Returns, per task key,
-        {"task": Task row, "payload": merged-evidence payload} or None when the task's patch did not apply cleanly (it then
-        runs through the normal sequential path). Reviews are NOT done here."""
+        """Run the first attempt of each wave task concurrently, each in a private fork of the sandbox taken AFTER a
+        checkpoint commit (so forks see every earlier task's work). Returns per task key {"task": Task row,
+        "payload": fork payload or None, "patch": patch text}. Nothing is merged or reviewed here: the caller merges and
+        reviews one task at a time so each task's evidence contains only its own changes."""
         import asyncio as _aio
         from mix_agents.orchestrator.agents import _checkpoint_before_task, execute_worker_task
-        from mix_agents.tools import collect_evidence
+        _checkpoint_before_task(sandbox, {"id": "wave"})
         rows, forks, coros = {}, {}, []
         for spec in wave:
             t = self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
@@ -478,24 +482,30 @@ class ManagerAgent(BaseAgent):
             key, fork, t = spec["key"], forks[spec["key"]], rows[spec["key"]]
             try:
                 if isinstance(res, BaseException):
-                    out[key] = {"task": t, "payload": None}       # sequential path, same task row
-                    continue
-                payload = dict(res)
-                if payload.get("status") in ("budget_blocked", "waiting_runtime"):
-                    out[key] = {"task": t, "payload": payload}
-                    continue
-                patch = fork.patch()
-                # merge into the shared sandbox from a checkpoint, so this task's evidence is its own
-                _checkpoint_before_task(sandbox, {"id": t.id})
-                if not sandbox.apply_patch(patch):
-                    out[key] = {"task": t, "payload": None}       # re-run sequentially on the merged state, same task row
-                    continue
-                ev = collect_evidence(sandbox)
-                payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
-                out[key] = {"task": t, "payload": payload}
+                    out[key] = {"task": t, "payload": None, "patch": ""}
+                else:
+                    out[key] = {"task": t, "payload": dict(res), "patch": fork.patch()}
             finally:
                 fork.remove()
         return out
+
+    def _merge_wave_result(self, sandbox, fr: dict) -> dict | None:
+        """Apply one wave task's patch to the shared sandbox from a checkpoint and re-collect evidence on the merged
+        state. Returns the payload to review, or None when the patch does not apply (the task then runs sequentially)."""
+        from mix_agents.orchestrator.agents import _checkpoint_before_task
+        from mix_agents.tools import collect_evidence
+        payload = fr.get("payload")
+        if payload is None:
+            return None
+        if payload.get("status") in ("budget_blocked", "waiting_runtime"):
+            return payload
+        _checkpoint_before_task(sandbox, {"id": fr["task"].id})
+        if not sandbox.apply_patch(fr.get("patch") or ""):
+            return None
+        ev = collect_evidence(sandbox)
+        payload = dict(payload)
+        payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
+        return payload
 
     async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
                         task_row=None) -> AsyncGenerator[Event, None]:

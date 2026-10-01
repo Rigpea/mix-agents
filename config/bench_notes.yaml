@@ -98,3 +98,9 @@ notes:
   exclude_from_learning: true
   note: 'Pipeline defect, since fixed: a provider 400 in a later round of a follow-up task escaped the tool loop and aborted the objective after 5 of 6 tasks were accepted; the benchmark then scored it
     0 without running the hidden tests. Provider errors mid-loop now end the attempt (retry/reassign) and the workspace is scored even after an arm error. Re-run as suite long2-fix.'
+- suite: long-par
+  task_id: long_jobqueue
+  arm: fleet
+  exclude_from_learning: true
+  note: First parallel-execution run; two defects in the wave merge (forks taken before the previous task's work was committed; all patches applied before any review, so one task was judged on a sibling's
+    failing tests). Both fixed with tests; re-run as suite long-par2.
