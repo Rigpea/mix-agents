@@ -555,4 +555,14 @@ machine-read configuration.
   with the judge's definition and the answering model revises once to fix
   exactly those; used by the chat front desk (explanation, design) and the
   benchmark's pipeline arm. One or two cheap calls, no frontier tokens.
+- **2026-10-01** **Test-writing tasks cannot change the code under test
+  (enforced, not asked).** Cycle 18: a test writer told "do NOT modify
+  cache.py" rewrote it three times to make its own tests pass, was rejected
+  each time and reassigned to Sonnet (189k frontier tokens, $0.42 nominal
+  on one objective). The WorkerAgent now discards any non-test edits made
+  by a `test_writing` task before collecting evidence (`Sandbox.revert`,
+  `is_test_path`: test_*.py, *_test.py, conftest.py, tests/), notes the
+  reversion in the test output, and the prompt states the rule. Failing
+  tests then expose the bug and the review rule adds a fix task; covered by
+  an end-to-end test with the fake clients.
 
