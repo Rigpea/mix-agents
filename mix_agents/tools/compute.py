@@ -13,7 +13,8 @@ from mix_agents.tools.worker_tools import ToolRunner
 
 COMPUTE_SYSTEM = ("You answer quantitative questions by COMPUTING, not guessing. You have write_file and run_command in an empty "
                   "scratch workspace: write a short Python script (or use python3 -c) that computes the result exactly, run it, and "
-                  "check the output. Then give brief reasoning and end with a final line exactly of the form 'ANSWER: <value>'. "
+                  "check the output. Then give brief reasoning and end with a final line exactly of the form 'ANSWER: <value>' with no markdown "
+                  "formatting around it. "
                   "If the question is not computable, say so and answer from reasoning.")
 
 

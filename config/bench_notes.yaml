@@ -104,3 +104,8 @@ notes:
   exclude_from_learning: true
   note: First parallel-execution run; two defects in the wave merge (forks taken before the previous task's work was committed; all patches applied before any review, so one task was judged on a sibling's
     failing tests). Both fixed with tests; re-run as suite long-par2.
+- suite: improve-20261001-1421
+  task_id: math_modpow
+  arm: fleet
+  exclude_from_learning: true
+  note: 'Scoring artifact: the answer was correct (49) but written as ''**ANSWER: 49**''; the exact-match parser captured ''49**''. Parser now strips markdown emphasis.'

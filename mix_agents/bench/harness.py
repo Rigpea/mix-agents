@@ -136,6 +136,7 @@ def _score_exact(answer_text: str, expected: str) -> tuple[float, str]:
     if not m:
         return 0.0, "no ANSWER line"
     got = m[-1].strip().rstrip(".").replace(",", "").replace("$", "").strip()
+    got = got.strip("*_`").strip()      # markdown emphasis around the value (measured: '**ANSWER: 49**' scored as '49**')
     exp = expected.strip()
     ok = got == exp or got.replace(" ", "") == exp.replace(" ", "")
     if not ok:

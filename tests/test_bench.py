@@ -119,3 +119,9 @@ def test_answer_tier_is_learned_from_the_cheap_path_with_hysteresis(tmp_path):
     rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     pol = L.learn_policy(rp, out, log=lambda *_: None)            # cheap 26/30 = 0.867, gap 0.133 -> flips back to cheap
     assert pol["task_classes"]["design"]["answer_tier"] == "cheap"
+
+
+def test_exact_answer_ignores_markdown_emphasis():
+    assert _score_exact("so **ANSWER: 49**", "49")[0] == 1.0
+    assert _score_exact("ANSWER: `1,334,961`", "1334961")[0] == 1.0
+    assert _score_exact("ANSWER: 50", "49")[0] == 0.0
