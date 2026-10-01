@@ -50,6 +50,12 @@ provider_health:
   floor_s: 10.0       # ... and > this many seconds (never exclude hosts that are merely slower but still fast)
   window_s: 604800    # look at the last 7 days of calls
 
+# Tool loop: every round re-sends the whole conversation. Old tool outputs are replaced by a placeholder after
+# keep_recent_rounds rounds once they exceed elide_min_chars (measured: a 22-round test-writing task cost 225k tokens).
+tool_loop:
+  keep_recent_rounds: 4
+  elide_min_chars: 600
+
 adaptive_routing:
   enabled: true
   min_samples: 5          # a model needs this many measured runs to be "qualified"

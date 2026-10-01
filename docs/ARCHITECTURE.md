@@ -410,4 +410,24 @@ machine-read configuration.
   with `--frontier`), re-learns the policy, prints pass-rate deltas, runs the
   offline reliability suite and rebuilds the report. It is meant to be run on
   a schedule; every cycle adds evidence to the ranker, lessons and policy.
+- **2026-10-01** **Tool-loop elision (found by the benchmark).** The flatten
+  objective passed its hidden tests but spent 301k cheap tokens / 270 s, 10x
+  a lone worker, almost all in one 22-round test-writing task: every round
+  re-sends the whole conversation, so cost grows quadratically with rounds.
+  `ToolLoopPolicy` (config `tool_loop`): tool outputs older than 4 rounds and
+  longer than 600 chars are replaced by a placeholder that says how much was
+  elided and that the tool can be re-run; assistant messages and tool calls
+  are never touched. Also noted: the Manager's review rejections on that
+  task were legitimate (a real `flatten({})` bug), so the loop paid for
+  correctness, not for churn.
+- **2026-10-01** **Benchmark hygiene.** Two coding prompts were ambiguous
+  (eventbus handler signature; roman non-canonical numerals) and one arm
+  failed on the ambiguity rather than on capability. Prompts clarified;
+  results are never edited: `config/bench_notes.yaml` attaches a visible
+  caveat to the recorded run and the task is re-run in a later suite. Failed
+  hidden-test workspaces are now retained under
+  `state/local/bench_failures/<suite>/<task>__<arm>/` so causes are read, not
+  guessed. The cheap-worker arm's summary row is now written to telemetry
+  with its measured score (same contract as the eval harness), so benchmark
+  outcomes feed the adaptive ranker.
 

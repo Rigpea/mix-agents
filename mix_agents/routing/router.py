@@ -43,6 +43,34 @@ class RetryPolicy:
         return cls(int(d.get("max_attempts", 3)), float(d.get("backoff_base_s", 1.0)), float(d.get("backoff_max_s", 20.0)))
 
 
+@dataclass
+class ToolLoopPolicy:
+    """Bound conversation growth in tool loops: every round re-sends the whole conversation, so a 22-round loop
+    costs ~20x a single call (measured 225k cheap tokens for one test-writing task). Tool outputs older than
+    `keep_recent_rounds` are replaced by a short placeholder once they exceed `elide_min_chars`; the model can
+    re-run the tool if it needs the content again. Assistant messages and tool *calls* are never touched."""
+    keep_recent_rounds: int = 4
+    elide_min_chars: int = 600
+
+    @classmethod
+    def load(cls, path: Path) -> "ToolLoopPolicy":
+        d = (yaml.safe_load(path.read_text()) or {}).get("tool_loop") or {}
+        return cls(int(d.get("keep_recent_rounds", 4)), int(d.get("elide_min_chars", 600)))
+
+
+def elide_old_tool_outputs(convo: list, tool_rounds: dict[int, int], current_round: int, policy: ToolLoopPolicy) -> int:
+    """tool_rounds: convo index -> round that produced that tool message. Returns the number of messages elided."""
+    n = 0
+    for idx, rnd in tool_rounds.items():
+        if rnd < current_round - policy.keep_recent_rounds:
+            m = convo[idx]
+            if m.role == "tool" and m.content and len(m.content) > policy.elide_min_chars and not m.content.startswith("[earlier output elided"):
+                convo[idx] = Message("tool", f"[earlier output elided ({len(m.content)} chars); run the tool again if you need it]",
+                                     tool_call_id=m.tool_call_id, name=m.name)
+                n += 1
+    return n
+
+
 @dataclass(frozen=True)
 class Candidate:
     model: str
@@ -87,8 +115,9 @@ class Router:
                  client_factory: ClientFactory, has_key: Callable[[str], bool],
                  retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None,
                  key_remaining: Callable[[str], float | None] | None = None, ranker: Any = None,
-                 provider_health: Callable[[str], list[str]] | None = None):
+                 provider_health: Callable[[str], list[str]] | None = None, tool_loop: "ToolLoopPolicy | None" = None):
         self.cmap = cmap
+        self.tool_loop = tool_loop or ToolLoopPolicy()
         self.provider_health = provider_health   # model -> hosts to ignore (measured slow); None = gateway order
         self._key_remaining = key_remaining
         self.ranker = ranker   # AdaptiveRanker or None (static order)
@@ -210,7 +239,9 @@ class Router:
                                 model="", provider="", task_class=task_class, source=source)
         total.cost_usd = 0.0
         last: CompletionResult | None = None
+        tool_rounds: dict[int, int] = {}
         for round_no in range(max_rounds):
+            elide_old_tool_outputs(convo, tool_rounds, round_no, self.tool_loop)
             if chosen is None:
                 result, rec = self.complete(capability, convo, task_id=task_id, task_class=task_class,
                                             parent_task_id=parent_task_id, max_tokens=max_tokens, tools=tools,
@@ -252,6 +283,7 @@ class Router:
                 out = tool_executor(fn.get("name", ""), fn.get("arguments", "{}"))
                 total.tool_calls += 1
                 convo.append(Message("tool", out, tool_call_id=call.get("id"), name=fn.get("name")))
+                tool_rounds[len(convo) - 1] = round_no
         assert last is not None
         total.retries = max_rounds
         return last, total.finish("failed", error=f"tool loop exceeded {max_rounds} rounds")
