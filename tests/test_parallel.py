@@ -102,6 +102,8 @@ async def test_merge_conflict_falls_back_to_sequential(tmp_path, guard):
         assert r["status"] == "succeeded" and set(r["outputs"]) == {"a", "b"}
         # B's patch conflicted with A's (both create shared.py): B was re-run sequentially on the merged state
         assert wc.seen["B"] >= 4 and wc.seen["A"] == 2 and (sb.root / "shared.py").exists()
+        rows = [t for t in fleet.store.list() if t.title == "B"]
+        assert len(rows) == 1 and rows[0].status == "succeeded"           # the wave's task row is reused on fallback
     finally:
         sb.remove()
 

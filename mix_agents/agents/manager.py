@@ -478,7 +478,7 @@ class ManagerAgent(BaseAgent):
             key, fork, t = spec["key"], forks[spec["key"]], rows[spec["key"]]
             try:
                 if isinstance(res, BaseException):
-                    out[key] = None
+                    out[key] = {"task": t, "payload": None}       # sequential path, same task row
                     continue
                 payload = dict(res)
                 if payload.get("status") in ("budget_blocked", "waiting_runtime"):
@@ -488,8 +488,7 @@ class ManagerAgent(BaseAgent):
                 # merge into the shared sandbox from a checkpoint, so this task's evidence is its own
                 _checkpoint_before_task(sandbox, {"id": t.id})
                 if not sandbox.apply_patch(patch):
-                    payload["merge_conflict"] = True
-                    out[key] = None                     # re-run sequentially on the merged state
+                    out[key] = {"task": t, "payload": None}       # re-run sequentially on the merged state, same task row
                     continue
                 ev = collect_evidence(sandbox)
                 payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
