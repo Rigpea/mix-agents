@@ -41,7 +41,8 @@ def verify_and_revise(router, prompt: str, answer: str, *, task_id: str, task_cl
     fix = "\n".join(f"- {e}" for e in info["errors"]) or "- (none)"
     add = "\n".join(f"- {m}" for m in info["missing"]) or "- (none)"
     msgs = [Message("system", "You are a precise expert. Revise your answer to fix exactly the listed material errors and cover the "
-                              "listed gaps. Keep everything else, keep it concise, and return the complete corrected answer only."),
+                              "listed gaps. Keep everything else intact (do not shorten or drop sections) and return the complete "
+                              "corrected answer only."),
             Message("user", f"Question:\n{prompt}\n\nYour previous answer:\n{answer}\n\nMaterial errors found:\n{fix}\n\nMissing:\n{add}")]
     try:
         res2, _ = router.complete(answer_capability, msgs, task_id=task_id, task_class=task_class, max_tokens=max_tokens, source=source)

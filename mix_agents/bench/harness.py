@@ -222,7 +222,8 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
         return "succeeded", text
     cap = "front_desk"
     qa_max = task.max_tokens
-    sys_prompt = ROLE_PROMPTS.get(cap, "You are a precise assistant.")
+    from mix_agents.agents.prompts import ANSWER_SYSTEM
+    sys_prompt = ANSWER_SYSTEM
     msgs = [Message("system", sys_prompt), Message("user", task.prompt)]
     res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
     answer = res.content or ""

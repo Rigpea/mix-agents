@@ -83,6 +83,14 @@ def replan_prompt(objective: str, plan: list[dict], done: dict[str, str], eviden
     )
 
 
+# Answering prompt for explanation/design questions on the cheap tier. Measured (improve cycles 14-22): the same model
+# scored 91% as a lone "precise expert" but 79% behind a terse "precise assistant"/"be brief" front-desk persona;
+# rubric misses were omissions. Answer fully.
+ANSWER_SYSTEM = ("You are a precise expert. Answer fully and correctly: explain the mechanism, state the guarantees and their "
+                 "limits, give concrete recommendations with reasons, and name the common pitfalls. Prefer completeness over "
+                 "brevity; use short sections or bullets so it stays readable.")
+
+
 def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str:
     return (
         f"Objective:\n{objective}\n\n"

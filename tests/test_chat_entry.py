@@ -13,8 +13,8 @@ from mix_agents.reliability.fakes import ScriptedClient, ScriptedRuntime, result
 from mix_agents.reliability.scenarios import PLAN2, verdict
 
 
-def fd(kind, answer, objective=None):
-    return result(content=json.dumps({"kind": kind, "answer": answer, "objective": objective}), model="desk/model", cost=0.0001)
+def fd(kind, answer, objective=None, task_class="status"):
+    return result(content=json.dumps({"kind": kind, "answer": answer, "objective": objective, "task_class": task_class}), model="desk/model", cost=0.0001)
 
 
 @pytest.fixture
@@ -61,3 +61,12 @@ def test_build_request_opens_objective_and_receipt_covers_every_llm(chat):
     assert any("opening objective" in l for l in logs) and any("[succeeded" in l for l in logs)
     rendered = rc.render()
     assert "sub (~$0.0300)" in rendered and "LLMs that ran:" in rendered
+
+
+def test_explanation_gets_a_full_answer_call_then_verification(chat):
+    session, clients, logs = chat
+    clients["desk/model"].outcomes = [fd("answer", "draft", task_class="explanation"), result(content="full expert answer", model="desk/model", cost=0.0001)]
+    reply, rc = session.handle("explain idempotency keys")
+    assert reply == "full expert answer" and rc.kind == "answer"
+    assert session.fleet.runtimes["technical_manager"].prompts == []      # still no frontier call
+

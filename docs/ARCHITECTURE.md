@@ -573,4 +573,11 @@ machine-read configuration.
   the pre-task state and each task's diff/changed_files are its own; the
   guard runs before the harness test run so evidence reflects the original
   code. Covered by a regression test; the affected run is caveated.
+- **2026-10-01** **Cheap Q&A answers come from a full "answer fully" call.**
+  After 22 cycles the same model (deepseek-v4.1-flash) scored 91% on
+  explanations as a lone "precise expert" but 79% through the pipeline's
+  terse front-desk persona; the misses were omissions. `ANSWER_SYSTEM` now
+  drives the answering call in the benchmark's pipeline arm and the chat
+  front desk (classification stays a separate JSON call), and the
+  verification revision no longer asks for concision.
 

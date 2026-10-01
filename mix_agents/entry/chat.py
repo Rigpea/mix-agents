@@ -152,10 +152,20 @@ class ChatSession:
                 text, _ = answer_with_compute(self.fleet.router, prompt, task_id=prompt_id, task_class=tc)
                 if text.strip():
                     d["answer"] = text
-            elif tc in ("explanation", "design") and (d.get("answer") or "").strip():
-                # cheap verification pass: material errors are listed by a reviewer and fixed in one revision
+            elif tc in ("explanation", "design"):
+                # the JSON front-desk call classifies; the answer itself comes from a full "answer fully" call (measured: the
+                # terse persona lost rubric items), then a cheap verification pass fixes material errors in one revision
+                from mix_agents.agents.prompts import ANSWER_SYSTEM
                 from mix_agents.entry.verify import verify_and_revise
-                d["answer"], d["verify"] = verify_and_revise(self.fleet.router, prompt, d["answer"], task_id=prompt_id, task_class=tc)
+                try:
+                    full, _ = self.fleet.router.complete("front_desk", [Message("system", ANSWER_SYSTEM), Message("user", prompt)],
+                                                         task_id=prompt_id, task_class=tc)
+                    if (full.content or "").strip():
+                        d["answer"] = full.content
+                except (NoEligibleCandidate, ProviderError):
+                    pass
+                if (d.get("answer") or "").strip():
+                    d["answer"], d["verify"] = verify_and_revise(self.fleet.router, prompt, d["answer"], task_id=prompt_id, task_class=tc)
         return d
 
     # ---- objective with live status --------------------------------------------------------------
