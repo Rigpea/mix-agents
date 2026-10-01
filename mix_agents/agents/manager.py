@@ -73,6 +73,7 @@ class Policy:
     review_first_pass: str = "cheap"      # cheap | none
     review_final: str = "opus"            # opus | cheap
     screener_capability: str = "reviewer"
+    review_auto_accept: str = "off"       # off | evidence  (evidence: screener accept + harness-run tests passing => no Opus confirm)
 
     @classmethod
     def load(cls, path: Path) -> "Policy":
@@ -88,7 +89,8 @@ class Policy:
                    escalate_to=e.get("to_role", "technical_ceo"), escalation_reasons=set(e.get("reasons") or []),
                    profiles=profiles, default_profile=d.get("default_profile", "medium"),
                    review_first_pass=r.get("first_pass", "cheap"), review_final=r.get("final", "opus"),
-                   screener_capability=r.get("screener_capability", "reviewer"))
+                   screener_capability=r.get("screener_capability", "reviewer"),
+                   review_auto_accept=str(r.get("auto_accept", "off")))
 
     def profile(self, name: str | None) -> Profile:
         if name and name in self.profiles:
@@ -205,6 +207,14 @@ class _Stop(Exception):
         self.status, self.message, self.extra = status, message, extra
 
 
+def evidence_backed(evidence: dict | None) -> bool:
+    """True only when the harness itself ran tests in the workspace, at least one executed, none failed, and files changed.
+    Tasks without tests (e.g. tests are a separate task) never qualify, so Opus still judges those diffs."""
+    if not evidence or evidence.get("tests_run_by", "harness") != "harness":
+        return False
+    return bool(evidence.get("files_changed")) and int(evidence.get("tests_executed") or 0) > 0 and int(evidence.get("tests_failed") or 0) == 0
+
+
 class ManagerAgent(BaseAgent):
     """Runs one objective end to end. Expects session state 'objective' = {objective, context?, id?, repo?, sandbox_temp?, profile?}."""
 
@@ -276,6 +286,9 @@ class ManagerAgent(BaseAgent):
             return screened                           # cheap rejection: Opus never sees it
         if self.policy.review_final == "cheap" and screened is not None:
             return screened                           # benchmark mode: no frontier review at all
+        if screened is not None and self.policy.review_auto_accept == "evidence" and evidence_backed(evidence):
+            screened.tier = "evidence"                # facts the harness measured agree with the screener: Opus not needed
+            return screened
         text = await self._manager_call(review_prompt(task, output, attempt, evidence), task_id=task_id, task_class="review", objective_id=obj_id)
         v = Verdict.parse(text, tier="final")
         if screened is not None and screened.new_tasks and not v.new_tasks:

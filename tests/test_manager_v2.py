@@ -131,3 +131,28 @@ async def test_profile_caps_tasks_and_objective_spend(tmp_path, guard):
     state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)     # small: max_tasks 4
     assert state["objective_result"]["status"] == "failed" and "6 tasks > max 4" in state["objective_result"]["message"]
     assert guard.objective_cap("anything") == guard.per_objective_cap                    # cap override released after the run
+
+
+@pytest.mark.asyncio
+async def test_evidence_auto_accept_skips_opus_only_with_passing_harness_tests(tmp_path, guard):
+    from mix_agents.agents.manager import evidence_backed
+    assert evidence_backed({"files_changed": ["m.py"], "tests_executed": 2, "tests_failed": 0, "tests_run_by": "harness"})
+    assert not evidence_backed({"files_changed": ["m.py"], "tests_executed": 0, "tests_failed": 0})          # no tests: Opus judges
+    assert not evidence_backed({"files_changed": ["m.py"], "tests_executed": 2, "tests_failed": 1})
+    assert not evidence_backed({"files_changed": [], "tests_executed": 2, "tests_failed": 0})
+    assert not evidence_backed({"files_changed": ["m.py"], "tests_executed": 2, "tests_failed": 0, "tests_run_by": "worker"})
+    assert not evidence_backed(None)
+    # end to end: one task writes a module and a passing test; screener accepts; with auto_accept=evidence the Manager is
+    # only called once (decompose). With auto_accept=off it is called twice.
+    for mode, expected_calls in (("evidence", 1), ("off", 2)):
+        w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "m.py", "content": "def f(): return 2\n"}),
+                                                   tool_call("c2", "write_file", {"path": "test_m.py", "content": "from m import f\ndef test_f(): assert f() == 2\n"})]
+        plan1 = json.dumps({"tasks": [{"key": "t1", "title": "impl", "task_class": "feature_coding", "required_role": "coding_worker",
+                                       "prompt": "write m.py and test_m.py", "acceptance_criteria": ["x"], "depends_on": []}]})
+        fleet, clients, policy = make(tmp_path / mode, guard, worker=[w1, result(content="done")],
+                                      screener=[result(content=verdict("accept", 0.9), model="screen/model")],
+                                      manager=[plan1, verdict("accept", 0.9)])
+        policy.review_auto_accept = mode
+        state, _ = await submit(fleet, {"objective": "x", "sandbox_temp": True}, policy)
+        assert state["objective_result"]["status"] == "succeeded", mode
+        assert len(fleet.runtimes["technical_manager"].prompts) == expected_calls, mode
