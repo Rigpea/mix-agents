@@ -131,3 +131,13 @@ findings:
   changed: Kept. Plans now end with the test-writing task; the harness's integration run is the verification step.
     Sampling the least-measured task per category has also widened coverage (duration, roman, lru, intervals, prime
     sum, digits, derange appeared for the first time in cycles 10-13).
+- date: '2026-10-01'
+  suite: improve-cycles-14-16
+  title: 'Cycles 14-16: the review loop is what separates the pipeline from a lone cheap model'
+  text: 'Across all 16 scheduled cycles the pipeline arm passed 73/80 sampled tasks and a lone cheap worker 66/80.
+    In cycle 16 the lone worker failed three of five: it called wildcard handlers before topic handlers (a stated
+    ordering requirement), missed the last-element binary-search case for the fifth time, and made two material
+    errors on the multitenant design; the pipeline passed all five. Cycle 14''s one pipeline miss was a 10% exploration
+    pick (a coding model on an explanation) over a qualified leader.'
+  changed: 'Exploration drops to 3% whenever a qualified leader exists. Nothing else: cycles 15-16 were clean on
+    the pipeline arm with reliability 10/10, and OpenRouter spend under normal caps stands at about $1.00.'
