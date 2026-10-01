@@ -115,6 +115,9 @@
 <h3>Pass rate by category and arm</h3><div id="bench-pass"></div>
 <h3>Cost per task by arm (API dollars actually charged, and nominal subscription usage)</h3><div id="bench-cost"></div>
 <h3>Frontier tokens per task</h3><p class="small muted">Input + cached + output tokens on Fable/Opus/Sonnet. This is the quantity the pipeline exists to minimise.</p><div id="bench-tokens" class="bars"></div>
+<h3>Suite against suite: did a change help?</h3>
+<p class="small muted">Same category and arm, different suites. A later suite with a pipeline change is read against the earlier one: pass rate, nominal subscription dollars, frontier tokens and seconds per task.</p>
+<div id="bench-suites"></div>
 <h3>Per task</h3><p class="small muted">Results are never edited or removed. Where a result should not be read as a capability difference (for example a prompt ambiguity found after the run), a caveat is shown next to it and the task is re-run in a later suite.</p><details><summary>Show all recorded runs</summary><div id="bench-runs"></div></details>
 </section>
 
@@ -189,6 +192,12 @@ function render(d) {
     cats.map(c => `<tr><td>${esc(c)}</td>${ARMS.map(a => { const v = get(c, a); return `<td class="num">${v ? `${usd(v.avg_api_usd)} API<br><span class="muted">sub ~${usd(v.avg_nominal_usd, 3)} · ${v.avg_latency_s}s</span>` : "–"}</td>`; }).join("")}</tr>`).join("") + "</table>";
   const maxTok = Math.max(...ARMS.map(a => A[a] ? A[a].ftok : 0), 1);
   $("bench-tokens").innerHTML = ARMS.filter(a => A[a]).map(a => `<span class="lbl">${ARM_LABEL[a]}</span><div class="track"><i style="width:${(100 * A[a].ftok / maxTok).toFixed(1)}%"></i></div><span class="val">${Math.round(A[a].ftok).toLocaleString()} tokens</span>`).join("");
+  const bs = d.bench.by_suite || {}; const suites = Object.keys(bs);
+  const cells = []; 
+  const keys = [...new Set(suites.flatMap(su => Object.keys(bs[su])))].sort();
+  keys.forEach(k => { const present = suites.filter(su => bs[su][k]); if (present.length < 2) return;
+    cells.push(`<tr><td><b>${esc(k.replace("|", " / "))}</b></td>${present.map(su => { const v = bs[su][k]; return `<td>${esc(su)}: <b>${pct(v.pass_rate)}</b> (${v.runs}) · sub ~${usd(v.avg_nominal_usd, 3)} · ${v.avg_frontier_tokens} ftok · ${v.avg_latency_s}s</td>`; }).join("")}</tr>`); });
+  $("bench-suites").innerHTML = cells.length ? `<table>${cells.join("")}</table>` : "<p class='muted'>No category has been run in more than one suite yet.</p>";
   $("bench-runs").innerHTML = `<table><tr><th>task</th><th>arm</th><th>status</th><th class="num">score</th><th class="num">API $</th><th class="num">sub ~$</th><th class="num">frontier tok</th><th class="num">cheap tok</th><th class="num">s</th><th>detail</th></tr>` +
     d.bench.runs.map(r => `<tr><td>${esc(r.task_id)}</td><td>${ARM_LABEL[r.arm] || esc(r.arm)}</td><td><span class="pill ${r.passed ? "good" : r.status === "succeeded" ? "warn" : "bad"}">${r.passed ? "pass" : esc(r.status === "succeeded" ? "fail" : r.status)}</span></td><td class="num">${r.score}</td><td class="num">${usd(r.api_cost_usd)}</td><td class="num">${usd(r.nominal_subscription_usd, 3)}</td><td class="num">${r.tokens_frontier}</td><td class="num">${r.tokens_cheap}</td><td class="num">${r.latency_s}</td><td class="small muted">${esc(r.detail)}${r.note ? `<br><span class="pill warn">caveat</span> ${esc(r.note)}` : ""}</td></tr>`).join("") + "</table>";
 

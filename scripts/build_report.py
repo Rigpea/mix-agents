@@ -26,7 +26,12 @@ TEMPLATE = settings.ROOT / "mix_agents" / "dashboard" / "static" / "report.html"
 
 def report_data() -> dict:
     results_path = settings.STATE_DIR / "bench_results.jsonl"
-    s = summarize(results_path)
+    s = summarize(results_path, exclude_noted=False)          # tables show everything (caveats attached per run)
+    s_learn = summarize(results_path)                          # what the learner actually used (superseded runs excluded)
+    s["learning_runs"], s["excluded_runs"] = s_learn["runs"], s_learn["excluded_runs"]
+    by_suite = {}
+    for suite in s["suites"]:
+        by_suite[suite] = summarize(results_path, suite=suite, exclude_noted=False)["by_category"]
     rows = []
     if results_path.exists():
         for line in results_path.read_text().splitlines():
@@ -48,7 +53,7 @@ def report_data() -> dict:
     n_tests = sum(1 for l in tests.splitlines() if "::" in l) or sum(int(m.group(1)) for m in re.finditer(r"^tests/\S+: (\d+)$", tests, re.M))
     return {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "bench": {"summary": s, "runs": rows},
+        "bench": {"summary": s, "runs": rows, "by_suite": by_suite},
         "learned_policy": learned_policy(),
         "telemetry_summary": ts.summary(),
         "by_objective": ts.by_objective()[:12],
