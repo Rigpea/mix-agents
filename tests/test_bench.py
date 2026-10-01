@@ -42,13 +42,15 @@ def test_learn_policy_overrides_only_with_evidence_and_margin(tmp_path):
     assert s["by_category"]["coding|fleet"]["runs"] == 10
 
 
-def test_rubric_score_penalises_material_errors():
+def test_rubric_score_penalises_material_errors_only_and_caps():
     from mix_agents.bench.harness import score_rubric
     assert score_rubric({"items": [1, 1, 1, 1, 1]}, 5)[0] == 1.0
-    s, d = score_rubric({"items": [1, 1, 1, 1, 1], "errors": ["ADD COLUMN rewrites the table on Postgres"]}, 5)
-    assert s == 0.8 and "errors=1" in d
-    assert score_rubric({"items": [1, 0], "errors": ["a", "b", "c"]}, 2)[0] == 0.0       # floored
-    assert score_rubric({"items": [1]}, 3)[0] == pytest.approx(1 / 3)                   # short lists padded with 0
+    s, d = score_rubric({"items": [1, 1, 1, 1, 1], "errors": [{"text": "ADD COLUMN rewrites the table", "severity": "material"},
+                                                             {"text": "GIL introduced in 1992", "severity": "minor"}]}, 5)
+    assert s == 0.8 and "material=1" in d and "minor=1" in d
+    assert score_rubric({"items": [1, 1, 1, 1, 1], "errors": ["a", "b", "c", "d"]}, 5)[0] == pytest.approx(0.6)   # capped at 0.4
+    assert score_rubric({"items": [1, 0], "errors": [{"text": "x", "severity": "minor"}] * 3}, 2)[0] == 0.5          # minor costs nothing
+    assert score_rubric({"items": [1]}, 3)[0] == pytest.approx(1 / 3)                                                # short lists padded
 
 
 def test_set_score_targets_latest_row_of_role_and_feeds_ranking(tmp_path):

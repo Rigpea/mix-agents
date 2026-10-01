@@ -144,11 +144,14 @@ def _score_exact(answer_text: str, expected: str) -> tuple[float, str]:
 
 
 JUDGE_SYSTEM = ("You are an impartial grader. You will see a task, a rubric, and an answer. For EACH rubric item decide 1 (clearly satisfied) "
-                "or 0 (not satisfied). Separately list MATERIAL technical errors: statements that are factually wrong and would mislead "
-                "an engineer acting on them (not style, not omissions, not alternative valid designs). Answer with ONLY a JSON object: "
-                "{\"items\": [0 or 1, ...] (same order as the rubric), \"errors\": [\"<= 15 words each\", ...], \"note\": \"<= 30 words\"}")
-ERROR_PENALTY = 0.2   # per material error, on top of rubric coverage (floor 0); coverage alone let wrong answers score 1.0
-RUBRIC_SCORER = "coverage-errors-v2"   # bump when rubric scoring changes; the learner compares only runs scored the same way
+                "or 0 (not satisfied). Separately list factual errors in the answer, each with a severity: 'material' = an engineer acting "
+                "on the statement would build or decide something wrong (wrong mechanism, wrong guarantee, wrong recommendation); "
+                "'minor' = inaccurate but inconsequential (history, naming, a loose number, a side remark). Omissions, style and valid "
+                "alternative designs are not errors. Answer with ONLY a JSON object: {\"items\": [0 or 1, ...] (same order as the rubric), "
+                "\"errors\": [{\"text\": \"<= 15 words\", \"severity\": \"material\"|\"minor\"}, ...], \"note\": \"<= 30 words\"}")
+ERROR_PENALTY = 0.2       # per MATERIAL error, on top of rubric coverage
+MAX_ERROR_PENALTY = 0.4   # cap: coverage stays the main signal; minor errors are listed but cost nothing
+RUBRIC_SCORER = "coverage-material-v3"   # bump when rubric scoring changes; the learner compares only runs scored the same way
 
 
 async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technical_manager") -> tuple[float, str]:
@@ -166,13 +169,20 @@ async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technic
 
 
 def score_rubric(d: dict, n_items: int) -> tuple[float, str]:
-    """Coverage (items satisfied / items) minus ERROR_PENALTY per material error, floored at 0. Pure, for tests."""
+    """Coverage (items satisfied / items) minus ERROR_PENALTY per material error (capped at MAX_ERROR_PENALTY), floored at 0.
+    Errors may be strings (treated as material, older judge format) or {text, severity} objects. Pure, for tests."""
     items = [1 if int(x) else 0 for x in (d.get("items") or [])][:n_items]
     items += [0] * (n_items - len(items))
-    errors = [str(e) for e in (d.get("errors") or []) if str(e).strip()]
+    material, minor = [], []
+    for e in d.get("errors") or []:
+        if isinstance(e, dict):
+            (material if str(e.get("severity", "material")).lower() == "material" else minor).append(str(e.get("text", "")).strip())
+        elif str(e).strip():
+            material.append(str(e).strip())
     coverage = sum(items) / len(items) if items else 0.0
-    score = max(0.0, coverage - ERROR_PENALTY * len(errors))
-    detail = f"{items}" + (f" errors={len(errors)}: {'; '.join(errors)[:160]}" if errors else "") + f" {d.get('note', '')}"
+    score = max(0.0, coverage - min(MAX_ERROR_PENALTY, ERROR_PENALTY * len(material)))
+    detail = f"{items}" + (f" material={len(material)}: {'; '.join(material)[:140]}" if material else "") \
+             + (f" minor={len(minor)}" if minor else "") + f" {d.get('note', '')}"
     return score, detail
 
 
