@@ -93,3 +93,29 @@ def test_learner_compares_only_same_scorer_rubric_runs(tmp_path):
     s = L.summarize(rp)
     assert s["by_category"]["design|fleet"]["runs"] == 1 and s["by_category"]["design|fleet"]["pass_rate"] == 0.0 and s["excluded_runs"] == 1
     assert L.summarize(rp, exclude_noted=False)["by_category"]["design|fleet"]["runs"] == 2   # tables still show everything
+
+
+def test_answer_tier_is_learned_from_the_cheap_path_with_hysteresis(tmp_path):
+    from mix_agents.bench import learn as L
+    rp = tmp_path / "r.jsonl"; out = tmp_path / "policy.yaml"
+    base = {"suite": "s", "category": "design", "task_class": "design", "status": "succeeded", "latency_s": 1.0, "api_cost_usd": 0.0,
+            "nominal_subscription_usd": 0.0, "tokens_cheap": 0, "scorer": "coverage-material-v3"}
+    rows = [dict(base, task_id=f"d{i}", arm="opus_direct", score=1.0, passed=True, tokens_frontier=5000) for i in range(4)]
+    rows += [dict(base, task_id=f"d{i}", arm="fleet", score=0.4, passed=False, tokens_frontier=0, tier="cheap") for i in range(4)]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    pol = L.learn_policy(rp, out, log=lambda *_: None)
+    assert pol["task_classes"]["design"]["answer_tier"] == "frontier" and pol["task_classes"]["design"]["cheap_path_runs"] == 4
+    # frontier-routed fleet passes must NOT count as cheap-path evidence (this is the oscillation that was observed)
+    rows += [dict(base, task_id=f"f{i}", arm="fleet", score=1.0, passed=True, tokens_frontier=6000, nominal_subscription_usd=0.1, tier="frontier") for i in range(6)]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    pol = L.learn_policy(rp, out, log=lambda *_: None)
+    assert pol["task_classes"]["design"]["answer_tier"] == "frontier" and pol["task_classes"]["design"]["cheap_path_runs"] == 4
+    # the cheap path improving to a 0.2 gap is not enough to flip back (hysteresis needs <= 0.15); 0.1 is
+    rows += [dict(base, task_id=f"c{i}", arm="fleet", score=1.0, passed=True, tokens_frontier=0, tier="cheap") for i in range(12)]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    pol = L.learn_policy(rp, out, log=lambda *_: None)            # cheap 12/16 = 0.75, gap 0.25 -> stays frontier
+    assert pol["task_classes"]["design"]["answer_tier"] == "frontier"
+    rows += [dict(base, task_id=f"e{i}", arm="fleet", score=1.0, passed=True, tokens_frontier=0, tier="cheap") for i in range(14)]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    pol = L.learn_policy(rp, out, log=lambda *_: None)            # cheap 26/30 = 0.867, gap 0.133 -> flips back to cheap
+    assert pol["task_classes"]["design"]["answer_tier"] == "cheap"

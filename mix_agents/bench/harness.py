@@ -83,6 +83,7 @@ class BenchResult:
     detail: str = ""
     answer_excerpt: str = ""
     scorer: str = ""          # how the score was produced; rubric runs: RUBRIC_SCORER (older rows without it = coverage only)
+    tier: str = ""            # fleet Q&A runs: which tier answered, "cheap" or "frontier" (learned policy routing)
 
     def as_dict(self) -> dict:
         return self.__dict__.copy()
@@ -209,8 +210,10 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
     from mix_agents.bench.learn import learned_policy
     tier = (learned_policy().get("task_classes") or {}).get(task.task_class, {}).get("answer_tier")
     if tier == "frontier" and "technical_manager" in fleet.runtimes:
+        _PENDING_TIER[task.id] = "frontier"
         status, text = await _arm_direct(fleet, "technical_manager", "claude-opus-5-5", task, None)
         return status, text
+    _PENDING_TIER[task.id] = "cheap"
     cap = "debug_worker" if task.category == "maths" else "front_desk"
     qa_max = max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens   # reasoning needs headroom
     sys_prompt = ROLE_PROMPTS.get(cap, "You are a precise assistant.")
@@ -258,6 +261,7 @@ async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox
 
 
 _PENDING_WORKER_ROW: dict[str, Any] = {}
+_PENDING_TIER: dict[str, str] = {}
 
 
 def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
@@ -353,9 +357,10 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
     lines, api, nominal, tf, tc = _account(ts, since)
     passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer") else (score >= 0.8)
     scorer = RUBRIC_SCORER if task.scoring == "rubric" else task.scoring
+    tier_used = _PENDING_TIER.pop(task.id, "") if arm == "fleet" else ""
     return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
                        status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),
-                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer)
+                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer, tier=tier_used)
 
 
 def run_bench(fleet, policy, tasks: list[BenchTask], arms: tuple[str, ...] = ARMS, *, results_path: Path, log=print,

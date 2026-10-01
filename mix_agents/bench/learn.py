@@ -27,6 +27,16 @@ import yaml
 from mix_agents import settings
 
 RUBRIC_CATEGORIES = {"design", "explanation"}
+QA_CLASSES = {"design", "explanation", "maths_reasoning"}
+FLIP_BACK_MARGIN = 0.10   # hysteresis: a class routed to the frontier returns to cheap only when the gap is <= MARGIN - this
+
+
+def _fleet_tier(r: dict) -> str:
+    t = r.get("tier") or ""
+    if t:
+        return t
+    # older rows without the tag: a frontier-answered fleet run carries nominal subscription cost; the cheap path never does
+    return "frontier" if (r.get("nominal_subscription_usd") or 0) > 0 else "cheap"
 MIN_RUNS = 3
 MARGIN = 0.25
 POLICY_PATH = settings.CONFIG_DIR / "learned_policy.yaml"
@@ -96,6 +106,10 @@ def summarize(results_path: Path, suite: str | None = None, *, exclude_noted: bo
         tc = r.get("task_class") or _task_class_for(r["task_id"])
         task_class_of[r["task_id"]] = tc
         by_class[(tc, r["arm"])].append(r)
+        if r["arm"] == "fleet" and tc in QA_CLASSES and _fleet_tier(r) == "cheap":
+            # the cheap path's own record, independent of what the learned policy routed the fleet arm to; this is
+            # what answer_tier decisions must be based on, otherwise frontier-routed passes flip the policy back
+            by_class[(tc, "fleet_cheap")].append(r)
 
     def agg(rs):
         n = len(rs)
@@ -121,6 +135,7 @@ def _task_class_for(task_id: str) -> str:
 
 def learn_policy(results_path: Path, out_path: Path = POLICY_PATH, log=print) -> dict:
     s = summarize(results_path)
+    previous = (yaml.safe_load(out_path.read_text()) or {}) if out_path.exists() else {}
     classes: dict[str, dict] = {}
     keys = {k.split("|")[0] for k in s["by_task_class"]}
     for tc in sorted(keys):
@@ -130,10 +145,18 @@ def learn_policy(results_path: Path, out_path: Path = POLICY_PATH, log=print) ->
         frontier = [v["pass_rate"] for arm, v in g.items() if arm in ("fable_direct", "opus_direct") and v and v["runs"] >= MIN_RUNS and v["pass_rate"] is not None]
         best_frontier = max(frontier) if frontier else None
         fleet = g["fleet"]
-        if fleet and fleet["runs"] >= MIN_RUNS and best_frontier is not None and fleet["pass_rate"] is not None:
-            gap = best_frontier - fleet["pass_rate"]
-            if tc in ("explanation", "design", "maths_reasoning"):
-                entry["answer_tier"] = "frontier" if gap >= MARGIN else "cheap"
+        qa = tc in QA_CLASSES
+        basis = s["by_task_class"].get(f"{tc}|fleet_cheap") if qa else fleet
+        if basis and basis["runs"] >= MIN_RUNS and best_frontier is not None and basis["pass_rate"] is not None:
+            gap = best_frontier - basis["pass_rate"]
+            if qa:
+                prev_tier = ((previous.get("task_classes") or {}).get(tc) or {}).get("answer_tier")
+                if prev_tier == "frontier":
+                    entry["answer_tier"] = "cheap" if gap <= MARGIN - FLIP_BACK_MARGIN else "frontier"
+                else:
+                    entry["answer_tier"] = "frontier" if gap >= MARGIN else "cheap"
+                entry["cheap_path_runs"] = basis["runs"]
+                entry["cheap_path_pass_rate"] = basis["pass_rate"]
             else:
                 entry["prefer_role"] = "senior_engineer" if gap >= MARGIN else None
             entry["gap_vs_best_frontier"] = round(gap, 3)
