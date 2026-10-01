@@ -70,15 +70,17 @@ uv run python scripts/fleet.py eval --capability coding_worker --models a,b   # 
 uv run python scripts/fleet.py routing             # adaptive candidate order and the measurements behind it
 uv run python scripts/fleet.py lessons             # what reviews and evals taught the workers
 uv run python scripts/fleet.py dashboard           # command center at http://127.0.0.1:8765
+uv run python scripts/fleet.py reliability --live 3  # 10 offline fault scenarios + live soak with invariant checks
 ```
 
-Status: Phases 1-12 done. Evaluations and Manager verdicts are not idle
+Status: all 13 phases done. Evaluations and Manager verdicts are not idle
 data: adaptive routing reorders candidates per task class from measured
 success and cost (`fleet.py routing` shows the order and the numbers), and
 lessons from rejections/failed hidden tests are injected into the next
 worker prompt of that kind (`fleet.py lessons`). The command center (`fleet.py dashboard`) shows the
-three floors live from the activity the agents record. Next: Phase 13
-end-to-end reliability runs.
+three floors live from the activity the agents record. `fleet.py
+reliability` drives the real control plane through its failure paths
+offline and checks system invariants after live runs.
 
 ## Layout
 
@@ -103,6 +105,7 @@ mix-agents/
     eval/          hidden-test evaluation harness (config/eval_tasks/)
     routing/adaptive.py  measured-outcome candidate ranking
     dashboard/     FastAPI server + static page: floors, budget, routing, lessons (live)
+    reliability/   invariants + fault-injection scenarios (offline) and live soak
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks
   docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)

@@ -10,6 +10,7 @@
   uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
   uv run python scripts/fleet.py lessons [--capability X]    # what reviews/evals taught the workers
   uv run python scripts/fleet.py dashboard [--port 8765]     # command center (reads real telemetry)
+  uv run python scripts/fleet.py reliability [--live N]      # offline fault scenarios (+ N live objectives with invariant checks)
 """
 from __future__ import annotations
 
@@ -200,6 +201,33 @@ def cmd_dashboard(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reliability(a: argparse.Namespace) -> int:
+    import tempfile
+    from mix_agents.reliability import check_invariants, run_all
+    base = Path(tempfile.mkdtemp(prefix="mix-reliability-"))
+    results = run_all(base)
+    failed = [r for r in results if not r.passed]
+    print(f"\noffline scenarios: {len(results) - len(failed)}/{len(results)} passed")
+    if a.live:
+        fleet, runner = _fleet_and_runner()
+        before = fleet.router.guard.status()["spent_usd"]
+        import time as _t
+        soak_start = _t.time() - 1
+        statuses = []
+        for i in range(a.live):
+            r = asyncio.run(_submit({"objective": f"In the workspace create mod{i}.py with a function f{i}(x: int) -> int returning x*{i + 2}, "
+                                                  f"and test_mod{i}.py with two pytest cases; run 'python -m pytest -q -p no:cacheprovider' and make them pass.",
+                                     "sandbox_temp": True}))
+            statuses.append(r.get("status"))
+            print(f"live objective {i + 1}/{a.live}: {r.get('status')} tasks={ {k: v.get('status') for k, v in (r.get('tasks') or {}).items()} }")
+        v = check_invariants(fleet, since=soak_start)
+        after = fleet.router.guard.status()["spent_usd"]
+        print(f"live soak: {statuses.count('succeeded')}/{a.live} succeeded, spend ${after - before:.5f}, invariant violations: {[(x.name, x.detail) for x in v] or 'none'}")
+        if v or statuses.count("succeeded") != a.live:
+            return 1
+    return 1 if failed else 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -212,6 +240,7 @@ def main() -> int:
     ro = sub.add_parser("routing"); ro.add_argument("--task-class"); ro.set_defaults(fn=cmd_routing)
     le = sub.add_parser("lessons"); le.add_argument("--capability"); le.set_defaults(fn=cmd_lessons)
     db = sub.add_parser("dashboard"); db.add_argument("--port", type=int, default=8765); db.set_defaults(fn=cmd_dashboard)
+    rl = sub.add_parser("reliability"); rl.add_argument("--live", type=int, default=0); rl.set_defaults(fn=cmd_reliability)
     a = p.parse_args()
     return a.fn(a)
 

@@ -71,3 +71,15 @@ def test_telemetry_store_summaries_and_verdicts(tmp_path):
     assert obj["cost_usd"] == pytest.approx(0.0035)
     assert ts.read_all()[0]["files_changed"] == []
     assert len(ts.recent(2)) == 2
+
+
+def test_verdict_attaches_to_executing_role_not_reviewer(tmp_path):
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    ts.write(ExecutionRecord(task_id="t1", agent_role="coding_worker", capability="coding_worker", model="qwen/x", provider="x",
+                             task_class="feature_coding", cost_usd=0.001).finish("succeeded"))
+    ts.write(ExecutionRecord(task_id="t1", agent_role="technical_manager", capability="technical_manager", model="claude-opus-5-5",
+                             provider="claude_code", task_class="review", runtime_kind="subscription", cost_source="subscription").finish("succeeded"))
+    ts.set_verdict("t1", "retry", 0.2, role="coding_worker")
+    rows = {r["agent_role"]: r for r in ts.read_all()}
+    assert rows["coding_worker"]["manager_verdict"] == "retry" and rows["technical_manager"]["manager_verdict"] is None
+    assert ts.model_stats("coding_worker", "feature_coding")["qwen/x"]["successes"] == 0

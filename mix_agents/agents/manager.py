@@ -242,7 +242,7 @@ class ManagerAgent(BaseAgent):
                     if verdict.verdict == "accept" and verdict.score < self.policy.threshold:
                         verdict = Verdict("retry", verdict.score, verdict.feedback or "score below acceptance threshold")
                 if hasattr(self.fleet.telemetry, "set_verdict"):
-                    self.fleet.telemetry.set_verdict(t.id, verdict.verdict, verdict.score)
+                    self.fleet.telemetry.set_verdict(t.id, verdict.verdict, verdict.score, role=role)
                 if verdict.verdict in ("retry", "reassign") and r.get("status") == "succeeded":
                     record_rejection(self.fleet.telemetry, role, spec.get("task_class"), verdict.feedback, origin=f"review:{role}")
                 yield _ev(ctx, self.name, f"REVIEW {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")

@@ -109,12 +109,21 @@ class TelemetryStore:
                    SUM(CASE WHEN runtime_kind='subscription' THEN 1 ELSE 0 END) AS subscription_calls
             FROM executions WHERE parent_task_id IS NOT NULL GROUP BY parent_task_id ORDER BY MAX(id) DESC""")
 
-    def set_verdict(self, task_id: str, verdict: str, score: float | None) -> None:
-        """Attach the Manager's verdict to the latest successful execution of a task."""
+    def set_verdict(self, task_id: str, verdict: str, score: float | None, role: str | None = None) -> None:
+        """Attach the Manager's verdict to the latest successful execution of the task BY THE EXECUTING ROLE.
+
+        The Manager's own review call is recorded under the same task id, so the row must be selected by
+        role (and never a per-round row), otherwise the verdict lands on the reviewer's row and the
+        executing model's statistics never see rejections."""
+        cond = "task_id=? AND final_status='succeeded' AND COALESCE(source,'fleet') != 'round'"
+        args: list = [task_id]
+        if role:
+            cond += " AND agent_role=?"; args.append(role)
+        else:
+            cond += " AND runtime_kind='api'"
         with self._lock:
-            self._conn.execute("""UPDATE executions SET manager_verdict=?, manager_score=? WHERE id = (
-                SELECT id FROM executions WHERE task_id=? AND final_status='succeeded' ORDER BY id DESC LIMIT 1)""",
-                               (verdict, score, task_id))
+            self._conn.execute(f"""UPDATE executions SET manager_verdict=?, manager_score=? WHERE id = (
+                SELECT id FROM executions WHERE {cond} ORDER BY id DESC LIMIT 1)""", (verdict, score, *args))
             self._conn.commit()
 
     # ---- data for adaptive routing ---------------------------------------------------------------

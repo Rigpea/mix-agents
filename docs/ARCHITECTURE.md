@@ -272,3 +272,28 @@ machine-read configuration.
   colours ship with text labels; palette validated for light and dark via
   the dataviz validator. No value on the page is computed outside the
   telemetry store, task store or ledger.
+- **2026-10-01** **Phase 13 done: end-to-end reliability.** `reliability/`
+  holds (a) `invariants.py`: no reservation leaks; project, task and
+  objective caps respected in the ledger; ledger == telemetry API cost
+  (rounds vs aggregates reconciled); subscription rows never carry API
+  cost; no unknown or stuck task status; no stale "running" activity;
+  runtime availability rows consistent. (b) `scenarios.py`: ten offline
+  scenarios that drive the real FleetDirector/Manager/Router/guard/stores/
+  scheduler with injected faults and scripted LLMs: provider outage with
+  retry, provider down with fall-through, budget stop mid-objective,
+  gateway 402 final, usage limit with exact-time resume, unknown reset
+  without polling, review rejection cycle (feedback carried, stats and
+  lessons updated), reassign then escalate to CEO, approval gate, and a
+  10-objective soak. They run in the test suite and via `fleet.py
+  reliability`; `--live N` adds N real objectives and checks the same
+  invariants on the real stores for the soak window.
+- **2026-10-01** Reliability runs found and fixed a real defect: the
+  Manager's verdict was being attached to the Manager's own review row
+  (same task id, written later) instead of the worker's row, so adaptive
+  routing never counted rejections. `set_verdict` now targets the
+  executing role's row and never a per-round row; regression test added.
+  Also repaired one legacy task whose pre-tagging per-round rows double
+  counted against the ledger; global invariants now hold on the real store.
+- **2026-10-01** Live soak: 3/3 objectives succeeded, $0.00802 API spend,
+  soak-window ledger == telemetry ($0.012360 incl. rounds), zero
+  violations. All 13 phases of the plan are implemented; 88 tests.
