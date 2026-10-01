@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mix-Agents: Daily Use Guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root { --ink:#111; --ink2:#444; --muted:#777; --line:#d9d9d4; --accent:#1f5fbf; --bg2:#f4f4f1; --good:#1b7f3b; --warn:#b26a00; }
+  body { font: 10.5pt/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; letter-spacing: -.01em; }
+  h2 { font-size: 15pt; margin: 22pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5px solid var(--line); page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 4pt; page-break-after: avoid; }
+  p { margin: 5pt 0; } .lead { font-size: 12pt; color: var(--ink2); }
+  .sub { color: var(--muted); font-size: 9.5pt; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: var(--bg2); padding: 0 3pt; border-radius: 3pt; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 7.9pt; line-height: 1.4; background: var(--bg2); border: 1px solid var(--line); border-radius: 5pt; padding: 7pt 9pt; white-space: pre-wrap; margin: 6pt 0; page-break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6pt 0 8pt; page-break-inside: avoid; }
+  th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg2); font-weight: 600; }
+  .box { border-left: 3px solid var(--accent); background: var(--bg2); padding: 6pt 10pt; margin: 8pt 0; border-radius: 4pt; page-break-inside: avoid; }
+  .box.warn { border-left-color: var(--warn); } .box.good { border-left-color: var(--good); }
+  ul, ol { margin: 4pt 0 4pt 18pt; padding: 0; } li { margin: 2pt 0; }
+  .toc { columns: 2; column-gap: 24pt; font-size: 9.8pt; } .toc div { break-inside: avoid; margin: 2pt 0; }
+  .cover { page-break-after: always; padding-top: 40mm; }
+  .cover .meta { margin-top: 30mm; color: var(--ink2); font-size: 10pt; }
+  .kv { display: grid; grid-template-columns: 170pt 1fr; gap: 3pt 10pt; font-size: 9.8pt; }
+  .kv b { font-weight: 600; }
+  .pb { page-break-before: always; }
+  footer { color: var(--muted); font-size: 8.5pt; margin-top: 24pt; border-top: 1px solid var(--line); padding-top: 6pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>Mix-Agents</h1>
+  <p class="lead">Daily use guide: asking questions, getting software built, reading receipts, staying inside the budget, and keeping the fleet sharp.</p>
+  <div class="meta">
+    <div class="kv">
+      <b>Version</b><div>repository at ~/Desktop/mix-agents, main branch, 1 October 2026</div>
+      <b>Audience</b><div>the owner running the fleet from a terminal</div>
+      <b>Companion documents</b><div>docs/USAGE.md (short reference), docs/ARCHITECTURE.md (decision log), docs/report/index.html (benchmarks and findings)</div>
+      <b>Runtimes</b><div>Claude Fable 5.1, Opus 5.5, Sonnet 5.5 through your Claude Code subscription; DeepSeek, Qwen and Gemini through prepaid OpenRouter keys</div>
+    </div>
+  </div>
+</section>
+
+<h2>Contents</h2>
+<div class="toc">
+  <div>1. What the fleet is and when to use it</div>
+  <div>2. Before your first session (checklist)</div>
+  <div>3. A normal day: the chat entry point</div>
+  <div>4. Build requests: what happens and what you get back</div>
+  <div>5. Reading a receipt</div>
+  <div>6. The dashboard and the report</div>
+  <div>7. Budgets, caps and usage limits</div>
+  <div>8. Objectives from the command line</div>
+  <div>9. Keeping it sharp: benchmarks and improve cycles</div>
+  <div>10. Troubleshooting</div>
+  <div>11. Safety rules the fleet enforces</div>
+  <div>12. Command and file reference</div>
+</div>
+
+<h2>1. What the fleet is and when to use it</h2>
+<p>Mix-Agents is a software-development organisation made of models. Frontier models from your Claude Code subscription do only the thinking that needs them: Opus 5.5 plans a request into small tasks, confirms accepted work, and re-plans when the test suite fails; Fable 5.1 is consulted at most once per task and only advises; Sonnet 5.5 is a reassignment target when cheap workers keep failing. Cheap API models do the token-heavy work: reading your repository, editing files, running tests, answering questions. A local budget guard and the gateway's own key caps make overspending impossible, and every prompt ends with a receipt.</p>
+<p>What the measurements say about when to use it (details in section 9 and the report):</p>
+<table>
+  <tr><th>Situation</th><th>Recommendation</th><th>Why</th></tr>
+  <tr><td>Small coding task, you only care about wall-clock time</td><td>Plain Claude Code with Opus</td><td>Same correctness, about 4x faster on tasks that take Opus 30 seconds</td></tr>
+  <tr><td>Anything multi-file, or many tasks per day, or you are near a usage limit</td><td>The fleet</td><td>Same correctness on every hidden test measured, 7 to 14x fewer frontier tokens, 30 to 87% of Opus-alone's subscription cost, hard caps, resumable, verified by harness-run tests</td></tr>
+  <tr><td>Explanations and maths questions</td><td>The fleet's chat</td><td>Cheap tier, near-zero cost, maths computed in a sandbox rather than guessed</td></tr>
+  <tr><td>Design questions</td><td>The fleet's chat (routes to Opus automatically)</td><td>The benchmark measured the cheap tier as not good enough on design; the learned policy sends those to Opus</td></tr>
+</table>
+
+<h2>2. Before your first session (checklist)</h2>
+<ol>
+  <li><b>Claude Code</b> installed and logged in on your subscription. The fleet drives the local <code>claude</code> binary through the Agent SDK. There is no Anthropic API key anywhere in this system, by design.</li>
+  <li><b>Dependencies</b>: <code>cd ~/Desktop/mix-agents &amp;&amp; uv sync</code>.</li>
+  <li><b>OpenRouter keys</b> in <code>.env</code> (git-ignored, mode 600): <code>OPENROUTER_KEY_CODING</code>, <code>OPENROUTER_KEY_DEBUG</code>, <code>OPENROUTER_KEY_VISUAL</code>, <code>OPENROUTER_KEY_EVAL</code>, and <code>OPENROUTER_MANAGEMENT_KEY</code> for administering them. Store a key by copying it to the clipboard and running <code>scripts/store_secret.sh OPENROUTER_KEY_CODING</code>; the script writes it to <code>.env</code> and clears the clipboard. Never paste a key into a terminal command or a chat.</li>
+  <li><b>Budget caps</b> in <code>.env</code> (normal levels): hard cap $5.00, per objective $1.00, per task $0.25. Gateway caps per key (normal): coding $10, debug $5, visual $5, eval $5 per month.</li>
+  <li><b>Shell hygiene</b>: if your shell exports <code>ANTHROPIC_API_KEY</code>, prefix commands with <code>env -u ANTHROPIC_API_KEY env -u CLAUDECODE</code>. The fleet strips the key from every subprocess anyway unless you set <code>MIX_ALLOW_ANTHROPIC_API_FALLBACK=true</code>, which you should not.</li>
+  <li><b>Sanity check</b>: <code>uv run python scripts/fleet.py status</code> should print the budget line, the four keys with remaining credit, and the three runtimes as available.</li>
+</ol>
+
+<h2>3. A normal day: the chat entry point</h2>
+<pre>uv run python scripts/fleet.py dashboard &amp;      # optional live view: http://127.0.0.1:8765
+uv run python scripts/fleet.py chat --repo /path/to/your/project</pre>
+<p>The chat prints the project's spend so far and waits at <code>you&gt;</code>. Type naturally. Three kinds of input:</p>
+<ul>
+  <li><b>Questions</b> ("what does the budget guard do when a model has no price?", "explain idempotency keys"). The cheap front desk answers, reading your repository read-only if needed. Explanations and designs then go through a cheap verification pass that lists material technical errors and revises once. Maths and counting questions are computed in a throwaway sandbox with Python, never guessed. Design questions are routed to Opus because that is what the measurements say.</li>
+  <li><b>Build requests</b> ("add a Stack class in stack.py with tests", "fix the retry bug in worker.py", "refactor the CLI into subcommands"). These open an objective; section 4 describes what happens.</li>
+  <li><b>Commands</b>: <code>status</code> shows budget and runtimes; <code>quit</code> exits.</li>
+</ul>
+<p>One-shot use from scripts: <code>fleet.py chat --repo PATH -p "your prompt"</code>.</p>
+<div class="box">The chat keeps the last six turns as context for the front desk. A build request is self-contained: the front desk turns your sentence into a precise objective with acceptance criteria and a size (small, medium, large) that picks the budget profile.</div>
+
+<h2>4. Build requests: what happens and what you get back</h2>
+<h3>4.1 The flow</h3>
+<ol>
+  <li><b>Sandbox.</b> A git worktree of your repository is created under <code>state/local/worktrees/&lt;objective id&gt;</code> on a branch named <code>mix/&lt;objective id&gt;</code>. Your checkout is never touched. Workers see only that worktree; they never receive <code>.env</code>, keys, or other repositories.</li>
+  <li><b>Plan.</b> Opus decomposes the objective into small tasks for cheap workers, with dependencies declared only where one task must import another's code. Frontier roles cannot be assigned implementation tasks; the Manager refuses such plans.</li>
+  <li><b>Execution.</b> Independent tasks run in parallel (two at a time for medium, three for large), each in a private fork of the sandbox; results merge back in plan order. Workers have confined tools: list, read, search, write, edit, and an allow-listed command runner with no shell operators.</li>
+  <li><b>Evidence.</b> After every task the harness itself runs the workspace tests and records the diff and the counts. Agents cannot fake or forget this. A test-writing task may not change the code under test; such edits are discarded before the tests run.</li>
+  <li><b>Review.</b> A cheap screener reviews first; Opus confirms only accepted work, and skips even that when the harness evidence is green. Rejections carry feedback into the retry. A task that keeps failing is reassigned up the chain; Fable may be consulted once for a decision. Tests that expose a bug in an earlier task's code are accepted and a fix task is added.</li>
+  <li><b>Integration.</b> When the plan is done the whole test suite runs. Failures trigger a bounded re-plan (one to three rounds depending on profile).</li>
+  <li><b>Result.</b> You get the branch name, the list of files changed, the integration test counts, and a receipt.</li>
+</ol>
+<h3>4.2 Picking up the work</h3>
+<pre>cd /path/to/your/project
+git log --oneline mix/obj-12345678      # what was done (one checkpoint commit per task)
+git diff main...mix/obj-12345678        # review the full change
+git merge mix/obj-12345678              # or cherry-pick, or open a PR from the branch
+# when done with it:
+git worktree remove ~/Desktop/mix-agents/state/local/worktrees/obj-12345678</pre>
+<div class="box warn">The branch contains one checkpoint commit per task plus the final uncommitted edits in the worktree. Commit those in the worktree, or squash the branch when merging; the checkpoints exist so reverts and parallel merges are exact, not for history hygiene.</div>
+<h3>4.3 Profiles</h3>
+<table>
+  <tr><th>Profile</th><th>Max tasks</th><th>Tool rounds per task</th><th>Re-plans</th><th>Parallel tasks</th><th>Objective cap</th></tr>
+  <tr><td>small</td><td>4</td><td>12</td><td>1</td><td>1</td><td>$0.50</td></tr>
+  <tr><td>medium (default)</td><td>8</td><td>20</td><td>2</td><td>2</td><td>$2.00</td></tr>
+  <tr><td>large</td><td>16</td><td>30</td><td>3</td><td>3</td><td>$6.00</td></tr>
+</table>
+<p>The effective objective cap is always the lower of the profile's cap and <code>MIX_BUDGET_PER_OBJECTIVE_CAP_USD</code> in <code>.env</code>; with the normal $1.00 setting, medium and large are capped at $1.00 unless you raise it.</p>
+
+<h2>5. Reading a receipt</h2>
+<p>Every prompt ends with a receipt like this one (a real small build):</p>
+<pre>--- receipt (build, 67.2s) ---
+runtime      role              model                         calls     in  cached   out          cost
+api          front_desk        qwen/qwen3.7-flash                1    412       0   118      $0.00012
+subscription technical_manager claude-opus-5-5                   4    960   11240  3480  sub (~$0.149)
+api          coding_worker     deepseek/deepseek-v4.1-flash      9  61200       0  6900      $0.00410
+api          reviewer          deepseek/deepseek-v4.1-flash      3   4100       0   390      $0.00031
+API cost this prompt: $0.00453   subscription usage (nominal, not billed): $0.1490
+LLMs that ran: claude-opus-5-5, deepseek/deepseek-v4.1-flash, qwen/qwen3.7-flash</pre>
+<ul>
+  <li><b>api</b> rows are real dollars charged to your OpenRouter credit, reported by the gateway per call.</li>
+  <li><b>subscription</b> rows are not billed. The "sub (~$)" figure is what the same tokens would have cost on the API, as reported by Claude Code; it is the comparable measure of how much of your subscription window the prompt consumed.</li>
+  <li><b>cached</b> is Claude Code's prompt cache; large cached counts are cheap but still count toward usage limits.</li>
+  <li>The goal of the system is to keep the subscription rows small. In normal operation Fable appears on no receipts; Opus appears once for the plan and once per task it has to confirm.</li>
+</ul>
+
+<h2>6. The dashboard and the report</h2>
+<p><code>fleet.py dashboard</code> serves two pages on port 8765:</p>
+<ul>
+  <li><b>/</b> the command centre: three floors (CEO, management, workers) showing agents as they run, with model, status, tool calls and cost; the budget and key credit; runtime availability with reset times; the measured routing order per capability; lessons currently injected into prompts; recent executions.</li>
+  <li><b>/report</b> the full report: every component and why it exists, the prompt flow, benchmark tables with costs and tokens per arm, dated findings with what changed because of each, caveats on individual runs, provider health, limitations. A standalone copy is written to <code>docs/report/index.html</code> by <code>fleet.py report-build</code>.</li>
+</ul>
+<p>Nothing on either page is typed in by hand; every number is a recorded execution, ledger row or benchmark result.</p>
+
+<h2 class="pb">7. Budgets, caps and usage limits</h2>
+<h3>7.1 Two independent brakes</h3>
+<ul>
+  <li><b>Local guard</b> (mandatory): before every API call it reserves the worst case (input plus the full output budget at list price) against the project, objective and task caps and refuses if any would be exceeded. A model with no known price is never called. The ledger <code>state/local/spend_ledger.jsonl</code> is the source of truth and reconciles with telemetry.</li>
+  <li><b>Gateway caps</b>: each OpenRouter key has a monthly credit limit set through the management key. The router also checks the key's remaining credit before a call.</li>
+</ul>
+<h3>7.2 When a cap is hit</h3>
+<p>The objective stops with status <code>budget_blocked</code>, its state is checkpointed, and you are told the objective id. Nothing is lost. Raise the relevant cap (next section) and resume: <code>fleet.py objective --resume &lt;id&gt; --repo PATH</code>.</p>
+<h3>7.3 Raising and restoring caps</h3>
+<pre># local caps: edit .env
+MIX_BUDGET_HARD_CAP_USD=15.00
+MIX_BUDGET_PER_OBJECTIVE_CAP_USD=8.00
+MIX_BUDGET_PER_TASK_CAP_USD=2.00
+# gateway caps (never prints a key)
+uv run python scripts/openrouter_admin.py list
+uv run python scripts/openrouter_admin.py setlimit mix-agents-coding 20</pre>
+<p>Restore to the normal levels afterwards: 5.00 / 1.00 / 0.25 locally and 10 / 5 / 5 / 5 on the keys. <code>state/local/budget_normal_levels.json</code> records the normal levels.</p>
+<h3>7.4 Usage limits on the subscription</h3>
+<p>When Claude Code reports a usage limit, the fleet reads the exact reset timestamp the service supplies, marks that runtime unavailable until then, queues the work, and resumes at that time. It never estimates a reset. If the service supplies none, it says so and waits for you rather than polling. <code>fleet.py status</code> shows the reset time; <code>fleet.py schedule</code> waits for it and resumes queued work automatically; <code>fleet.py schedule --once</code> does a single check.</p>
+<div class="box">Each benchmark arm that hits a limit is dropped for that suite and can be resumed later with the same suite id; nothing is re-run twice.</div>
+
+<h2>8. Objectives from the command line</h2>
+<pre>F=scripts/fleet.py
+uv run python $F objective "Add retry with backoff to the HTTP client, with tests" \
+    --repo /path/to/project --profile medium
+uv run python $F objective --resume obj-12345678 --repo /path/to/project
+uv run python $F objective "Prototype a CSV stats helper" --temp      # throwaway sandbox
+uv run python $F task '{"title": "...", "required_role": "coding_worker", "prompt": "..."}'</pre>
+<p>The objective command prints the plan, each review verdict with its score and feedback, follow-up tasks added by reviews, the integration result, and finally status, files changed, branch and sandbox path. Everything also lands in telemetry, so the receipts and dashboard show the same facts.</p>
+
+<h2>9. Keeping it sharp: benchmarks and improve cycles</h2>
+<p>The fleet improves from its own measurements. The benchmark set has 36 tasks: 12 coding and debugging tasks graded by hidden tests, 10 maths questions with verified exact answers, 6 explanation and 5 design questions graded against rubrics by a blind Opus judge that also deducts for material errors, and 3 long multi-module builds (8 modules each, 11 to 17 hidden tests). Four arms run each task: the pipeline, Fable alone, Opus alone, and one cheap worker alone.</p>
+<pre>F=scripts/fleet.py
+uv run python $F improve --sample 1      # one cycle: sample a task per category, pipeline + worker,
+                                         # learn policy, 10 reliability scenarios, rebuild the report
+uv run python $F bench --suite june-1    # the full small-task suite, resumable by suite id
+uv run python $F bench --suite long-x --categories long   # the three long tasks (~$0.5 each)
+uv run python $F learn                   # rewrite config/learned_policy.yaml from all results
+uv run python $F routing --task-class design   # measured model order and host health
+uv run python $F reliability             # offline fault scenarios (budget stop, 402, limits)</pre>
+<p>What a cycle changes: the adaptive ranker's per-model statistics (which cheap model goes first for which task class), the learned policy (whether a task class is routed up to the frontier tier, with hysteresis), lessons injected into worker prompts, and the report. A cycle costs about $0.03 of API spend and a few cents of subscription.</p>
+<h3>Adding a benchmark task</h3>
+<p>Create <code>config/bench_tasks/&lt;id&gt;.yaml</code> with <code>id</code>, <code>category</code>, <code>task_class</code>, <code>prompt</code>, and one of <code>hidden_tests</code> (pytest source), <code>answer</code> (exact string) or <code>rubric</code> (list of items). Validate hidden tests against a reference solution before any model sees them. Results are never edited: a run that should not be read as a capability difference gets a caveat in <code>config/bench_notes.yaml</code> (with <code>exclude_from_learning: true</code> if it was re-run), and what a suite taught us goes in <code>config/bench_findings.yaml</code> and the decision log in <code>docs/ARCHITECTURE.md</code>.</p>
+<h3>Measured so far (1 October 2026)</h3>
+<table>
+  <tr><th>Set</th><th>Pipeline</th><th>Opus alone</th><th>Fable alone</th><th>Cheap worker alone</th></tr>
+  <tr><td>12 small coding and debugging tasks</td><td>12/12, $0.08 to 0.11 nominal, 6 to 9k frontier tokens, about 1.5 min</td><td>12/12, $0.17, 59k, 0.6 min</td><td>11/12, $0.41, 78k</td><td>10/12</td></tr>
+  <tr><td>3 long tasks (42 hidden tests)</td><td>42/42, 30 to 87% of Opus-alone's nominal cost, 7 to 14x fewer frontier tokens, 1.8 to 4x slower</td><td>42/42</td><td>42/42, 2 to 3x Opus-alone's cost</td><td>37/42</td></tr>
+  <tr><td>32 scheduled improve cycles</td><td>pipeline 150/160 sampled tasks; every miss traced to a defect that was then fixed</td><td></td><td></td><td>lone worker about 85%</td></tr>
+</table>
+
+<h2 class="pb">10. Troubleshooting</h2>
+<table>
+  <tr><th>You see</th><th>It means</th><th>Do</th></tr>
+  <tr><td><code>STOP objective (budget_blocked)</code></td><td>A local or gateway cap would be exceeded by the next call</td><td>Check <code>fleet.py status</code>; raise the cap (section 7.3); <code>objective --resume &lt;id&gt;</code></td></tr>
+  <tr><td><code>STOP objective (waiting_runtime)</code></td><td>Claude Code reported a usage limit; the exact reset time is recorded</td><td><code>fleet.py schedule</code> resumes it at the reset; or wait and resume by id</td></tr>
+  <tr><td><code>front desk unavailable: ...</code></td><td>No eligible cheap model (missing key, all candidates failed, or credit exhausted)</td><td><code>fleet.py status</code> for key credit; <code>scripts/check_openrouter.py</code> for connectivity</td></tr>
+  <tr><td><code>REVIEW ... retry</code> repeating, then <code>attempt cap 4 reached</code></td><td>The worker tier could not satisfy the reviewer within 4 attempts (including reassignment)</td><td>Read the feedback in the task's error; usually the request is ambiguous. Rephrase with the edge cases stated, or split it</td></tr>
+  <tr><td><code>MERGE CONFLICT ... re-running sequentially</code></td><td>Two parallel tasks changed the same lines; the second is re-run on the merged state</td><td>Nothing; informational</td></tr>
+  <tr><td><code>integration failed after N replans</code></td><td>The whole-suite run still fails after the allowed re-plans</td><td>Inspect the branch; the failing tests are listed; run a follow-up objective naming them</td></tr>
+  <tr><td>A worker "ran out of tool rounds"</td><td>The task hit its round cap; if its tests were green it is reviewed on that evidence, otherwise retried with a hint to work in fewer steps</td><td>Nothing unless it repeats; then use a larger profile</td></tr>
+</table>
+<p>Logs and state: <code>state/local/telemetry.sqlite3</code> (every execution), <code>state/local/spend_ledger.jsonl</code> (every dollar), <code>state/local/fleet.sqlite3</code> (tasks, objectives, runtime availability), <code>state/local/bench_results.jsonl</code>, <code>state/local/bench_failures/</code> (retained workspaces of failed hidden-test runs).</p>
+
+<h2>11. Safety rules the fleet enforces</h2>
+<ul>
+  <li>Secrets live only in <code>.env</code>; workers never receive it, never see SSH keys, cloud credentials or other repositories, and run commands in a clean environment inside their worktree.</li>
+  <li>External providers are separate trust boundaries: OpenRouter routing refuses hosts that train on prompts (<code>data_collection: deny</code>); hosts measured as pathologically slow are excluded automatically.</li>
+  <li>No paid Anthropic or OpenAI fallback can happen silently; it requires an explicit environment flag that is not set.</li>
+  <li>Nothing is purchased and no cloud resource is created by the fleet. Raising OpenRouter credit is a manual action you take on the website.</li>
+  <li>Frontier roles only plan, review and decide. A plan that assigns implementation to Fable, Opus or Sonnet is coerced to a worker tier.</li>
+</ul>
+
+<h2>12. Command and file reference</h2>
+<table>
+  <tr><th>Command</th><th>Purpose</th></tr>
+  <tr><td><code>fleet.py chat --repo PATH [-p PROMPT]</code></td><td>Interactive entry point with receipts (section 3)</td></tr>
+  <tr><td><code>fleet.py objective "..." --repo PATH [--profile small|medium|large] [--temp] [--resume ID]</code></td><td>Run or resume a build objective</td></tr>
+  <tr><td><code>fleet.py task JSON</code></td><td>One task without a plan (debugging the fleet)</td></tr>
+  <tr><td><code>fleet.py status</code></td><td>Budget, key credit, runtimes and reset times, open tasks</td></tr>
+  <tr><td><code>fleet.py dashboard [--port 8765]</code></td><td>Live command centre and the report</td></tr>
+  <tr><td><code>fleet.py schedule [--once]</code></td><td>Resume limit-blocked work at the service-supplied reset</td></tr>
+  <tr><td><code>fleet.py report [--task-class X]</code></td><td>Telemetry summary in the terminal</td></tr>
+  <tr><td><code>fleet.py routing [--task-class X]</code>, <code>fleet.py lessons</code></td><td>Measured routing order and host health; lessons in force</td></tr>
+  <tr><td><code>fleet.py bench --suite S [--categories ...] [--tasks ...] [--arms ...]</code></td><td>Benchmark (resumable by suite id)</td></tr>
+  <tr><td><code>fleet.py learn</code>, <code>fleet.py improve [--sample N] [--frontier] [--categories ...]</code>, <code>fleet.py report-build</code></td><td>Turn results into policy; one improvement cycle; rebuild the report</td></tr>
+  <tr><td><code>fleet.py eval</code>, <code>fleet.py reliability [--live N]</code></td><td>Hidden-test evaluation per model; fault-injection scenarios</td></tr>
+  <tr><td><code>scripts/store_secret.sh NAME</code>, <code>scripts/openrouter_admin.py list|probe|setlimit</code>, <code>scripts/refresh_prices.py</code></td><td>Secrets, key administration, price table refresh</td></tr>
+</table>
+<table>
+  <tr><th>File</th><th>What it holds</th></tr>
+  <tr><td><code>.env</code>, <code>.env.example</code></td><td>Keys and budget caps (never committed)</td></tr>
+  <tr><td><code>config/capabilities.yaml</code></td><td>Which models serve which capability, in static order, and routing preferences</td></tr>
+  <tr><td><code>config/policies.yaml</code></td><td>Manager limits, retry and reassignment chains, review tiers, parallelism, budget profiles, adaptive routing, provider health, tool-loop elision</td></tr>
+  <tr><td><code>config/learned_policy.yaml</code></td><td>Written by <code>learn</code>: per task class, whether to route up to the frontier tier</td></tr>
+  <tr><td><code>config/prices_openrouter.json</code></td><td>Price table the guard uses (fail-closed when a model is missing)</td></tr>
+  <tr><td><code>config/bench_tasks/</code>, <code>config/bench_notes.yaml</code>, <code>config/bench_findings.yaml</code></td><td>Benchmark tasks, per-run caveats, dated findings</td></tr>
+  <tr><td><code>docs/ARCHITECTURE.md</code>, <code>docs/PROVIDERS.md</code>, <code>docs/USAGE.md</code>, <code>docs/report/</code></td><td>Decision log, provider facts, short usage reference, report snapshot</td></tr>
+</table>
+
+<footer>Mix-Agents daily use guide, generated 1 October 2026 from the repository state. All figures are measurements recorded in state/local/bench_results.jsonl and the telemetry store; see docs/report/index.html for the live tables.</footer>
+</body>
+</html>
