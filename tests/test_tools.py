@@ -148,3 +148,22 @@ def test_commit_baseline_hides_setup_files_from_diff(tmp_path):
         assert "return 2" in sb.diff() and sb.changed_files() == ["search.py"]
     finally:
         sb.remove()
+
+
+def test_test_writing_revert_restores_pre_task_state_not_baseline(tmp_path):
+    """Regression: a file created by an earlier task (uncommitted) must survive a later test-writing task's revert."""
+    from mix_agents.orchestrator.agents import _checkpoint_before_task, _guard_test_writing
+    from mix_agents.tools.sandbox import Sandbox
+    sb = Sandbox.temp(prefix="mix-test-")
+    try:
+        (sb.root / "csvstats.py").write_text("def column_stats(): return 1\n")      # task 1's work, uncommitted
+        task2 = {"id": "t2", "task_class": "test_writing"}
+        _checkpoint_before_task(sb, task2)                                          # pre-task checkpoint
+        (sb.root / "test_csvstats.py").write_text("from csvstats import column_stats\n")
+        (sb.root / "csvstats.py").write_text("def column_stats(): return 2\n")      # task 2 edits code under test
+        ev = _guard_test_writing(sb, task2, {"files_changed": ["csvstats.py", "test_csvstats.py"], "test_output": ""})
+        assert ev["reverted_non_test_files"] == ["csvstats.py"] and ev["files_changed"] == ["test_csvstats.py"]
+        assert (sb.root / "csvstats.py").read_text() == "def column_stats(): return 1\n"   # restored, not deleted
+        assert (sb.root / "test_csvstats.py").exists()
+    finally:
+        sb.remove()

@@ -65,6 +65,32 @@ def _task_from_state(ctx: InvocationContext) -> dict:
     return task
 
 
+def _checkpoint_before_task(sb, task: dict) -> None:
+    """Commit everything in the workspace before a task runs, so this task's diff/changed_files are its own and a
+    test-writing revert restores the pre-task state instead of deleting files earlier tasks created (measured: the first
+    version of the guard emptied csvstats.py that way)."""
+    sb.commit_baseline(f"checkpoint before {task.get('id', 'task')}")
+
+
+def _guard_test_writing(sb, task: dict, ev: dict, reverted: list[str] | None = None) -> dict:
+    """For test_writing tasks, discard non-test edits (relative to the pre-task checkpoint) and note it in the evidence.
+    Call once with ev={} BEFORE the harness test run (does the revert, returns the list under 'reverted_non_test_files'),
+    then again with the collected evidence and that list to annotate it."""
+    from mix_agents.tools.sandbox import is_test_path
+    if task.get("task_class") != "test_writing":
+        return ev
+    if reverted is None:
+        offending = [f for f in sb.changed_files() if not is_test_path(f)]
+        reverted = sb.revert(offending) if offending else []
+    if not reverted:
+        return ev
+    ev["reverted_non_test_files"] = reverted
+    ev["files_changed"] = [f for f in ev.get("files_changed") or [] if f not in reverted]
+    ev["test_output"] = (f"[harness] reverted edits to non-test files (test-writing tasks may not change the code under test): "
+                         f"{', '.join(reverted)}\n" + (ev.get("test_output") or ""))
+    return ev
+
+
 class WorkerAgent(BaseAgent):
     """Runs one API-worker request for its capability through the budget-guarded router."""
 
@@ -85,6 +111,7 @@ class WorkerAgent(BaseAgent):
         if sandbox_path:
             from mix_agents.tools import Sandbox, ToolRunner
             sb = Sandbox(root=Path(sandbox_path))
+            _checkpoint_before_task(sb, task)
             runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
             messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
                                   "commands inside a workspace. Make the changes in the workspace files and run the tests; "
@@ -125,21 +152,12 @@ class WorkerAgent(BaseAgent):
                 tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
         if runner is not None:
             from mix_agents.tools import collect_evidence
-            from mix_agents.tools.sandbox import is_test_path
-            reverted: list[str] = []
-            if task.get("task_class") == "test_writing":
-                # A test-writing task may not change the code under test (measured: workers "fixed" the code to make their
-                # own tests pass, were rejected repeatedly and escalated). Non-test edits are discarded before evidence is
-                # collected; failing tests then expose the bug and the review adds a fix task.
-                offending = [f for f in runner.sb.changed_files() if not is_test_path(f)]
-                if offending:
-                    reverted = await loop.run_in_executor(None, lambda: runner.sb.revert(offending))
+            # A test-writing task may not change the code under test (measured: workers "fixed" the code to make their own
+            # tests pass, were rejected repeatedly and escalated). Non-test edits since the pre-task checkpoint are discarded
+            # BEFORE the tests run, so the evidence reflects the original code; failing tests then expose the bug.
+            pre = await loop.run_in_executor(None, lambda: _guard_test_writing(runner.sb, task, {}))
             ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
-            if reverted:
-                ev["reverted_non_test_files"] = reverted
-                ev["files_changed"] = [f for f in ev.get("files_changed") or [] if f not in reverted]
-                ev["test_output"] = (f"[harness] reverted edits to non-test files (test-writing tasks may not change the code "
-                                     f"under test): {', '.join(reverted)}\n" + (ev.get("test_output") or ""))
+            ev = _guard_test_writing(runner.sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
             payload.update(ev, tool_errors=runner.stats.errors)
             rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
             self.fleet.telemetry.write(rec)
@@ -185,6 +203,9 @@ class ClaudeRoleAgent(BaseAgent):
                 # No sandbox => reasoning only. Never inherit Claude Code's default tool set
                 # (that would let a frontier model browse/edit our own working directory).
                 kw["allowed_tools"] = list(task.get("allowed_tools") or [])
+            if task.get("sandbox"):
+                from mix_agents.tools import Sandbox as _Sb
+                _checkpoint_before_task(_Sb(root=Path(task["sandbox"])), task)
             res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"), **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
@@ -209,7 +230,10 @@ class ClaudeRoleAgent(BaseAgent):
         if task.get("sandbox"):
             from mix_agents.tools import Sandbox, collect_evidence
             loop = asyncio.get_running_loop()
-            ev = await loop.run_in_executor(None, lambda: collect_evidence(Sandbox(root=Path(task["sandbox"]))))
+            sb = Sandbox(root=Path(task["sandbox"]))
+            pre = await loop.run_in_executor(None, lambda: _guard_test_writing(sb, task, {}))
+            ev = await loop.run_in_executor(None, lambda: collect_evidence(sb))
+            ev = _guard_test_writing(sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
             result_payload.update(ev)
             rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
         self.fleet.telemetry.write(rec.finish("succeeded"))

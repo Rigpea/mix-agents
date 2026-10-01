@@ -565,4 +565,12 @@ machine-read configuration.
   reversion in the test output, and the prompt states the rule. Failing
   tests then expose the bug and the review rule adds a fix task; covered by
   an end-to-end test with the fake clients.
+- **2026-10-01** **Regression from the test-writing guard, caught by cycle 20.**
+  The guard reverted an untracked file created by an earlier task (revert
+  of an untracked file deletes it): csvstats.py ended up empty and the
+  objective failed. Fix: `_checkpoint_before_task` commits the workspace
+  before every sandboxed task (worker and senior), so `revert` restores
+  the pre-task state and each task's diff/changed_files are its own; the
+  guard runs before the harness test run so evidence reflects the original
+  code. Covered by a regression test; the affected run is caveated.
 
