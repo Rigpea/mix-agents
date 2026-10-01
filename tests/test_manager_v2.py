@@ -156,3 +156,23 @@ async def test_evidence_auto_accept_skips_opus_only_with_passing_harness_tests(t
         state, _ = await submit(fleet, {"objective": "x", "sandbox_temp": True}, policy)
         assert state["objective_result"]["status"] == "succeeded", mode
         assert len(fleet.runtimes["technical_manager"].prompts) == expected_calls, mode
+
+
+@pytest.mark.asyncio
+async def test_round_exhaustion_with_passing_evidence_is_reviewed_not_retried(tmp_path, guard):
+    # worker writes a module + passing test, then keeps calling tools until the round cap; harness evidence is green
+    w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "m.py", "content": "def f(): return 2\n"}),
+                                               tool_call("c2", "write_file", {"path": "test_m.py", "content": "from m import f\ndef test_f(): assert f() == 2\n"})]
+    spin = []
+    for i in range(30):
+        r = result(content=None); r.tool_calls = [tool_call(f"s{i}", "list_files", {"path": "."})]; spin.append(r)
+    plan1 = json.dumps({"tasks": [{"key": "t1", "title": "impl", "task_class": "feature_coding", "required_role": "coding_worker",
+                                   "prompt": "write m.py and test_m.py", "acceptance_criteria": ["x"], "depends_on": []}]})
+    fleet, clients, policy = make(tmp_path, guard, worker=[w1] + spin,
+                                  screener=[result(content=verdict("accept", 0.9), model="screen/model")],
+                                  manager=[plan1, verdict("accept", 0.9)])
+    policy.review_auto_accept = "evidence"
+    state, _ = await submit(fleet, {"objective": "x", "sandbox_temp": True, "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and r["tasks"]["t1"]["attempts"] == 1
+    assert len(fleet.runtimes["technical_manager"].prompts) == 1       # decompose only: reviewed on evidence, no blind retry

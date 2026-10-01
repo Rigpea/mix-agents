@@ -444,11 +444,17 @@ class ManagerAgent(BaseAgent):
                 summary["tasks"][spec["key"]] = {"status": r["status"], "task_id": t.id, "message": r.get("message") or r.get("error")}
                 raise _Stop(r["status"], r.get("message") or r.get("error") or r["status"])
             output = r.get("content") or ""
-            if r.get("status") != "succeeded":
-                verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}")
+            evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
+                                              "test_output", "diff", "tests_run_by")} if sandbox is not None else None
+            exhausted = r.get("status") == "failed" and "rounds" in str(r.get("error") or "")
+            if r.get("status") != "succeeded" and not (exhausted and evidence_backed(evidence)):
+                # A worker that ran out of tool rounds with harness-verified passing tests and changed files has done the
+                # work; it is reviewed on that evidence (measured: blind retries cost 28 rounds / 218k tokens on one task).
+                hint = " You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary." if exhausted else ""
+                verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}.{hint}")
             else:
-                evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
-                                                  "test_output", "diff", "tests_run_by")} if sandbox is not None else None
+                if exhausted:
+                    output = (output or "") + "\n[worker ran out of tool rounds; judged on harness evidence]"
                 try:
                     verdict = await self._review(task, output, attempt, evidence, obj_id=obj_id, task_id=t.id)
                 except RuntimeLimited as e:
@@ -461,7 +467,7 @@ class ManagerAgent(BaseAgent):
                     verdict = Verdict("retry", verdict.score, verdict.feedback or "score below acceptance threshold")
             if hasattr(self.fleet.telemetry, "set_verdict"):
                 self.fleet.telemetry.set_verdict(t.id, verdict.verdict, verdict.score, role=role)
-            if verdict.verdict in ("retry", "reassign") and r.get("status") == "succeeded":
+            if verdict.verdict in ("retry", "reassign") and (r.get("status") == "succeeded" or exhausted):
                 record_rejection(self.fleet.telemetry, role, spec.get("task_class"), verdict.feedback, origin=f"review:{role}:{verdict.tier}")
             yield _ev(ctx, self.name, f"REVIEW[{verdict.tier}] {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
 

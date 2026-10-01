@@ -497,4 +497,12 @@ machine-read configuration.
   `model_class`), so the front desk ranks DeepSeek first on design from the
   benchmark arm's evidence. Next cycles measure whether the front desk on
   DeepSeek closes the gap enough to bring design back to the cheap tier.
+- **2026-10-01** **Improve cycles 2-4 (pipeline 5/5 each, reliability 10/10)
+  and one more lever.** The cache-bug objective passed but its verification
+  task ran out of tool rounds twice and was blindly retried each time: 3
+  attempts, 28 rounds, 218k cheap tokens, although the harness showed its
+  tests passing after the first attempt. The Manager now sends a
+  round-exhausted attempt to review when the harness evidence is green
+  (files changed, tests executed, none failing) and tells the worker, when it
+  does retry, to do the work in fewer steps and run the tests once.
 
