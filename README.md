@@ -45,9 +45,17 @@ Task request shape (send as the user message):
 eval_worker` (API, budget-guarded, OpenRouter) or `technical_ceo |
 technical_manager | senior_engineer` (Claude Code subscription runtime).
 
-Status: Phases 1-3 done (OpenRouter, provider abstraction + budget guard,
-ADK control plane with approval gates and usage-limit scheduling). Next:
-Phase 4, agent role prompts and the Manager's decompose/review loop.
+Or hand the Manager an objective and let it decompose, dispatch, review,
+retry, reassign and escalate per `config/policies.yaml`:
+
+```json
+{"objective": "Add is_palindrome(s) with tests", "context": "optional repo notes"}
+```
+
+Status: Phases 1-4 done (OpenRouter, provider abstraction + budget guard,
+ADK control plane, agent roles + Manager loop). Next: Phase 5, worker
+routing with scoped tool permissions (real file edits and test runs in a
+sandboxed working directory).
 
 ## Layout
 
@@ -67,7 +75,8 @@ mix-agents/
     orchestrator/  ADK agents: FleetDirector, WorkerAgent, ClaudeRoleAgent; app.py; agent.py (adk web entry)
     state/         SQLite TaskStore + RuntimeAvailability (service-supplied reset timestamps)
     providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
-    agents/ dashboard/   (later phases)
+    agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate)
+    dashboard/     (later)
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks
   docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)

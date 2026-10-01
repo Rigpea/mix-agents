@@ -171,3 +171,18 @@ machine-read configuration.
 - **2026-09-30** Live E2E through the ADK runner: coding_worker task ->
   qwen3-coder-next via Parasail ($0.0000176); senior_engineer task ->
   claude-sonnet-5-5 on subscription (nominal $0.064, not billed).
+- **2026-10-01** **Phase 4 done: agent roles + Manager loop.** `agents/prompts.py`
+  holds role prompts and two strict-JSON contracts (decompose, review).
+  `agents/manager.py::ManagerAgent` (ADK BaseAgent) runs an objective:
+  decompose on the Manager runtime -> dependency-ordered dispatch to
+  worker/senior sub-agents (upstream outputs are injected into dependent
+  prompts) -> review -> accept | retry (same role, reviewer feedback and
+  prior output included) | reassign (chain in `config/policies.yaml`) |
+  escalate (CEO runtime, only for the allowed reasons; other reasons are
+  refused and turned into a retry). Budget stops and runtime limits end the
+  objective immediately with the clear status. `FleetDirector` routes
+  `{"objective": ...}` requests to the Manager. The Manager never
+  implements anything itself and runs with no tools (`allowed_tools=[]`).
+- **2026-10-01** Policy knobs are operating rules, not statistics:
+  max 2 retries/task, acceptance threshold 0.7, chain coding->senior,
+  debug->coding->senior, visual->coding->senior; senior failure -> CEO.

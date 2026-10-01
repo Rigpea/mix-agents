@@ -1,0 +1,255 @@
+"""Technical Manager loop as an ADK agent (Phase 4).
+
+objective -> decompose (Manager runtime) -> for each task in dependency order:
+  dispatch to worker/senior sub-agent -> review (Manager runtime)
+  -> accept | retry (same role, with feedback) | reassign (next role in chain)
+  -> escalate (CEO runtime) when allowed
+-> objective_result in session state.
+
+Budget stops and runtime limits end the loop immediately with a clear status.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+from google.adk.agents import BaseAgent
+from google.adk.agents.invocation_context import InvocationContext
+from google.adk.events import Event, EventActions
+from google.genai import types
+
+from mix_agents.agents.prompts import ROLE_PROMPTS, decompose_prompt, review_prompt, worker_prompt_with_feedback
+from mix_agents.providers.claude_runtime import RuntimeLimited
+from mix_agents.state import Task
+
+_JSON_RE = re.compile(r"\{.*\}", re.S)
+
+
+def parse_json_block(text: str) -> dict:
+    """Accept bare JSON or JSON inside ```fences```; raise ValueError otherwise."""
+    m = _JSON_RE.search(text or "")
+    if not m:
+        raise ValueError("no JSON object in text")
+    return json.loads(m.group(0))
+
+
+@dataclass
+class Policy:
+    runtime_role: str = "technical_manager"
+    max_tasks: int = 12
+    max_retries: int = 2
+    threshold: float = 0.7
+    reassign_chain: dict[str, list[str]] = field(default_factory=dict)
+    escalate_to: str = "technical_ceo"
+    escalation_reasons: set[str] = field(default_factory=set)
+
+    @classmethod
+    def load(cls, path: Path) -> "Policy":
+        d = yaml.safe_load(path.read_text())
+        m, e = d.get("manager", {}), d.get("escalation", {})
+        return cls(runtime_role=m.get("runtime_role", "technical_manager"), max_tasks=int(m.get("max_tasks_per_objective", 12)),
+                   max_retries=int(m.get("max_retries_per_task", 2)), threshold=float(m.get("acceptance_threshold", 0.7)),
+                   reassign_chain={k: list(v or []) for k, v in (d.get("reassign_chain") or {}).items()},
+                   escalate_to=e.get("to_role", "technical_ceo"), escalation_reasons=set(e.get("reasons") or []))
+
+
+@dataclass
+class Plan:
+    tasks: list[dict]
+    notes: str = ""
+
+    @classmethod
+    def parse(cls, text: str, max_tasks: int) -> "Plan":
+        d = parse_json_block(text)
+        tasks = d.get("tasks") or []
+        if not tasks:
+            raise ValueError("plan has no tasks")
+        if len(tasks) > max_tasks:
+            raise ValueError(f"plan has {len(tasks)} tasks > max {max_tasks}")
+        keys = {t["key"] for t in tasks}
+        for t in tasks:
+            for req in ("key", "title", "required_role", "prompt"):
+                if not t.get(req):
+                    raise ValueError(f"task missing {req}: {t}")
+            for dep in t.get("depends_on") or []:
+                if dep not in keys:
+                    raise ValueError(f"task {t['key']} depends on unknown {dep}")
+        return cls(tasks=tasks, notes=d.get("notes", ""))
+
+    def ordered(self) -> list[dict]:
+        done: list[str] = []
+        out: list[dict] = []
+        remaining = list(self.tasks)
+        while remaining:
+            progress = False
+            for t in list(remaining):
+                if all(d in done for d in (t.get("depends_on") or [])):
+                    out.append(t); done.append(t["key"]); remaining.remove(t); progress = True
+            if not progress:
+                raise ValueError("dependency cycle in plan")
+        return out
+
+
+@dataclass
+class Verdict:
+    verdict: str
+    score: float
+    feedback: str = ""
+    escalation_reason: str | None = None
+
+    @classmethod
+    def parse(cls, text: str) -> "Verdict":
+        d = parse_json_block(text)
+        v = str(d.get("verdict", "")).lower()
+        if v not in ("accept", "retry", "reassign", "escalate"):
+            raise ValueError(f"bad verdict {v!r}")
+        return cls(v, float(d.get("score", 0.0)), d.get("feedback") or "", d.get("escalation_reason"))
+
+
+def _ev(ctx: InvocationContext, author: str, text: str, delta: dict | None = None, escalate: bool = False) -> Event:
+    return Event(invocation_id=ctx.invocation_id, author=author,
+                 content=types.Content(role="model", parts=[types.Part(text=text)]),
+                 actions=EventActions(state_delta=delta or {}, escalate=escalate))
+
+
+class ManagerAgent(BaseAgent):
+    """Runs one objective end to end. Expects session state 'objective' = {objective, context?, id?}."""
+
+    model_config = {"arbitrary_types_allowed": True}
+    fleet: Any      # FleetContext
+    policy: Any     # Policy
+
+    async def _manager_call(self, prompt: str, *, task_id: str, task_class: str) -> str:
+        from mix_agents.telemetry import ExecutionRecord
+        rt = self.fleet.runtimes[self.policy.runtime_role]
+        rec = ExecutionRecord(task_id=task_id, agent_role=self.policy.runtime_role, capability=self.policy.runtime_role,
+                              model=rt.model, provider="claude_code", task_class=task_class,
+                              runtime_kind="subscription", cost_source="subscription")
+        if not self.fleet.availability.available(rt.name):
+            st = self.fleet.store.runtime(rt.name)
+            self.fleet.telemetry.write(rec.finish("escalated", error=st.human()))
+            raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
+        try:
+            res = await rt.run_async(prompt, system_prompt=ROLE_PROMPTS[self.policy.runtime_role], allowed_tools=[])
+        except RuntimeLimited as e:
+            self.fleet.telemetry.write(rec.finish("escalated", error=str(e)))
+            raise
+        except Exception as e:  # noqa: BLE001
+            self.fleet.telemetry.write(rec.finish("failed", error=str(e)))
+            raise
+        rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
+        self.fleet.telemetry.write(rec.finish("succeeded"))
+        return res.text
+
+    async def _dispatch(self, ctx: InvocationContext, task: dict) -> AsyncGenerator[Event, None]:
+        sub = next(a for a in self.sub_agents if a.name == task["required_role"])
+        yield _ev(ctx, self.name, f"DISPATCH {task['id']} ({task['key']}) -> {task['required_role']} attempt {task['attempt']}",
+                  {"task": task})
+        async for ev in sub.run_async(ctx):
+            yield ev
+
+    async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
+        obj = ctx.session.state.get("objective") or {}
+        objective, context = obj.get("objective", ""), obj.get("context")
+        obj_id = obj.get("id") or f"obj-{abs(hash(objective)) % 10**8}"
+        summary: dict[str, Any] = {"objective_id": obj_id, "tasks": {}, "status": "running"}
+
+        # 1. decompose
+        try:
+            plan = Plan.parse(await self._manager_call(decompose_prompt(objective, context, self.policy.max_tasks),
+                                                       task_id=obj_id, task_class="decompose"), self.policy.max_tasks)
+        except RuntimeLimited as e:
+            st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+            summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())
+            yield _ev(ctx, self.name, st.human(), {"objective_result": summary}, escalate=True); return
+        except ValueError as e:
+            summary.update(status="failed", error=f"decompose: {e}")
+            yield _ev(ctx, self.name, f"FAILED decompose: {e}", {"objective_result": summary}, escalate=True); return
+        yield _ev(ctx, self.name, f"PLAN {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered()), {"plan": plan.tasks})
+
+        # 2. execute in dependency order
+        outputs: dict[str, str] = {}
+        for spec in plan.ordered():
+            role, attempt, feedback, prior = spec["required_role"], 0, None, None
+            chain = list(self.policy.reassign_chain.get(role, []))
+            retries_left = self.policy.max_retries
+            t = self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
+                                          required_role=role, spec=spec, parent_id=obj_id))
+            final: dict | None = None
+            while True:
+                attempt += 1
+                upstream = {k: outputs[k] for k in (spec.get("depends_on") or []) if k in outputs}
+                task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
+                        "system": ROLE_PROMPTS.get(role), "allowed_tools": spec.get("allowed_tools", []),
+                        "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream)}
+                async for ev in self._dispatch(ctx, task):
+                    yield ev
+                r = ctx.session.state.get("task_result") or {}
+                if r.get("status") in ("budget_blocked", "waiting_runtime"):
+                    t.status, t.result = r["status"], r
+                    self.fleet.store.update(t)
+                    summary["tasks"][spec["key"]] = {"status": r["status"], "task_id": t.id, "message": r.get("message") or r.get("error")}
+                    summary.update(status=r["status"], message=r.get("message") or r.get("error"))
+                    yield _ev(ctx, self.name, f"STOP objective: {summary['message']}", {"objective_result": summary}, escalate=True); return
+                output = r.get("content") or ""
+                if r.get("status") != "succeeded":
+                    verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}")
+                else:
+                    try:
+                        verdict = Verdict.parse(await self._manager_call(review_prompt(task, output, attempt),
+                                                                         task_id=t.id, task_class="review"))
+                    except RuntimeLimited as e:
+                        st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+                        summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())
+                        yield _ev(ctx, self.name, st.human(), {"objective_result": summary}, escalate=True); return
+                    except ValueError as e:
+                        verdict = Verdict("retry", 0.0, f"reviewer output unparseable ({e}); produce a complete answer")
+                    if verdict.verdict == "accept" and verdict.score < self.policy.threshold:
+                        verdict = Verdict("retry", verdict.score, verdict.feedback or "score below acceptance threshold")
+                yield _ev(ctx, self.name, f"REVIEW {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
+
+                if verdict.verdict == "accept":
+                    outputs[spec["key"]] = output
+                    t.status, t.result, t.attempts = "succeeded", {"content": output, "score": verdict.score, "role": role, "attempts": attempt}, attempt
+                    final = {"status": "succeeded", "role": role, "attempts": attempt, "score": verdict.score, "task_id": t.id}
+                    break
+                if verdict.verdict == "escalate":
+                    if verdict.escalation_reason not in self.policy.escalation_reasons:
+                        verdict = Verdict("retry", verdict.score, f"escalation refused ({verdict.escalation_reason}); fix: {verdict.feedback}")
+                    else:
+                        role, chain, retries_left = self.policy.escalate_to, [], 0
+                        feedback, prior = f"Escalated by Manager: {verdict.escalation_reason}. {verdict.feedback}", output
+                        if self.policy.escalate_to not in self.fleet.runtimes:
+                            t.status, t.error = "escalated", feedback
+                            final = {"status": "escalated", "reason": verdict.escalation_reason, "task_id": t.id}
+                            break
+                        continue
+                # retry or reassign
+                feedback, prior = verdict.feedback, output
+                if verdict.verdict == "retry" and retries_left > 0 and role != self.policy.escalate_to:
+                    retries_left -= 1
+                    continue
+                if chain:
+                    role, retries_left = chain.pop(0), self.policy.max_retries
+                    continue
+                if role == self.policy.escalate_to or self.policy.escalate_to not in self.fleet.runtimes:
+                    t.status, t.error = "failed", feedback
+                    final = {"status": "failed", "role": role, "attempts": attempt, "feedback": feedback, "task_id": t.id}
+                    break
+                role, retries_left = self.policy.escalate_to, 0
+                feedback = f"Escalated: reassign chain exhausted. Last feedback: {feedback}"
+            self.fleet.store.update(t)
+            summary["tasks"][spec["key"]] = final
+            if final["status"] != "succeeded":
+                summary["status"] = "failed"
+                yield _ev(ctx, self.name, f"OBJECTIVE FAILED at {spec['key']}: {final}", {"objective_result": summary}, escalate=True)
+                return
+
+        summary["status"] = "succeeded"
+        summary["outputs"] = outputs
+        yield _ev(ctx, self.name, f"OBJECTIVE DONE {obj_id}: {len(outputs)} tasks accepted", {"objective_result": summary})

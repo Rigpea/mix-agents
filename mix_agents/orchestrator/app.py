@@ -27,4 +27,6 @@ def build_fleet_context(*, workspace: Path | None = None) -> FleetContext:
 
 
 def build_app(name: str = "mix_agents") -> App:
-    return App(name=name, root_agent=build_fleet_director(build_fleet_context()))
+    from mix_agents.agents.manager import Policy
+    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    return App(name=name, root_agent=build_fleet_director(build_fleet_context(), policy=policy))

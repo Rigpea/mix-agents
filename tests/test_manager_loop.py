@@ -1,0 +1,145 @@
+import json
+import time
+
+import pytest
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+
+from mix_agents import settings
+from mix_agents.agents.manager import Plan, Policy, Verdict, parse_json_block
+from mix_agents.orchestrator.agents import FleetContext, build_fleet_director
+from mix_agents.providers.claude_runtime import RuntimeLimited
+from mix_agents.routing import Router
+from mix_agents.state import RuntimeAvailability, TaskStore
+from tests.conftest import FakeClient, ok_result
+from tests.test_orchestrator import FakeRuntime
+
+PLAN = json.dumps({"tasks": [
+    {"key": "t1", "title": "write add", "task_class": "feature_coding", "required_role": "coding_worker",
+     "prompt": "write add(a,b)", "acceptance_criteria": ["returns a+b"], "depends_on": []},
+    {"key": "t2", "title": "test add", "task_class": "test_writing", "required_role": "coding_worker",
+     "prompt": "write a test for add", "acceptance_criteria": ["asserts 1+2==3"], "depends_on": ["t1"]},
+], "notes": "simple"})
+
+
+def verdict(v, score=0.9, feedback="", reason=None):
+    return json.dumps({"verdict": v, "score": score, "feedback": feedback, "escalation_reason": reason})
+
+
+def fleet_with(cmap, guard, sink, worker_outputs, manager_script, senior_script=(), ceo_script=()):
+    clients = {"cheap/model": FakeClient([ok_result(content=o) for o in worker_outputs]), "pricey/model": FakeClient([])}
+    router = Router(cmap, guard, sink, client_factory=lambda c: clients[c.model], has_key=lambda k: True)
+    store = TaskStore()
+    runtimes = {"technical_manager": FakeRuntime("technical_manager", manager_script),
+                "senior_engineer": FakeRuntime("senior_engineer", list(senior_script)),
+                "technical_ceo": FakeRuntime("technical_ceo", list(ceo_script))}
+    return FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=sink, runtimes=runtimes), clients
+
+
+@pytest.fixture
+def policy():
+    return Policy.load(settings.CONFIG_DIR / "policies.yaml")
+
+
+async def run_objective(director, objective="build add()"):
+    runner = InMemoryRunner(agent=director, app_name="t")
+    s = await runner.session_service.create_session(app_name="t", user_id="u")
+    msg = types.Content(role="user", parts=[types.Part(text=json.dumps({"objective": objective}))])
+    events = [e async for e in runner.run_async(user_id="u", session_id=s.id, new_message=msg)]
+    s = await runner.session_service.get_session(app_name="t", user_id="u", session_id=s.id)
+    texts = [p.text for e in events for p in (e.content.parts if e.content else []) if p.text]
+    return texts, s.state
+
+
+def test_policy_loads_from_config(policy):
+    assert policy.runtime_role == "technical_manager" and policy.max_retries == 2
+    assert policy.reassign_chain["coding_worker"] == ["senior_engineer"]
+    assert "security_sensitive" in policy.escalation_reasons
+
+
+def test_plan_parse_orders_dependencies_and_rejects_cycles():
+    p = Plan.parse("```json\n" + PLAN + "\n```", max_tasks=12)
+    assert [t["key"] for t in p.ordered()] == ["t1", "t2"]
+    bad = json.dumps({"tasks": [{"key": "a", "title": "x", "required_role": "coding_worker", "prompt": "p", "depends_on": ["b"]},
+                                {"key": "b", "title": "y", "required_role": "coding_worker", "prompt": "p", "depends_on": ["a"]}]})
+    with pytest.raises(ValueError):
+        Plan.parse(bad, 12).ordered()
+    with pytest.raises(ValueError):
+        parse_json_block("no json here")
+    assert Verdict.parse(verdict("accept", 0.8)).verdict == "accept"
+
+
+@pytest.mark.asyncio
+async def test_happy_path_accepts_all_tasks_and_chains_outputs(cmap, guard, sink, policy):
+    fleet, clients = fleet_with(cmap, guard, sink, ["def add(a,b): return a+b", "def test_add(): assert add(1,2)==3"],
+                                [PLAN, verdict("accept", 0.95), verdict("accept", 0.9)])
+    texts, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    r = state["objective_result"]
+    assert r["status"] == "succeeded" and set(r["outputs"]) == {"t1", "t2"}
+    assert r["tasks"]["t1"]["attempts"] == 1
+    # t2's prompt carried t1's output
+    assert "def add" in clients["cheap/model"].requests[1].messages[-1].content
+    assert [t.status for t in fleet.store.list(required_role="coding_worker")] == ["succeeded", "succeeded"]
+
+
+@pytest.mark.asyncio
+async def test_retry_with_feedback_then_accept(cmap, guard, sink, policy):
+    fleet, clients = fleet_with(cmap, guard, sink, ["wrong", "right", "test"],
+                                [PLAN, verdict("retry", 0.3, "returns a-b, must return a+b"), verdict("accept", 0.9), verdict("accept", 0.9)])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    assert state["objective_result"]["status"] == "succeeded"
+    assert state["objective_result"]["tasks"]["t1"]["attempts"] == 2
+    retry_prompt = clients["cheap/model"].requests[1].messages[-1].content
+    assert "returns a-b" in retry_prompt and "wrong" in retry_prompt
+
+
+@pytest.mark.asyncio
+async def test_reassign_to_senior_after_retries_exhausted(cmap, guard, sink, policy):
+    fleet, clients = fleet_with(cmap, guard, sink, ["bad1", "bad2", "bad3", "test"],
+                                [PLAN, verdict("retry", 0.2, "no"), verdict("retry", 0.2, "no"), verdict("retry", 0.2, "no"),
+                                 verdict("accept", 0.9), verdict("accept", 0.9)],
+                                senior_script=["def add(a,b): return a+b  # senior"])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    r = state["objective_result"]
+    assert r["status"] == "succeeded"
+    assert r["tasks"]["t1"]["role"] == "senior_engineer" and r["tasks"]["t1"]["attempts"] == 4
+    assert len(clients["cheap/model"].requests) == 4  # 3 failed coding attempts + t2
+
+
+@pytest.mark.asyncio
+async def test_escalation_to_ceo_for_allowed_reason(cmap, guard, sink, policy):
+    fleet, _ = fleet_with(cmap, guard, sink, ["draft", "test"],
+                          [PLAN, verdict("escalate", 0.5, "needs a security decision", "security_sensitive"),
+                           verdict("accept", 0.9), verdict("accept", 0.9)],
+                          ceo_script=["Decision: use parameterised queries"])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    r = state["objective_result"]
+    assert r["tasks"]["t1"]["role"] == "technical_ceo" and r["tasks"]["t1"]["status"] == "succeeded"
+    assert fleet.runtimes["technical_ceo"].prompts and "Escalated by Manager: security_sensitive" in fleet.runtimes["technical_ceo"].prompts[0]
+
+
+@pytest.mark.asyncio
+async def test_escalation_with_bad_reason_is_refused_and_retried(cmap, guard, sink, policy):
+    fleet, _ = fleet_with(cmap, guard, sink, ["draft", "fixed", "test"],
+                          [PLAN, verdict("escalate", 0.5, "just unsure", "lazy"), verdict("accept", 0.9), verdict("accept", 0.9)])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    assert state["objective_result"]["status"] == "succeeded"
+    assert fleet.runtimes["technical_ceo"].prompts == []
+
+
+@pytest.mark.asyncio
+async def test_manager_usage_limit_stops_objective_with_reset(cmap, guard, sink, policy):
+    fleet, _ = fleet_with(cmap, guard, sink, ["x"],
+                          [RuntimeLimited("claude_code:claude-opus-5-5", time.time() + 7200, "five_hour", "rejected")])
+    texts, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    r = state["objective_result"]
+    assert r["status"] == "waiting_runtime" and "usage resets at" in r["message"]
+    assert not fleet.availability.available("claude_code:claude-opus-5-5")
+
+
+@pytest.mark.asyncio
+async def test_budget_stop_ends_objective(cmap, guard, sink, policy):
+    fleet, _ = fleet_with(cmap, guard, sink, ["x"], [PLAN])
+    guard.hard_cap = 0.0000001
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    assert state["objective_result"]["status"] == "budget_blocked"

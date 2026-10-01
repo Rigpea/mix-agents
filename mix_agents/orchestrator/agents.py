@@ -160,6 +160,15 @@ class FleetDirector(BaseAgent):
             req = json.loads(text)
         except json.JSONDecodeError:
             req = {"title": text[:60], "required_role": "coding_worker", "task_class": "unspecified", "prompt": text}
+        if "objective" in req:
+            manager = next((a for a in self.sub_agents if a.name == "manager"), None)
+            if manager is None:
+                yield _event(ctx, self.name, "REJECTED: no manager runtime configured")
+                return
+            yield _event(ctx, self.name, f"OBJECTIVE -> manager: {req['objective'][:80]}", {"objective": req})
+            async for ev in manager.run_async(ctx):
+                yield ev
+            return
         role = req.get("required_role", "coding_worker")
         if role not in WORKER_ROLES + CLAUDE_ROLES:
             yield _event(ctx, self.name, f"REJECTED: unknown required_role {role!r}")
@@ -198,9 +207,19 @@ class FleetDirector(BaseAgent):
         yield _event(ctx, self.name, f"DONE {task.id} status={task.status}", {"last_task_id": task.id})
 
 
-def build_fleet_director(fleet: FleetContext, name: str = "fleet_director") -> FleetDirector:
+def _executor_agents(fleet: FleetContext) -> list[BaseAgent]:
+    """Fresh instances each call: ADK allows one parent per agent instance."""
     subs: list[BaseAgent] = [WorkerAgent(name=r, capability=r, fleet=fleet, description=f"API worker: {r}") for r in WORKER_ROLES]
     subs += [ClaudeRoleAgent(name=r, role=r, fleet=fleet, description=f"Claude Code subscription runtime: {r}")
              for r in CLAUDE_ROLES if r in fleet.runtimes]
+    return subs
+
+
+def build_fleet_director(fleet: FleetContext, name: str = "fleet_director", policy: Any = None) -> FleetDirector:
+    subs = _executor_agents(fleet)
+    if policy is not None and policy.runtime_role in fleet.runtimes:
+        from mix_agents.agents.manager import ManagerAgent
+        subs.append(ManagerAgent(name="manager", fleet=fleet, policy=policy, sub_agents=_executor_agents(fleet),
+                                 description="Technical Manager loop: decompose, dispatch, review, retry, escalate"))
     return FleetDirector(name=name, fleet=fleet, sub_agents=subs,
                          description="Deterministic fleet control plane: gates, availability, dispatch")

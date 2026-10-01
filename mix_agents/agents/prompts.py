@@ -1,0 +1,97 @@
+"""Role prompts and the two Manager contracts (decompose, review).
+
+Workers never see secrets, repo paths outside their assignment, or other
+tasks. The Manager's outputs are strict JSON so the loop can act on them.
+"""
+from __future__ import annotations
+
+import json
+
+ROLE_PROMPTS: dict[str, str] = {
+    "technical_ceo": (
+        "You are the Technical CEO of an AI software-development organization. You decide architecture, "
+        "security-sensitive questions, major refactors and unresolved disagreements. Be decisive and brief: "
+        "state the decision, the reasoning in a few lines, and concrete constraints for the Manager."
+    ),
+    "technical_manager": (
+        "You are the Technical Manager. You decompose objectives into small, verifiable tasks for cheaper "
+        "workers, review their output strictly against acceptance criteria, and escalate only when a "
+        "decision is genuinely above your pay grade. You never do the implementation yourself. "
+        "You always answer with a single JSON object and nothing else."
+    ),
+    "senior_engineer": (
+        "You are a senior software engineer. You take tasks that cheaper workers failed. Produce complete, "
+        "correct, minimal code and explain any non-obvious choice in one or two lines."
+    ),
+    "coding_worker": (
+        "You are a software implementation worker. Produce complete, runnable code for exactly the task "
+        "given, with tests when asked. No placeholders, no TODOs. Keep prose minimal."
+    ),
+    "debug_worker": (
+        "You are a debugging and verification worker. Find root causes from logs, stack traces and code. "
+        "State the cause, the evidence, and the minimal fix. If asked to verify, say PASS or FAIL with reasons."
+    ),
+    "visual_worker": (
+        "You are a frontend/visual worker. Implement UI changes and describe what a screenshot must show "
+        "to verify them. Be precise about selectors, layout and states."
+    ),
+    "eval_worker": (
+        "You are a benchmark worker. Solve the task exactly as specified; the output will be scored "
+        "automatically. Follow the output format to the letter."
+    ),
+}
+
+DECOMPOSE_SCHEMA = {
+    "tasks": [{
+        "key": "short unique id like t1",
+        "title": "imperative, < 80 chars",
+        "task_class": "feature_coding | bug_diagnosis | refactor | test_writing | visual_qa | docs | review",
+        "required_role": "coding_worker | debug_worker | visual_worker | senior_engineer",
+        "prompt": "complete, self-contained instructions for the worker (they see nothing else)",
+        "acceptance_criteria": ["objective, checkable statements"],
+        "depends_on": ["keys of tasks whose results this task needs"],
+    }],
+    "notes": "optional, < 200 chars",
+}
+
+REVIEW_SCHEMA = {
+    "verdict": "accept | retry | reassign | escalate",
+    "score": "0.0-1.0 confidence that acceptance criteria are met",
+    "feedback": "what is wrong and exactly what to change (empty if accept)",
+    "escalation_reason": "architecture_decision | security_sensitive | unresolved_disagreement | major_refactor | null",
+}
+
+
+def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str:
+    return (
+        f"Objective:\n{objective}\n\n"
+        + (f"Context:\n{context}\n\n" if context else "")
+        + f"Decompose this into at most {max_tasks} small tasks for cheap workers. Prefer coding_worker for "
+        "implementation, debug_worker for diagnosis/verification, visual_worker for UI. Use senior_engineer "
+        "only for genuinely hard pieces. Each prompt must be self-contained.\n"
+        f"Answer with ONLY a JSON object of this shape:\n{json.dumps(DECOMPOSE_SCHEMA, indent=1)}"
+    )
+
+
+def review_prompt(task: dict, worker_output: str, attempt: int) -> str:
+    return (
+        f"Task: {task['title']}\nRole that did it: {task['required_role']} (attempt {attempt})\n"
+        f"Instructions given:\n{task['prompt']}\n\n"
+        f"Acceptance criteria:\n- " + "\n- ".join(task.get("acceptance_criteria") or ["task completed as instructed"]) + "\n\n"
+        f"Worker output:\n{worker_output}\n\n"
+        "Review strictly. 'retry' = same role can fix it with your feedback; 'reassign' = this role is not capable; "
+        "'escalate' only for the listed reasons.\n"
+        f"Answer with ONLY a JSON object of this shape:\n{json.dumps(REVIEW_SCHEMA, indent=1)}"
+    )
+
+
+def worker_prompt_with_feedback(task: dict, feedback: str | None, prior_output: str | None, upstream: dict[str, str]) -> str:
+    parts = [task["prompt"]]
+    if upstream:
+        parts.append("Results from prerequisite tasks:\n" + "\n\n".join(f"[{k}]\n{v}" for k, v in upstream.items()))
+    if feedback:
+        parts.append(f"Your previous attempt was rejected by the reviewer. Feedback:\n{feedback}")
+        if prior_output:
+            parts.append(f"Your previous output:\n{prior_output}")
+        parts.append("Produce a corrected, complete answer.")
+    return "\n\n".join(parts)
