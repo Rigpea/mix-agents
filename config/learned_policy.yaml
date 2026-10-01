@@ -1,48 +1,48 @@
-generated_at: '2026-10-01T08:46:20Z'
+generated_at: '2026-10-01T08:59:33Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
 task_classes:
   bug_diagnosis:
-    fleet_pass_rate: 1.0
-    worker_direct_pass_rate: 0.625
+    fleet_pass_rate: 0.9
+    worker_direct_pass_rate: 0.667
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 21
+    evidence_runs: 23
   design:
-    fleet_pass_rate: 0.6
-    worker_direct_pass_rate: 0.867
+    fleet_pass_rate: 0.625
+    worker_direct_pass_rate: 0.875
     fable_direct_pass_rate: 0.8
     opus_direct_pass_rate: 0.8
-    evidence_runs: 50
+    evidence_runs: 52
     answer_tier: frontier
     cheap_path_runs: 11
     cheap_path_pass_rate: 0.455
     gap_vs_best_frontier: 0.345
   explanation:
-    fleet_pass_rate: 0.778
-    worker_direct_pass_rate: 0.889
+    fleet_pass_rate: 0.789
+    worker_direct_pass_rate: 0.895
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 60
+    evidence_runs: 62
     answer_tier: cheap
-    cheap_path_runs: 17
-    cheap_path_pass_rate: 0.824
-    gap_vs_best_frontier: 0.176
+    cheap_path_runs: 18
+    cheap_path_pass_rate: 0.833
+    gap_vs_best_frontier: 0.167
   feature_coding:
     fleet_pass_rate: 1.0
     worker_direct_pass_rate: 1.0
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 64
+    evidence_runs: 66
     gap_vs_best_frontier: 0.0
   maths_reasoning:
-    fleet_pass_rate: 0.944
+    fleet_pass_rate: 0.895
     worker_direct_pass_rate: 1.0
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 55
+    evidence_runs: 57
     answer_tier: cheap
-    cheap_path_runs: 18
-    cheap_path_pass_rate: 0.944
-    gap_vs_best_frontier: 0.056
+    cheap_path_runs: 19
+    cheap_path_pass_rate: 0.895
+    gap_vs_best_frontier: 0.105

@@ -85,3 +85,15 @@ findings:
     steps. Fleet Q&A runs are tagged with the tier that answered; the answer-tier decision is learned from the cheap
     path''s own record only, with hysteresis (a class returns to the cheap tier only when its gap is below 0.15,
     not 0.25). Design stays on the frontier tier: cheap path 5/11 under judge v3, gap 0.345.'
+- date: '2026-10-01'
+  suite: improve-20261001-0446
+  title: 'Cycle 7: the first genuine pipeline failure on code, and one wrong maths answer from exploration'
+  text: 'Cache-bug objective: the fix task was accepted with an incomplete fix (hidden tests later showed 2 of 3
+    still failing). The test-writing task then wrote correct tests that exposed the remaining bugs, and the reviewer
+    rejected the tests four times for ''tests failing'' instead of raising a fix task; the reassign chain escalated
+    to Sonnet (124k frontier tokens) before the attempt cap failed the objective. The lone cheap worker passed the
+    same task. Collatz: the ranker''s 10% exploration tried a coding model (no reasoning) on a maths question and
+    it guessed wrong; the screener cannot check arithmetic, so the wrong number went through.'
+  changed: 'Review rule: tests that fail because of code written by an earlier task are accepted and a follow-up
+    fix task is added, instead of rejecting the tests. Maths next: give the cheap answer path a Python scratch tool
+    so answers are computed, not guessed (both in the chat front desk and the benchmark''s pipeline arm).'
