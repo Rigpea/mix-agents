@@ -37,6 +37,7 @@ Always answer with ONLY a JSON object:
  "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
  "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
  "size": "small | medium | large  (small = one file / minutes; medium = a feature; large = multi-module work)",
+ "task_class": "for kind=answer: explanation | design | maths_reasoning | status | other",
  "needs_approval": false}
 Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
 Questions, explanations, status checks and advice are kind=answer."""
@@ -87,11 +88,11 @@ class ChatSession:
 
     def _receipt(self, prompt: str, kind: str, started: float, since_id: int) -> Receipt:
         rows = self.fleet.telemetry._rows("SELECT * FROM executions WHERE id > ? ORDER BY id", (since_id,))
-        with_rounds = {r["task_id"] for r in rows if r.get("source") == "round"}
+        with_rounds = {(r["task_id"], r["agent_role"]) for r in rows if r.get("source") == "round"}
         agg: dict[tuple, dict] = {}
         for r in rows:
-            # avoid double counting: tool-loop aggregates duplicate their rounds
-            if r.get("source") == "fleet" and r["task_id"] in with_rounds and r["runtime_kind"] == "api":
+            # avoid double counting: a tool-loop aggregate row duplicates its own rounds (same task id AND same role)
+            if r.get("source") != "round" and (r["task_id"], r["agent_role"]) in with_rounds and r["runtime_kind"] == "api":
                 continue
             k = (r["runtime_kind"], r["agent_role"], r["model"])
             a = agg.setdefault(k, {"runtime_kind": k[0], "role": k[1], "model": k[2], "calls": 0, "input_tokens": 0,
@@ -106,6 +107,24 @@ class ChatSession:
         return rc
 
     # ---- front desk ------------------------------------------------------------------------------
+    def _frontier_answer(self, prompt: str, prompt_id: str, task_class: str) -> dict | None:
+        """Learned policy: answer classes where the cheap path measurably fails go to Opus (tool-less, subscription)."""
+        try:
+            from mix_agents.bench.learn import learned_policy
+            tier = (learned_policy().get("task_classes") or {}).get(task_class, {}).get("answer_tier")
+        except Exception:  # noqa: BLE001
+            tier = None
+        if tier != "frontier" or "technical_manager" not in self.fleet.runtimes:
+            return None
+        from mix_agents.telemetry import ExecutionRecord
+        rt = self.fleet.runtimes["technical_manager"]
+        rec = ExecutionRecord(task_id=prompt_id, agent_role="technical_manager", capability="answer:frontier", model=rt.model, provider="claude_code",
+                              task_class=task_class, runtime_kind="subscription", cost_source="subscription")
+        res = asyncio.run(rt.run_async(prompt, system_prompt="Answer the user's question accurately and concisely.", allowed_tools=[]))
+        rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
+        self.fleet.telemetry.write(rec.finish("succeeded"))
+        return {"kind": "answer", "answer": res.text, "tier": "frontier"}
+
     def _front_desk(self, prompt: str, prompt_id: str) -> dict:
         messages = [Message("system", FRONT_DESK_SYSTEM + (f"\n\nAttached repository root: {self.repo}" if self.repo else ""))]
         messages += self.history[-2 * self.history_turns:]
@@ -122,6 +141,11 @@ class ChatSession:
         except ValueError:
             d = {"kind": "answer", "answer": result.content or ""}
         d.setdefault("kind", "answer")
+        if d["kind"] == "answer":
+            tc = d.get("task_class") or ("design" if "design" in prompt.lower() else "explanation")
+            fa = self._frontier_answer(prompt, prompt_id, tc)
+            if fa:
+                return fa
         return d
 
     # ---- objective with live status --------------------------------------------------------------

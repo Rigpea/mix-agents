@@ -1,0 +1,9 @@
+id: math_collatz
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'Which starting number below 10000 produces the longest Collatz chain (count terms until reaching 1)? Give the starting
+  number. Show brief reasoning, then end with a final line exactly of the form ''ANSWER: <value>''. You may run Python to
+  verify.'
+answer: '6171'
+scoring: exact_answer

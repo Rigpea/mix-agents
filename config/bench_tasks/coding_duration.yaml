@@ -1,0 +1,18 @@
+id: coding_duration
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create duration.py with parse_duration(s: str) -> int returning total seconds.
+
+  Input is a sequence of integer+unit parts with units h, m, s in any order, e.g. "1h30m", "45s", "2h", "1m30s".
+
+  Whitespace is not allowed. Raise ValueError for empty input, unknown units, missing numbers, or repeated units.
+
+  Run your own tests with ''python -m pytest -q -p no:cacheprovider'' before finishing.
+
+  '
+hidden_tests: "import pytest\nfrom duration import parse_duration\ndef test_mixed(): assert parse_duration(\"1h30m\") == 5400\n\
+  def test_seconds(): assert parse_duration(\"45s\") == 45\ndef test_all(): assert parse_duration(\"1h1m1s\") == 3661\ndef\
+  \ test_order(): assert parse_duration(\"30m1h\") == 5400\n@pytest.mark.parametrize(\"bad\", [\"\", \"1x\", \"h\", \"1h1h\"\
+  , \"1 h\"])\ndef test_invalid(bad):\n    with pytest.raises(ValueError): parse_duration(bad)\n"
+category: coding
+scoring: hidden_tests

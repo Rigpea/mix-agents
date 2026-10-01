@@ -1,0 +1,8 @@
+id: math_coins
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'In how many ways can you make 200 cents using coins of 1, 2, 5, 10, 20, 50, 100 and 200 cents? Show brief reasoning,
+  then end with a final line exactly of the form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '73682'
+scoring: exact_answer

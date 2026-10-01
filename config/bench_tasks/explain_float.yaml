@@ -1,0 +1,13 @@
+id: explain_float
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: Explain to a junior developer why 0.1 + 0.2 != 0.3 in most programming languages, and what to do about it in money
+  calculations.
+rubric:
+- mentions binary floating point cannot represent 0.1/0.2 exactly (IEEE 754)
+- explains the result is a tiny rounding error, not a language bug
+- recommends decimal/integer-cents for money
+- mentions comparing with a tolerance for general floats
+- concise and accurate, no false claims
+scoring: rubric

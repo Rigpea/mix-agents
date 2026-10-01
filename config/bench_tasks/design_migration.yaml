@@ -1,0 +1,12 @@
+id: design_migration
+category: design
+capability: front_desk
+task_class: design
+prompt: Plan a zero-downtime migration that renames a heavily used column in a 2 TB Postgres table used by 30 services.
+rubric:
+- uses expand/contract (add new column, dual-write, backfill, switch reads, drop old)
+- addresses backfill in batches to avoid locks/bloat
+- handles the 30 services' deployment ordering and compatibility
+- mentions verification of data parity
+- mentions a rollback plan
+scoring: rubric

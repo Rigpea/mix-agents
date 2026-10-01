@@ -1,0 +1,13 @@
+id: coding_roman
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create roman.py with to_roman(n: int) -> str for 1..3999 and from_roman(s: str) -> int (uppercase only; raise ValueError
+  on invalid input or out of range). Write your own quick tests and run ''python -m pytest -q -p no:cacheprovider'' before
+  finishing.'
+hidden_tests: "from roman import to_roman, from_roman\nimport pytest\ndef test_basic(): assert to_roman(1994) == 'MCMXCIV'\
+  \ and from_roman('MCMXCIV') == 1994\ndef test_edges(): assert to_roman(1) == 'I' and to_roman(3999) == 'MMMCMXCIX'\ndef\
+  \ test_roundtrip():\n    for n in (4, 9, 14, 40, 90, 400, 2024): assert from_roman(to_roman(n)) == n\ndef test_invalid():\n\
+  \    for bad in ['IIII', 'abc', '', 'MMMM']:\n        with pytest.raises(ValueError): from_roman(bad)\n    with pytest.raises(ValueError):\
+  \ to_roman(0)\n"
+scoring: hidden_tests

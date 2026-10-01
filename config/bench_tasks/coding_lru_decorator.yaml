@@ -1,0 +1,13 @@
+id: coding_lru_decorator
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create memo.py with a decorator lru(maxsize: int) that caches function results by positional+keyword args with least-recently-used
+  eviction, exposes wrapper.cache_info() -> dict(hits, misses, size) and wrapper.cache_clear(). Write your own quick tests
+  and run ''python -m pytest -q -p no:cacheprovider'' before finishing.'
+hidden_tests: "from memo import lru\ndef test_lru():\n    calls = []\n    @lru(maxsize=2)\n    def f(x): calls.append(x);\
+  \ return x * 2\n    assert f(1) == 2 and f(2) == 4 and f(1) == 2\n    assert f.cache_info()['hits'] == 1 and f.cache_info()['misses']\
+  \ == 2\n    f(3); f(2)\n    assert calls == [1, 2, 3, 2]\n    assert f.cache_info()['size'] == 2\n    f.cache_clear(); assert\
+  \ f.cache_info()['size'] == 0\ndef test_kwargs():\n    @lru(maxsize=4)\n    def g(a, b=0): return a + b\n    assert g(1,\
+  \ b=2) == 3 and g(1, b=2) == 3 and g.cache_info()['hits'] == 1\n"
+scoring: hidden_tests

@@ -1,0 +1,12 @@
+id: explain_git_rebase
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: Explain the difference between git merge and git rebase, when to use each, and the main danger of rebase.
+rubric:
+- describes merge as creating a merge commit preserving history
+- describes rebase as rewriting commits onto a new base
+- 'states the rule: do not rebase shared/public branches'
+- gives sensible guidance on when each is appropriate
+- accurate, no incorrect claims
+scoring: rubric

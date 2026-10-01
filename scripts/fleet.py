@@ -12,6 +12,8 @@
   uv run python scripts/fleet.py dashboard [--port 8765]     # command center (reads real telemetry)
   uv run python scripts/fleet.py reliability [--live N]      # offline fault scenarios (+ N live objectives with invariant checks)
   uv run python scripts/fleet.py chat [--repo PATH] [-p "one prompt"]   # the entry point: prompt, get a reply + per-LLM receipt
+  uv run python scripts/fleet.py bench [--arms a,b] [--categories c,d] [--tasks id,..] [--suite NAME]   # 4-arm benchmark
+  uv run python scripts/fleet.py learn                       # turn benchmark results into config/learned_policy.yaml
 """
 from __future__ import annotations
 
@@ -262,6 +264,32 @@ def cmd_chat(a: argparse.Namespace) -> int:
         one(prompt)
 
 
+def cmd_bench(a: argparse.Namespace) -> int:
+    from mix_agents.bench import ARMS, load_bench_tasks, run_bench
+    fleet = build_fleet_context()
+    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    cats = set(a.categories.split(",")) if a.categories else None
+    ids = set(a.tasks.split(",")) if a.tasks else None
+    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", cats, ids)
+    arms = tuple(a.arms.split(",")) if a.arms else ARMS
+    print(f"bench: {len(tasks)} tasks x arms {arms} -> {settings.STATE_DIR / 'bench_results.jsonl'}")
+    results = run_bench(fleet, policy, tasks, arms, results_path=settings.STATE_DIR / "bench_results.jsonl", suite=a.suite)
+    print(f"\n{len(results)} runs recorded")
+    return 0
+
+
+def cmd_learn(a: argparse.Namespace) -> int:
+    from mix_agents.bench import learn_policy
+    from mix_agents.bench.learn import summarize
+    pol = learn_policy(settings.STATE_DIR / "bench_results.jsonl")
+    s = summarize(settings.STATE_DIR / "bench_results.jsonl")
+    print(f"{'category|arm':30s} {'runs':>4s} {'pass':>6s} {'score':>6s} {'api$':>8s} {'sub~$':>7s} {'ftok':>7s} {'ctok':>7s} {'s':>5s}")
+    for k, v in s["by_category"].items():
+        print(f"{k:30s} {v['runs']:>4d} {100*(v['pass_rate'] or 0):>5.0f}% {v['avg_score'] or 0:>6.2f} {v['avg_api_usd'] or 0:>8.4f} {v['avg_nominal_usd'] or 0:>7.3f} {v['avg_frontier_tokens'] or 0:>7d} {v['avg_cheap_tokens'] or 0:>7d} {v['avg_latency_s'] or 0:>5.0f}")
+    print("learned policy ->", settings.CONFIG_DIR / "learned_policy.yaml", "classes:", list(pol["task_classes"]))
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -277,6 +305,8 @@ def main() -> int:
     db = sub.add_parser("dashboard"); db.add_argument("--port", type=int, default=8765); db.set_defaults(fn=cmd_dashboard)
     rl = sub.add_parser("reliability"); rl.add_argument("--live", type=int, default=0); rl.set_defaults(fn=cmd_reliability)
     ch = sub.add_parser("chat"); ch.add_argument("--repo"); ch.add_argument("-p", "--prompt"); ch.set_defaults(fn=cmd_chat)
+    be = sub.add_parser("bench"); be.add_argument("--arms"); be.add_argument("--categories"); be.add_argument("--tasks"); be.add_argument("--suite"); be.set_defaults(fn=cmd_bench)
+    ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
     a = p.parse_args()
     return a.fn(a)
 

@@ -1,0 +1,13 @@
+id: coding_eventbus
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create bus.py with class EventBus: subscribe(topic, handler) -> unsubscribe callable; publish(topic, payload) calls
+  handlers in subscription order and returns the number of handlers that completed without raising; a handler raising must
+  not stop the others; a wildcard topic ''*'' receives every event. Write your own quick tests and run ''python -m pytest
+  -q -p no:cacheprovider'' before finishing.'
+hidden_tests: "from bus import EventBus\ndef test_bus():\n    b = EventBus(); got = []\n    u = b.subscribe('a', lambda p:\
+  \ got.append(('a', p)))\n    b.subscribe('*', lambda p: got.append(('*', p)))\n    def boom(p): raise RuntimeError('x')\n\
+  \    b.subscribe('a', boom)\n    assert b.publish('a', 1) == 2 and got == [('a', 1), ('*', 1)]\n    u(); assert b.publish('a',\
+  \ 2) == 1 and got[-1] == ('*', 2)\n    assert b.publish('none', 3) == 1\n"
+scoring: hidden_tests

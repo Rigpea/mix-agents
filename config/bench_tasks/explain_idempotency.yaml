@@ -1,0 +1,12 @@
+id: explain_idempotency
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: Explain idempotency in HTTP APIs and how to implement an idempotent payment-creation endpoint.
+rubric:
+- defines idempotent as same effect for repeated identical requests
+- identifies which HTTP methods are idempotent by spec
+- describes an idempotency key stored with the first result
+- addresses concurrent duplicate requests (locking/unique constraint)
+- mentions key expiry or scope per client
+scoring: rubric

@@ -1,0 +1,26 @@
+id: debug_cache_bug
+capability: debug_worker
+task_class: bug_diagnosis
+setup_files:
+  cache.py: "class LRUCache:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.data = {}\n\
+    \        self.order = []\n    def get(self, key):\n        if key not in self.data:\n            return None\n       \
+    \ self.order.append(key)\n        return self.data[key]\n    def put(self, key, value):\n        self.data[key] = value\n\
+    \        self.order.append(key)\n        if len(self.data) > self.capacity:\n            oldest = self.order.pop(0)\n\
+    \            del self.data[oldest]\n"
+prompt: 'cache.py is meant to be an LRU cache: get() should mark a key as recently used, put() on an existing key should update
+
+  it without growing the cache, and when over capacity the LEAST recently used key must be evicted. Users report wrong
+
+  evictions and KeyError crashes. Diagnose and fix cache.py (keep the class and method names), then run your own tests
+
+  with ''python -m pytest -q -p no:cacheprovider''. State the root cause in one sentence in your summary.
+
+  '
+hidden_tests: "from cache import LRUCache\ndef test_evicts_lru():\n    c = LRUCache(2); c.put(\"a\", 1); c.put(\"b\", 2);\
+  \ c.get(\"a\"); c.put(\"c\", 3)\n    assert c.get(\"b\") is None and c.get(\"a\") == 1 and c.get(\"c\") == 3\ndef test_update_existing_no_growth():\n\
+  \    c = LRUCache(2); c.put(\"a\", 1); c.put(\"a\", 2); c.put(\"b\", 3); c.put(\"c\", 4)\n    assert c.get(\"a\") is None\
+  \ and c.get(\"b\") == 3 and c.get(\"c\") == 4\ndef test_no_keyerror_after_repeated_access():\n    c = LRUCache(1); c.put(\"\
+  a\", 1)\n    for _ in range(5): c.get(\"a\")\n    c.put(\"b\", 2); c.put(\"c\", 3)\n    assert c.get(\"c\") == 3 and c.get(\"\
+  a\") is None and c.get(\"b\") is None\n"
+category: debugging
+scoring: hidden_tests

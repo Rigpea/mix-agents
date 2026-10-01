@@ -1,0 +1,13 @@
+id: design_multitenant
+category: design
+capability: front_desk
+task_class: design
+prompt: Design the data model and isolation strategy for a multi-tenant SaaS (B2B, 5000 tenants, some 1000x larger than others).
+  Compare shared schema vs schema-per-tenant vs database-per-tenant and recommend one with migration implications.
+rubric:
+- accurately compares the three isolation models with pros/cons
+- makes a clear recommendation with reasoning tied to the stated scale skew
+- addresses noisy-neighbour / large tenants
+- covers migrations and operational cost
+- mentions security (row-level security or equivalent)
+scoring: rubric

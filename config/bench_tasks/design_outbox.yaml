@@ -1,0 +1,13 @@
+id: design_outbox
+category: design
+capability: front_desk
+task_class: design
+prompt: A service writes orders to Postgres and must publish an event to Kafka for each order without losing or duplicating
+  events. Design the solution.
+rubric:
+- identifies the dual-write problem
+- proposes the transactional outbox pattern (or CDC) correctly
+- explains at-least-once delivery and consumer idempotency
+- covers ordering per key and failure/retry
+- mentions cleanup of the outbox or monitoring lag
+scoring: rubric

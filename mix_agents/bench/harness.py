@@ -1,0 +1,323 @@
+"""Benchmark harness: the same task through four arms, scored the same way, costs recorded per LLM.
+
+Arms
+  fleet          the full pipeline (front desk -> Manager/Opus plans + reviews -> cheap workers) for coding;
+                 for Q&A: cheapest routed worker + cheap screener with one retry (the pipeline's answer path)
+  fable_direct   Claude Fable 5.1 alone via Claude Code (subscription): sandbox+tools for coding, tool-less for Q&A
+  opus_direct    Claude Opus 5.5 alone, same conditions
+  worker_direct  one cheap API model alone (no manager, no review): qwen3-coder-next (coding) / deepseek-v4.1-flash (Q&A)
+
+Scoring
+  hidden_tests   pytest file the model never sees; score = passed/total (pass = 1.0)
+  exact_answer   final 'ANSWER: x' line compared to a Python-verified value (pass = exact)
+  rubric         blind judge (Opus, subscription) scores each rubric item 0/1; score = mean (pass >= 0.8)
+
+Every run's accounting comes from the telemetry rows it produced (same method as chat receipts).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+
+from mix_agents.agents.manager import parse_json_block
+from mix_agents.agents.prompts import ROLE_PROMPTS, SCREENER_SYSTEM
+from mix_agents.budgets import BudgetExceeded
+from mix_agents.eval.harness import _run_hidden_tests
+from mix_agents.providers import Message
+from mix_agents.providers.base import ProviderError
+from mix_agents.providers.claude_runtime import ClaudeRuntime, RuntimeLimited
+from mix_agents.routing import Candidate, NoEligibleCandidate
+from mix_agents.telemetry import ExecutionRecord
+from mix_agents.tools import Sandbox, ToolRunner, collect_evidence
+
+ARMS = ("fleet", "fable_direct", "opus_direct", "worker_direct")
+ARM_MODELS = {"fable_direct": ("technical_ceo", "claude-fable-5-1"), "opus_direct": ("technical_manager", "claude-opus-5-5")}
+DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
+                       "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
+_ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
+
+
+@dataclass
+class BenchTask:
+    id: str
+    category: str
+    capability: str
+    task_class: str
+    prompt: str
+    scoring: str
+    hidden_tests: str | None = None
+    answer: str | None = None
+    rubric: list[str] = field(default_factory=list)
+    setup_files: dict[str, str] = field(default_factory=dict)
+    max_rounds: int = 12
+    max_tokens: int = 4096
+    test_timeout_s: int = 60
+
+
+@dataclass
+class BenchResult:
+    suite: str
+    task_id: str
+    category: str
+    arm: str
+    score: float
+    passed: bool
+    status: str
+    latency_s: float
+    api_cost_usd: float
+    nominal_subscription_usd: float
+    tokens_frontier: int          # input+cached+output on subscription models
+    tokens_cheap: int             # input+cached+output on API models
+    lines: list[dict]
+    detail: str = ""
+    answer_excerpt: str = ""
+
+    def as_dict(self) -> dict:
+        return self.__dict__.copy()
+
+
+def load_bench_tasks(path: Path, categories: set[str] | None = None, ids: set[str] | None = None) -> list[BenchTask]:
+    out = []
+    for f in sorted(Path(path).glob("*.yaml")):
+        d = yaml.safe_load(f.read_text())
+        t = BenchTask(**{k: v for k, v in d.items() if k in BenchTask.__dataclass_fields__})
+        if (categories is None or t.category in categories) and (ids is None or t.id in ids):
+            out.append(t)
+    return out
+
+
+# ---- accounting (telemetry id window, same as chat receipts) --------------------------------------------------
+def _last_id(ts) -> int:
+    r = ts._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")
+    return int(r[0]["m"]) if r else 0
+
+
+def _account(ts, since_id: int) -> tuple[list[dict], float, float, int, int]:
+    rows = ts._rows("SELECT * FROM executions WHERE id > ? ORDER BY id", (since_id,))
+    with_rounds = {(r["task_id"], r["agent_role"]) for r in rows if r.get("source") == "round"}
+    agg: dict[tuple, dict] = {}
+    for r in rows:
+        if r.get("source") != "round" and (r["task_id"], r["agent_role"]) in with_rounds and r["runtime_kind"] == "api":
+            continue
+        k = (r["runtime_kind"], r["agent_role"], r["model"])
+        a = agg.setdefault(k, {"runtime_kind": k[0], "role": k[1], "model": k[2], "calls": 0, "input_tokens": 0, "cached_tokens": 0,
+                               "output_tokens": 0, "cost_usd": 0.0, "nominal_usd": 0.0})
+        a["calls"] += 1
+        a["input_tokens"] += r["input_tokens"] or 0; a["cached_tokens"] += r["cached_tokens"] or 0; a["output_tokens"] += r["output_tokens"] or 0
+        a["cost_usd"] += r["cost_usd"] or 0.0; a["nominal_usd"] += r.get("nominal_cost_usd") or 0.0
+    lines = list(agg.values())
+    api = sum(l["cost_usd"] for l in lines); nominal = sum(l["nominal_usd"] for l in lines if l["runtime_kind"] == "subscription")
+    tf = sum(l["input_tokens"] + l["cached_tokens"] + l["output_tokens"] for l in lines if l["runtime_kind"] == "subscription")
+    tc = sum(l["input_tokens"] + l["cached_tokens"] + l["output_tokens"] for l in lines if l["runtime_kind"] == "api")
+    return lines, api, nominal, tf, tc
+
+
+# ---- scoring -----------------------------------------------------------------------------------------------------
+def _score_exact(answer_text: str, expected: str) -> tuple[float, str]:
+    m = _ANSWER_RE.findall(answer_text or "")
+    if not m:
+        return 0.0, "no ANSWER line"
+    got = m[-1].strip().rstrip(".").replace(",", "").replace("$", "").strip()
+    exp = expected.strip()
+    ok = got == exp or got.replace(" ", "") == exp.replace(" ", "")
+    if not ok:
+        try:
+            ok = abs(float(got) - float(exp)) < 1e-9
+        except ValueError:
+            ok = False
+    return (1.0 if ok else 0.0), f"got {got!r} expected {exp!r}"
+
+
+JUDGE_SYSTEM = ("You are an impartial grader. You will see a task, a rubric, and an answer. For EACH rubric item decide 1 (clearly satisfied) "
+                "or 0 (not satisfied). Be strict about factual correctness. Answer with ONLY a JSON object: "
+                "{\"items\": [0 or 1, ...] (same order as the rubric), \"note\": \"<= 30 words\"}")
+
+
+async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technical_manager") -> tuple[float, str]:
+    """Blind rubric judge on the subscription (Opus by default). Records a telemetry row with task_class 'judge'."""
+    rt = fleet.runtimes[judge_role]
+    prompt = (f"Task:\n{task.prompt}\n\nRubric:\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(task.rubric)) +
+              f"\n\nAnswer to grade:\n{answer[:12000]}")
+    rec = ExecutionRecord(task_id=f"judge-{task.id}-{uuid.uuid4().hex[:6]}", agent_role=judge_role, capability="judge", model=rt.model,
+                          provider="claude_code", task_class="judge", runtime_kind="subscription", cost_source="subscription", source="bench")
+    res = await rt.run_async(prompt, system_prompt=JUDGE_SYSTEM, allowed_tools=[])
+    rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
+    fleet.telemetry.write(rec.finish("succeeded"))
+    d = parse_json_block(res.text)
+    items = [1 if int(x) else 0 for x in (d.get("items") or [])][:len(task.rubric)]
+    items += [0] * (len(task.rubric) - len(items))
+    return (sum(items) / len(items) if items else 0.0), f"{items} {d.get('note', '')}"
+
+
+# ---- arms ------------------------------------------------------------------------------------------------------------
+def _coding_prompt(task: BenchTask) -> str:
+    return task.prompt
+
+
+async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
+    """Pipeline: coding via objective (temp sandbox provided to the Manager by path); Q&A via routed worker + screener retry."""
+    if task.scoring == "hidden_tests":
+        from mix_agents.orchestrator.agents import build_fleet_director
+        director = build_fleet_director(fleet, policy=policy)
+        runner = InMemoryRunner(agent=director, app_name="bench")
+        s = await runner.session_service.create_session(app_name="bench", user_id="bench")
+        req = {"objective": task.prompt, "id": f"bench-{task.id}-{uuid.uuid4().hex[:6]}", "profile": "small", "sandbox_path": str(sb.root)}
+        async for _ in runner.run_async(user_id="bench", session_id=s.id, new_message=types.Content(role="user", parts=[types.Part(text=json.dumps(req))])):
+            pass
+        s = await runner.session_service.get_session(app_name="bench", user_id="bench", session_id=s.id)
+        r = s.state.get("objective_result") or {}
+        return r.get("status", "failed"), json.dumps({k: v for k, v in r.items() if k in ("status", "tasks", "message", "integration")})[:2000]
+    # Q&A path: cheapest routed worker for the task class, then the cheap screener; one retry with feedback.
+    # If the learned policy says this task class needs the frontier tier, the pipeline answers with Opus (tool-less).
+    from mix_agents.bench.learn import learned_policy
+    tier = (learned_policy().get("task_classes") or {}).get(task.task_class, {}).get("answer_tier")
+    if tier == "frontier" and "technical_manager" in fleet.runtimes:
+        status, text = await _arm_direct(fleet, "technical_manager", "claude-opus-5-5", task, None)
+        return status, text
+    cap = "debug_worker" if task.category == "maths" else "front_desk"
+    sys_prompt = ROLE_PROMPTS.get(cap, "You are a precise assistant.")
+    msgs = [Message("system", sys_prompt), Message("user", task.prompt)]
+    res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=task.max_tokens, source="bench")
+    answer = res.content or ""
+    try:
+        screen_msgs = [Message("system", SCREENER_SYSTEM.replace("code reviewer", "answer reviewer")),
+                       Message("user", f"Task:\n{task.prompt}\n\nAnswer:\n{answer}\n\nIs this answer complete, correct and well explained? "
+                                       "Answer ONLY JSON: {\"verdict\": \"accept\"|\"retry\", \"score\": 0..1, \"feedback\": \"...\"}")]
+        sres, _ = fleet.router.complete(policy.screener_capability, screen_msgs, task_id=f"bench-{task.id}", task_class="screen", source="bench")
+        v = parse_json_block(sres.content or "")
+        if v.get("verdict") == "retry" and v.get("feedback"):
+            msgs += [Message("assistant", answer), Message("user", f"Reviewer feedback: {v['feedback']}\nRevise and give a complete, corrected answer.")]
+            res2, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=task.max_tokens, source="bench")
+            answer = res2.content or answer
+    except (NoEligibleCandidate, ProviderError, ValueError):
+        pass
+    return "succeeded", answer
+
+
+async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
+    """A frontier model alone via Claude Code (subscription)."""
+    rt = ClaudeRuntime(role, model=model, cwd=sb.root if sb else None, permission_mode="acceptEdits" if sb else "dontAsk",
+                       max_turns=40 if sb else 6, allow_api_fallback=False)
+    rec = ExecutionRecord(task_id=f"bench-{task.id}-{role}", agent_role=role, capability=f"direct:{role}", model=model, provider="claude_code",
+                          task_class=task.task_class, runtime_kind="subscription", cost_source="subscription", source="bench")
+    act = getattr(fleet.telemetry, "set_activity", None)
+    if act: act(rec.task_id, role=role, model=model, status="running", detail=f"bench {task.id}")
+    try:
+        res = await rt.run_async(task.prompt, system_prompt="You are an expert software engineer. Complete the task fully and carefully.",
+                                 allowed_tools=DIRECT_CODING_TOOLS if sb else [])
+    except RuntimeLimited:
+        fleet.telemetry.write(rec.finish("escalated", error="usage limit"))
+        if act: act(rec.task_id, role=role, model=model, status="waiting_runtime", detail="usage limit")
+        raise
+    except Exception as e:  # noqa: BLE001
+        fleet.telemetry.write(rec.finish("failed", error=str(e)))
+        if act: act(rec.task_id, role=role, model=model, status="failed", detail=str(e)[:100])
+        return "failed", str(e)
+    rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
+    fleet.telemetry.write(rec.finish("succeeded"))
+    if act: act(rec.task_id, role=role, model=model, status="succeeded", detail=f"{res.num_turns} turns", tool_calls=res.num_turns)
+    return "succeeded", res.text
+
+
+def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
+    """One cheap model, no manager, no review."""
+    model = "qwen/qwen3-coder-next" if task.scoring == "hidden_tests" else "deepseek/deepseek-v4.1-flash"
+    # reasoning only for maths (and with headroom), otherwise the whole budget can go to thinking and the content comes back empty
+    cand = Candidate(model=model, key_env="OPENROUTER_KEY_EVAL", reasoning=(True if task.category == "maths" else False) if not sb else None,
+                     max_tokens=max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens)
+    sys_prompt = ROLE_PROMPTS["coding_worker"] if sb else "You are a precise expert. Answer fully and correctly."
+    if sb:
+        tr = ToolRunner(sb)
+        sys_prompt += ("\n\nYou have tools to list, read, search and write files and run commands inside a workspace. "
+                       "Implement the task in the workspace files and run your tests before finishing.")
+        res, rec = fleet.router.complete_with_tools("coding_worker", [Message("system", sys_prompt), Message("user", task.prompt)], tools=tr.specs(),
+                                                    tool_executor=tr.call, task_id=f"bench-{task.id}-worker", task_class=task.task_class,
+                                                    max_rounds=task.max_rounds, forced=cand, source="eval")
+        return ("succeeded" if rec.final_status == "succeeded" else "failed"), res.content or ""
+    res, _ = fleet.router.complete("debug_worker", [Message("system", sys_prompt), Message("user", task.prompt)], task_id=f"bench-{task.id}-worker",
+                                   task_class=task.task_class, max_tokens=task.max_tokens, forced=cand, source="eval")
+    return "succeeded", res.content or ""
+
+
+# ---- one run ------------------------------------------------------------------------------------------------------------
+async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge_role: str = "technical_manager") -> BenchResult:
+    ts = fleet.telemetry
+    since = _last_id(ts)
+    sb = Sandbox.temp(prefix=f"mix-bench-{task.id}-{arm}-") if task.scoring == "hidden_tests" else None
+    t0 = time.monotonic()
+    status, out, detail, score = "failed", "", "", 0.0
+    try:
+        if sb is not None:
+            for rel, content in task.setup_files.items():
+                p = sb.resolve(rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(content)
+        if arm == "fleet":
+            status, out = await _arm_fleet(fleet, policy, task, sb)
+        elif arm in ARM_MODELS:
+            role, model = ARM_MODELS[arm]
+            status, out = await _arm_direct(fleet, role, model, task, sb)
+        elif arm == "worker_direct":
+            status, out = await asyncio.get_running_loop().run_in_executor(None, lambda: _arm_worker(fleet, task, sb))
+        # scoring
+        if task.scoring == "hidden_tests":
+            passed, failed, fails, output = _run_hidden_tests(sb, task.hidden_tests or "", f"test_hidden_{task.id}.py", task.test_timeout_s)
+            score = passed / (passed + failed) if (passed + failed) else 0.0
+            detail = f"hidden {passed}/{passed + failed}" + (f" failing={fails[:4]}" if fails else "")
+        elif task.scoring == "exact_answer":
+            score, detail = _score_exact(out, task.answer or "")
+        elif task.scoring == "rubric":
+            score, detail = await _judge(fleet, task, out, judge_role)
+    except BudgetExceeded as e:
+        status, detail = "budget_blocked", str(e)
+    except RuntimeLimited as e:
+        status, detail = "waiting_runtime", str(e)
+    except (ProviderError, NoEligibleCandidate) as e:
+        status, detail = "error", str(e)[:300]
+    finally:
+        if sb is not None:
+            sb.remove()
+    latency = time.monotonic() - t0
+    lines, api, nominal, tf, tc = _account(ts, since)
+    passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer") else (score >= 0.8)
+    return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
+                       status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),
+                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600])
+
+
+def run_bench(fleet, policy, tasks: list[BenchTask], arms: tuple[str, ...] = ARMS, *, results_path: Path, log=print,
+              judge_role: str = "technical_manager", suite: str | None = None) -> list[BenchResult]:
+    suite = suite or f"bench-{time.strftime('%Y%m%d-%H%M%S')}"
+    results: list[BenchResult] = []
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if results_path.exists():   # resume: skip (suite, task, arm) already recorded for this suite
+        for line in results_path.read_text().splitlines():
+            try:
+                d = json.loads(line)
+                if d.get("suite") == suite:
+                    done.add((d["task_id"], d["arm"]))
+            except json.JSONDecodeError:
+                continue
+    for task in tasks:
+        for arm in arms:
+            if (task.id, arm) in done:
+                continue
+            r = asyncio.run(run_one(fleet, policy, task, arm, suite, judge_role=judge_role))
+            results.append(r)
+            with results_path.open("a") as f:
+                f.write(json.dumps({"ts": time.time(), **r.as_dict()}) + "\n")
+            log(f"{task.category:11s} {task.id:24s} {arm:14s} {r.status:14s} score={r.score:.2f} {'PASS' if r.passed else 'fail'} "
+                f"api=${r.api_cost_usd:.4f} sub~${r.nominal_subscription_usd:.3f} ftok={r.tokens_frontier} ctok={r.tokens_cheap} {r.latency_s:.0f}s  {r.detail[:60]}")
+            if r.status == "waiting_runtime":
+                log("usage limit reached; stopping this arm's remaining tasks for now (resume later with the same suite id)")
+                arms = tuple(a for a in arms if a != arm)
+    return results

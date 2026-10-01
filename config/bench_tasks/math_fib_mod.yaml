@@ -1,0 +1,8 @@
+id: math_fib_mod
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'What is the 1000th Fibonacci number (F1 = F2 = 1) modulo 1000000007? Show brief reasoning, then end with a final
+  line exactly of the form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '517691607'
+scoring: exact_answer

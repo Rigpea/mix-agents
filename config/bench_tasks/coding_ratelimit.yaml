@@ -1,0 +1,14 @@
+id: coding_ratelimit
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create ratelimit.py with class TokenBucket(capacity: int, refill_per_sec: float, clock=None). Method allow(cost:
+  int = 1) -> bool consumes tokens if available. Tokens refill continuously based on elapsed time from the injected clock()
+  (a callable returning seconds); start full; never exceed capacity. Write your own quick tests and run ''python -m pytest
+  -q -p no:cacheprovider'' before finishing.'
+hidden_tests: "from ratelimit import TokenBucket\ndef mk(t0=0.0):\n    now = [t0]\n    return now, TokenBucket(capacity=3,\
+  \ refill_per_sec=1.0, clock=lambda: now[0])\ndef test_burst():\n    now, b = mk(); assert [b.allow() for _ in range(4)]\
+  \ == [True, True, True, False]\ndef test_refill():\n    now, b = mk(); [b.allow() for _ in range(3)]; now[0] += 2.0; assert\
+  \ b.allow() and b.allow() and not b.allow()\ndef test_cap():\n    now, b = mk(); now[0] += 100; assert [b.allow() for _\
+  \ in range(4)] == [True, True, True, False]\ndef test_cost():\n    now, b = mk(); assert b.allow(3) and not b.allow(1)\n"
+scoring: hidden_tests

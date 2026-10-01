@@ -1,0 +1,12 @@
+id: explain_cap
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: Explain the CAP theorem and what it actually implies for a team choosing a database for a global web application.
+rubric:
+- defines consistency, availability, partition tolerance correctly
+- states partitions are unavoidable so the real choice is C vs A during a partition
+- notes the theorem is about behaviour under partition, not a permanent 2-of-3 choice
+- gives a concrete practical implication or example
+- shows nuance beyond the slogan (e.g. PACELC / latency trade-off)
+scoring: rubric

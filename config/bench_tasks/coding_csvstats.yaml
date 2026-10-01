@@ -1,0 +1,13 @@
+id: coding_csvstats
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create csvstats.py with column_stats(text: str, column: str) -> dict reading CSV text (header row, comma separated,
+  quoted fields allowed) and returning {''count'': int, ''mean'': float, ''min'': float, ''max'': float} over numeric values
+  in that column, skipping blank cells; raise KeyError if the column is missing and ValueError if a non-blank cell is not
+  numeric. Write your own quick tests and run ''python -m pytest -q -p no:cacheprovider'' before finishing.'
+hidden_tests: "import pytest\nfrom csvstats import column_stats\nCSV = 'name,score\\n\"Smith, J\",10\\nLee,20\\nKim,\\nPark,30\\\
+  n'\ndef test_stats(): assert column_stats(CSV, 'score') == {'count': 3, 'mean': 20.0, 'min': 10.0, 'max': 30.0}\ndef test_missing():\n\
+  \    with pytest.raises(KeyError): column_stats(CSV, 'nope')\ndef test_bad():\n    with pytest.raises(ValueError): column_stats('a\\\
+  n1\\nx\\n', 'a')\n"
+scoring: hidden_tests

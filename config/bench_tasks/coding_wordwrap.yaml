@@ -1,0 +1,12 @@
+id: coding_wordwrap
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create wrap.py with wrap(text: str, width: int) -> list[str] that greedily wraps words (split on whitespace) into
+  lines no longer than width; words longer than width are split across lines; empty text returns []. Raise ValueError if width
+  < 1. Write your own quick tests and run ''python -m pytest -q -p no:cacheprovider'' before finishing.'
+hidden_tests: "import pytest\nfrom wrap import wrap\ndef test_basic(): assert wrap('the quick brown fox', 10) == ['the quick',\
+  \ 'brown fox']\ndef test_long(): assert wrap('abcdefghij', 4) == ['abcd', 'efgh', 'ij']\ndef test_empty(): assert wrap('',\
+  \ 5) == [] and wrap('   ', 5) == []\ndef test_width():\n    with pytest.raises(ValueError): wrap('x', 0)\ndef test_exact():\
+  \ assert wrap('aa bb', 2) == ['aa', 'bb']\n"
+scoring: hidden_tests

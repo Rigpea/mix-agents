@@ -1,0 +1,13 @@
+id: design_cache
+category: design
+capability: front_desk
+task_class: design
+prompt: Design caching for a product catalog read API (10k rps, data changes a few times per hour, strong preference for freshness
+  within 60s). Cover layers, invalidation, and stampede protection.
+rubric:
+- proposes appropriate layers (CDN/edge, app cache, DB) with TTLs consistent with 60s freshness
+- describes an invalidation strategy (TTL and/or event-driven purge)
+- addresses cache stampede (request coalescing, early refresh, jitter)
+- discusses consistency vs freshness trade-off
+- mentions metrics (hit ratio) or capacity
+scoring: rubric

@@ -1,0 +1,13 @@
+id: design_ratelimiter
+category: design
+capability: front_desk
+task_class: design
+prompt: Design a rate limiter for a public API gateway serving 50k requests/second across 20 nodes. Describe the algorithm,
+  where state lives, how limits are enforced per API key, failure behaviour, and the trade-offs.
+rubric:
+- chooses a concrete algorithm (token bucket / sliding window) with justification
+- addresses distributed state (e.g., Redis with atomic ops) and its latency/consistency trade-off
+- covers per-key limits and burst handling
+- defines behaviour when the store is unavailable (fail-open vs fail-closed)
+- mentions observability or abuse mitigation
+scoring: rubric

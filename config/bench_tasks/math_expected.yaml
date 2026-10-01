@@ -1,0 +1,9 @@
+id: math_expected
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'A fair six-sided die is rolled until a 6 appears. What is the expected total of all rolls including the 6? Give the
+  exact value as an integer or fraction a/b in lowest terms. Show brief reasoning, then end with a final line exactly of the
+  form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '21'
+scoring: exact_answer

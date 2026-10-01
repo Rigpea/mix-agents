@@ -1,0 +1,20 @@
+id: coding_flatten
+category: coding
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create flat.py with flatten(d: dict, sep: str = ''.'') -> dict that flattens nested dicts into dotted keys (lists
+  are kept as values, not expanded) and unflatten(d, sep=''.'') that reverses it. Write your own quick tests and run ''python
+  -m pytest -q -p no:cacheprovider'' before finishing.'
+hidden_tests: 'from flat import flatten, unflatten
+
+  def test_flat(): assert flatten({''a'': {''b'': 1, ''c'': {''d'': 2}}, ''e'': [1, 2]}) == {''a.b'': 1, ''a.c.d'': 2, ''e'':
+  [1, 2]}
+
+  def test_round(): d = {''x'': {''y'': {''z'': ''v''}}, ''k'': 3}; assert unflatten(flatten(d)) == d
+
+  def test_empty(): assert flatten({}) == {} and unflatten({}) == {}
+
+  def test_sep(): assert flatten({''a'': {''b'': 1}}, sep=''/'') == {''a/b'': 1}
+
+  '
+scoring: hidden_tests

@@ -1,0 +1,12 @@
+id: explain_gil
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: 'Explain Python''s GIL: what it is, what it limits, and when multithreading still helps.'
+rubric:
+- correctly defines the GIL as a mutex allowing one thread to execute Python bytecode at a time
+- states CPU-bound pure-Python threads do not run in parallel
+- states I/O-bound threads still benefit because the GIL is released during blocking I/O
+- mentions multiprocessing or native extensions releasing the GIL as alternatives
+- accurate about CPython specificity
+scoring: rubric

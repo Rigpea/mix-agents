@@ -1,0 +1,41 @@
+import json
+
+from mix_agents.bench.harness import _score_exact, _account
+from mix_agents.bench.learn import learn_policy, summarize
+from mix_agents.telemetry import ExecutionRecord, TelemetryStore
+
+
+def test_exact_answer_scoring():
+    assert _score_exact("reasoning...\nANSWER: 277050", "277050")[0] == 1.0
+    assert _score_exact("ANSWER: 277,050.", "277050")[0] == 1.0
+    assert _score_exact("ANSWER: 21/1", "21")[0] == 0.0 and _score_exact("no line", "1")[0] == 0.0
+
+
+def test_account_counts_screener_rows_but_not_tool_loop_aggregates():
+    ts = TelemetryStore()
+    # worker tool loop: 2 rounds + 1 aggregate (same task id + role); screener row shares the task id
+    for src, role, cost in (("round", "coding_worker", 0.001), ("round", "coding_worker", 0.001), ("fleet", "coding_worker", 0.002), ("fleet", "reviewer", 0.0005)):
+        ts.write(ExecutionRecord(task_id="t1", agent_role=role, capability=role, model="m", provider="x", task_class="c", cost_usd=cost, source=src).finish("succeeded"))
+    lines, api, nominal, tf, tc = _account(ts, 0)
+    assert api == 0.0025 and {l["role"] for l in lines} == {"coding_worker", "reviewer"}
+
+
+def test_learn_policy_overrides_only_with_evidence_and_margin(tmp_path):
+    rp = tmp_path / "r.jsonl"
+    rows = []
+    def add(task_id, task_class, arm, passed, n=3):
+        for i in range(n):
+            rows.append({"suite": "s", "task_id": task_id, "category": "coding", "task_class": task_class, "arm": arm, "score": 1.0 if passed else 0.0,
+                         "passed": passed, "status": "succeeded", "latency_s": 1, "api_cost_usd": 0.001, "nominal_subscription_usd": 0.1 if "direct" in arm else 0,
+                         "tokens_frontier": 1000, "tokens_cheap": 500, "lines": []})
+    add("a", "feature_coding", "fleet", True); add("a", "feature_coding", "fable_direct", True)       # no gap -> no override
+    add("b", "hard_class", "fleet", False); add("b", "hard_class", "fable_direct", True)              # gap 1.0 -> senior
+    add("c", "explanation", "fleet", False); add("c", "explanation", "opus_direct", True)             # Q&A gap -> frontier answers
+    add("d", "sparse", "fleet", False, n=1); add("d", "sparse", "fable_direct", True, n=1)            # too little evidence
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    pol = learn_policy(rp, out_path=tmp_path / "learned.yaml", log=lambda *_: None)
+    tc = pol["task_classes"]
+    assert "prefer_role" not in tc["feature_coding"] and tc["hard_class"]["prefer_role"] == "senior_engineer"
+    assert tc["explanation"]["answer_tier"] == "frontier" and "answer_tier" not in tc["sparse"] and "prefer_role" not in tc["sparse"]
+    s = summarize(rp)
+    assert s["by_category"]["coding|fleet"]["runs"] == 10

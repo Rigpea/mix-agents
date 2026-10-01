@@ -1,0 +1,8 @@
+id: math_triangle
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'What is the smallest triangular number with more than 100 divisors? Show brief reasoning, then end with a final line
+  exactly of the form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '73920'
+scoring: exact_answer

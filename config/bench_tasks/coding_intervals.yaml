@@ -1,0 +1,19 @@
+id: coding_intervals
+capability: coding_worker
+task_class: feature_coding
+prompt: 'Create intervals.py with merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]].
+
+  Merge overlapping or touching intervals (e.g. (1,3) and (3,5) merge to (1,5)); return sorted by start; input may be unsorted
+
+  and may contain intervals where start > end (normalise them by swapping). Return a new list; do not mutate the input.
+
+  Run your own tests with ''python -m pytest -q -p no:cacheprovider'' before finishing.
+
+  '
+hidden_tests: "from intervals import merge_intervals\ndef test_basic(): assert merge_intervals([(1,3),(2,6),(8,10),(15,18)])\
+  \ == [(1,6),(8,10),(15,18)]\ndef test_touching(): assert merge_intervals([(1,3),(3,5)]) == [(1,5)]\ndef test_unsorted():\
+  \ assert merge_intervals([(5,7),(1,2)]) == [(1,2),(5,7)]\ndef test_swapped(): assert merge_intervals([(3,1),(2,4)]) == [(1,4)]\n\
+  def test_empty(): assert merge_intervals([]) == []\ndef test_no_mutation():\n    src = [(2,3),(1,2)]; merge_intervals(src);\
+  \ assert src == [(2,3),(1,2)]\n"
+category: coding
+scoring: hidden_tests

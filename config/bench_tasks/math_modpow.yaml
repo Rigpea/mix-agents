@@ -1,0 +1,8 @@
+id: math_modpow
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'Compute 7^222 mod 1000. Show brief reasoning, then end with a final line exactly of the form ''ANSWER: <value>''.
+  You may run Python to verify.'
+answer: '49'
+scoring: exact_answer

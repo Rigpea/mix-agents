@@ -1,0 +1,12 @@
+id: explain_tls
+category: explanation
+capability: front_desk
+task_class: explanation
+prompt: Explain how a TLS handshake establishes a secure connection, at the level a backend engineer needs.
+rubric:
+- mentions certificate presentation and verification against a CA chain
+- mentions key exchange (e.g., ECDHE) producing a shared secret
+- distinguishes the asymmetric handshake from symmetric session encryption
+- mentions forward secrecy or TLS 1.3 or the purpose of server authentication
+- no incorrect claims
+scoring: rubric

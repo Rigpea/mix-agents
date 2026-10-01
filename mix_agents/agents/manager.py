@@ -97,6 +97,15 @@ class Policy:
                                                                max_tasks=self.max_tasks, max_rounds=12, max_replans=1))
 
 
+def _learned_role(task_class: str | None) -> str | None:
+    """Benchmark-learned override: task classes where cheap workers measurably fail go to the senior tier."""
+    try:
+        from mix_agents.bench.learn import learned_policy
+        return (learned_policy().get("task_classes") or {}).get(task_class or "", {}).get("prefer_role")
+    except Exception:  # noqa: BLE001 - learning is advisory
+        return None
+
+
 def _validate_tasks(tasks: list[dict], existing_keys: set[str]) -> tuple[list[dict], list[str]]:
     coerced: list[str] = []
     keys = existing_keys | {t.get("key") for t in tasks}
@@ -104,6 +113,10 @@ def _validate_tasks(tasks: list[dict], existing_keys: set[str]) -> tuple[list[di
         for req in ("key", "title", "required_role", "prompt"):
             if not t.get(req):
                 raise ValueError(f"task missing {req}: {t}")
+        learned = _learned_role(t.get("task_class"))
+        if learned in PLAN_ROLES and t["required_role"] in ("coding_worker", "debug_worker", "visual_worker") and learned == "senior_engineer":
+            coerced.append(f"{t['key']}:{t['required_role']}->senior_engineer (learned)")
+            t["required_role"] = learned
         if t["required_role"] not in PLAN_ROLES:
             # The Manager may never assign frontier roles (CEO/Manager) or unknown roles in a plan.
             # Escalation to the CEO happens only through the gated review path.
@@ -303,11 +316,13 @@ class ManagerAgent(BaseAgent):
         sandbox = None
         try:
             # 0. sandbox (reused on resume when it still exists)
-            if obj.get("repo") or obj.get("sandbox_temp"):
+            if obj.get("repo") or obj.get("sandbox_temp") or obj.get("sandbox_path"):
                 from mix_agents import settings
                 from mix_agents.tools import Sandbox, SandboxError, repo_map
                 try:
-                    if resuming and checkpoint.get("sandbox") and Path(checkpoint["sandbox"]).exists():
+                    if obj.get("sandbox_path"):
+                        sandbox = Sandbox(root=Path(obj["sandbox_path"]))
+                    elif resuming and checkpoint.get("sandbox") and Path(checkpoint["sandbox"]).exists():
                         sandbox = Sandbox(root=Path(checkpoint["sandbox"]), repo=Path(obj["repo"]).resolve() if obj.get("repo") else None,
                                           branch=checkpoint.get("branch"))
                     else:

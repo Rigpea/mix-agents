@@ -56,9 +56,9 @@ def check_invariants(fleet, *, stale_after_s: float = 900.0, since: float | None
     # 4. ledger and telemetry agree on API cost (exclude aggregate rows that duplicate their rounds)
     if hasattr(ts, "read_all"):
         tele = [r for r in ts.read_all() if float(r.get("started_at") or 0) >= since]
-        with_rounds = {r["task_id"] for r in tele if r.get("source") == "round"}
+        with_rounds = {(r["task_id"], r["agent_role"]) for r in tele if r.get("source") == "round"}
         tele_cost = sum(float(r.get("cost_usd") or 0) for r in tele
-                        if r.get("runtime_kind") == "api" and (r.get("source") == "round" or r["task_id"] not in with_rounds))
+                        if r.get("runtime_kind") == "api" and (r.get("source") == "round" or (r["task_id"], r["agent_role"]) not in with_rounds))
         ledger_cost = sum(float(r.get("cost_usd") or 0) for r in rows)
         if abs(tele_cost - ledger_cost) > 1e-6:
             v.append(Violation("ledger_telemetry_mismatch", f"telemetry {tele_cost:.6f} vs ledger {ledger_cost:.6f}"))

@@ -1,0 +1,8 @@
+id: math_prime_sum
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'What is the sum of all prime numbers below 2000? Show brief reasoning, then end with a final line exactly of the
+  form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '277050'
+scoring: exact_answer

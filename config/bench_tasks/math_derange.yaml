@@ -1,0 +1,8 @@
+id: math_derange
+category: maths
+capability: debug_worker
+task_class: maths_reasoning
+prompt: 'How many derangements (permutations with no fixed point) are there of 10 elements? Show brief reasoning, then end
+  with a final line exactly of the form ''ANSWER: <value>''. You may run Python to verify.'
+answer: '1334961'
+scoring: exact_answer
