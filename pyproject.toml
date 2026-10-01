@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Google ADK-managed multi-model software-development fleet with budget-aware routing"
 requires-python = ">=3.11"
 dependencies = [
+    "claude-agent-sdk>=0.2",
+    "google-adk[db]>=2.10",
     "pyyaml>=6.0",
 ]
 
@@ -22,3 +24,9 @@ packages = ["mix_agents"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "pytest-asyncio>=1.4.0",
+]

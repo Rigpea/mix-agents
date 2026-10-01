@@ -139,3 +139,35 @@ machine-read configuration.
   hard stop on budget errors). 22 unit tests on a fake transport; live
   smoke through the real router passed for all three worker capabilities.
   DeepSeek reasoning works with max_tokens ≥ 64; capability map sets 8192.
+- **2026-09-30** **Phase 3 done: Google ADK control plane.** All agents are
+  deterministic `BaseAgent`s (no Gemini key needed to run the fleet):
+  `WorkerAgent` -> budget-guarded Router; `ClaudeRoleAgent` -> Claude Code
+  subscription via the Claude Agent SDK; `FleetDirector` parses a JSON task,
+  applies the human-approval gate, checks runtime availability, dispatches,
+  and records the task in the SQLite `TaskStore`. Session state is the bus
+  (`task`, `task_result`, `approvals`, `runtime_status`). `adk web
+  mix_agents/orchestrator` works via `orchestrator/agent.py`.
+- **2026-09-30** **Usage-limit handling implemented from service data.** The
+  installed Agent SDK (0.2.163) emits `RateLimitEvent` with
+  `RateLimitInfo{status, resets_at, rate_limit_type}`. `status=rejected`
+  -> `RuntimeLimited(resets_at)` -> `RuntimeAvailability.mark_limited` ->
+  task `waiting_runtime` with the human message "<runtime> unavailable —
+  usage resets at <local time>". A limit without a timestamp becomes
+  `unknown_reset` and is reported as such, never estimated. Reactivation is
+  exact: `available()` flips back when `now >= resets_at`. (Note: the
+  docs-based research report claimed no structured reset field exists; the
+  installed SDK source disproves that, so the adapter uses the field and
+  keeps the no-timestamp path as fallback.)
+- **2026-09-30** **Subscription auth path verified.** Headless `claude -p
+  ... --output-format json` with no `ANTHROPIC_API_KEY` in the environment
+  succeeded (subscription OAuth). The adapter strips `ANTHROPIC_API_KEY`
+  from the subprocess unless `MIX_ALLOW_ANTHROPIC_API_FALLBACK=true`.
+  `total_cost_usd` from the CLI/SDK is a client-side estimate
+  (`cost_source=subscription`) and is never charged to the API budget.
+  Policy note for the owner: Anthropic's SDK docs say third-party
+  developers may not offer claude.ai login/rate limits *to their users* via
+  Agent-SDK products; this fleet is the owner's own tooling on the owner's
+  own login. Revisit before ever exposing it to other users.
+- **2026-09-30** Live E2E through the ADK runner: coding_worker task ->
+  qwen3-coder-next via Parasail ($0.0000176); senior_engineer task ->
+  claude-sonnet-5-5 on subscription (nominal $0.064, not billed).

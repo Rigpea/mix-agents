@@ -156,3 +156,22 @@ Fleet-relevant models (USD per 1M in/out, ctx):
   deepseek/deepseek-v4.1-flash via AtlasCloud 35 in / 16 out, $0.0000140, 1.21 s (content empty at max_tokens=16: reasoning model spends tokens thinking — set reasoning off or larger max_tokens for workers);
   google/gemini-3.1-flash-lite via Google AI Studio 6 in / 1 out, $0.000003, 0.76 s.
 - Account balance $50 prepaid; auto top-up OFF (owner-confirmed).
+
+## Claude Code (subscription runtime) — verified 2026-09-30
+
+- CLI 2.1.286 at ~/.local/bin/claude; `claude-agent-sdk` 0.2.163 drives it.
+- Auth: subscription OAuth is used when no `ANTHROPIC_API_KEY` /
+  `ANTHROPIC_AUTH_TOKEN` is present (precedence: API key > auth token > cloud
+  provider vars > apiKeyHelper > OAuth). Verified live with the env var absent.
+- Models: aliases `fable`, `opus`, `sonnet` or full ids `claude-fable-5-1`,
+  `claude-opus-5-5`, `claude-sonnet-5-5`.
+- Usage limits: SDK `RateLimitEvent.rate_limit_info` = `{status:
+  allowed|allowed_warning|rejected, resets_at: epoch|None, rate_limit_type:
+  five_hour|seven_day|seven_day_opus|seven_day_sonnet|overage, utilization}`.
+  `AssistantMessage.error` may also be `rate_limit` (no timestamp).
+- Headless: `permission_mode="dontAsk"` never prompts (denies anything that
+  would); `acceptEdits` for implementation work inside a scoped `cwd`.
+- Result fields: `result`, `usage{input_tokens, output_tokens,
+  cache_read_input_tokens, cache_creation_input_tokens}`, `total_cost_usd`
+  (client estimate), `model_usage`, `session_id`, `num_turns`, `is_error`,
+  `api_error_status`.

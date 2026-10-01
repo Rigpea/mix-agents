@@ -1,0 +1,206 @@
+"""Google ADK control plane (Phase 3).
+
+All agents here are deterministic `BaseAgent`s: no Gemini model is needed to
+run the fleet. The LLM work happens inside the tools they call:
+
+- WorkerAgent      -> Router.complete(capability, ...)   (API workers, budget-guarded)
+- ClaudeRoleAgent  -> ClaudeRuntime.run_async(...)       (subscription runtimes)
+- FleetDirector    -> parses a task request, checks approval gates and runtime
+                      availability, records state, dispatches to a sub-agent
+
+Session state keys (the inter-agent bus):
+  task            the current request dict
+  task_result     dict written by the executing agent
+  approvals       {task_id: True} set by a human; gate for spec.requires_approval
+  runtime_status  {runtime_name: human-readable availability}
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+from typing import Any
+
+from google.adk.agents import BaseAgent
+from google.adk.agents.invocation_context import InvocationContext
+from google.adk.events import Event, EventActions
+from google.genai import types
+
+from mix_agents.budgets import BudgetExceeded
+from mix_agents.providers import Message
+from mix_agents.providers.base import ProviderCreditExhausted
+from mix_agents.providers.claude_runtime import ClaudeRuntime, RuntimeLimited
+from mix_agents.routing import NoEligibleCandidate, Router
+from mix_agents.state import RuntimeAvailability, Task, TaskStore
+from mix_agents.telemetry import ExecutionRecord, TelemetrySink
+
+WORKER_ROLES = ("coding_worker", "debug_worker", "visual_worker", "eval_worker")
+CLAUDE_ROLES = ("technical_ceo", "technical_manager", "senior_engineer")
+
+
+@dataclass
+class FleetContext:
+    router: Router
+    store: TaskStore
+    availability: RuntimeAvailability
+    telemetry: TelemetrySink
+    runtimes: dict[str, ClaudeRuntime]   # role -> runtime adapter
+
+
+def _event(ctx: InvocationContext, author: str, text: str, state_delta: dict | None = None, escalate: bool = False) -> Event:
+    return Event(
+        invocation_id=ctx.invocation_id, author=author,
+        content=types.Content(role="model", parts=[types.Part(text=text)]),
+        actions=EventActions(state_delta=state_delta or {}, escalate=escalate),
+    )
+
+
+def _task_from_state(ctx: InvocationContext) -> dict:
+    task = ctx.session.state.get("task")
+    if not isinstance(task, dict):
+        raise ValueError("session state has no 'task' dict")
+    return task
+
+
+class WorkerAgent(BaseAgent):
+    """Runs one API-worker request for its capability through the budget-guarded router."""
+
+    model_config = {"arbitrary_types_allowed": True}
+    capability: str
+    fleet: Any  # FleetContext
+
+    async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
+        task = _task_from_state(ctx)
+        messages = [Message("system", task.get("system", "You are a careful software engineer. Be concise."))]
+        messages.append(Message("user", task["prompt"]))
+        loop = asyncio.get_running_loop()
+        try:
+            result, rec = await loop.run_in_executor(
+                None, lambda: self.fleet.router.complete(
+                    self.capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
+                    parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
+        except (BudgetExceeded, ProviderCreditExhausted) as e:
+            yield _event(ctx, self.name, f"BUDGET STOP: {e}", {"task_result": {"status": "budget_blocked", "error": str(e)}}, escalate=True)
+            return
+        except NoEligibleCandidate as e:
+            yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
+            return
+        payload = {
+            "status": "succeeded", "capability": self.capability, "model": rec.model, "provider": rec.provider,
+            "content": result.content, "tool_calls": result.tool_calls, "input_tokens": rec.input_tokens,
+            "cached_tokens": rec.cached_tokens, "output_tokens": rec.output_tokens, "cost_usd": rec.cost_usd,
+            "latency_s": rec.latency_s,
+        }
+        yield _event(ctx, self.name, result.content or "", {"task_result": payload})
+
+
+class ClaudeRoleAgent(BaseAgent):
+    """Runs one subscription-runtime invocation (CEO / Manager / Senior)."""
+
+    model_config = {"arbitrary_types_allowed": True}
+    role: str
+    fleet: Any  # FleetContext
+
+    async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
+        task = _task_from_state(ctx)
+        runtime = self.fleet.runtimes[self.role]
+        rec = ExecutionRecord(task_id=task["id"], parent_task_id=task.get("parent_id"), agent_role=self.role,
+                              capability=self.role, model=runtime.model, provider="claude_code",
+                              task_class=task.get("task_class", "unspecified"), runtime_kind="subscription",
+                              cost_source="subscription")
+        if not self.fleet.availability.available(runtime.name):
+            status = self.fleet.store.runtime(runtime.name)
+            self.fleet.telemetry.write(rec.finish("escalated", error=status.human()))
+            yield _event(ctx, self.name, status.human(),
+                         {"task_result": {"status": "waiting_runtime", "runtime": runtime.name,
+                                          "resets_at": status.unavailable_until, "message": status.human()}}, escalate=True)
+            return
+        try:
+            res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"),
+                                          allowed_tools=task.get("allowed_tools"))
+        except RuntimeLimited as e:
+            status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+            self.fleet.telemetry.write(rec.finish("escalated", error=status.human()))
+            yield _event(ctx, self.name, status.human(),
+                         {"task_result": {"status": "waiting_runtime", "runtime": runtime.name,
+                                          "resets_at": e.resets_at, "message": status.human()},
+                          "runtime_status": {runtime.name: status.human()}}, escalate=True)
+            return
+        except Exception as e:  # noqa: BLE001 - surfaced, never swallowed
+            self.fleet.telemetry.write(rec.finish("failed", error=str(e)))
+            yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
+            return
+        rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
+        rec.cost_usd = None  # subscription: nominal cost is informational only
+        self.fleet.telemetry.write(rec.finish("succeeded"))
+        yield _event(ctx, self.name, res.text, {"task_result": {
+            "status": "succeeded", "role": self.role, "model": res.model, "content": res.text,
+            "session_id": res.session_id, "num_turns": res.num_turns, "nominal_cost_usd": res.nominal_cost_usd,
+            "rate_limit": res.rate_limit}})
+
+
+class FleetDirector(BaseAgent):
+    """Root agent. Accepts a JSON task request, applies gates, dispatches to the right sub-agent.
+
+    Request shape (text of the user message):
+      {"title": "...", "required_role": "coding_worker|debug_worker|visual_worker|eval_worker|
+                                         technical_ceo|technical_manager|senior_engineer",
+       "task_class": "feature_coding", "prompt": "...", "system": "...", "requires_approval": false,
+       "parent_id": null, "max_tokens": 2048, "allowed_tools": [...]}
+    """
+
+    model_config = {"arbitrary_types_allowed": True}
+    fleet: Any  # FleetContext
+
+    async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
+        text = "".join(p.text or "" for p in (ctx.user_content.parts if ctx.user_content else []))
+        try:
+            req = json.loads(text)
+        except json.JSONDecodeError:
+            req = {"title": text[:60], "required_role": "coding_worker", "task_class": "unspecified", "prompt": text}
+        role = req.get("required_role", "coding_worker")
+        if role not in WORKER_ROLES + CLAUDE_ROLES:
+            yield _event(ctx, self.name, f"REJECTED: unknown required_role {role!r}")
+            return
+        task = Task(title=req.get("title", "untitled"), task_class=req.get("task_class", "unspecified"),
+                    required_role=role, spec=req, parent_id=req.get("parent_id"))
+        if req.get("id"):
+            task.id = req["id"]
+        if self.fleet.store.get(task.id) is None:
+            self.fleet.store.add(task)
+
+        approvals = ctx.session.state.get("approvals") or {}
+        if req.get("requires_approval") and not approvals.get(task.id):
+            task.status = "needs_approval"
+            self.fleet.store.update(task)
+            yield _event(ctx, self.name, f"APPROVAL REQUIRED for {task.id}: {task.title}. "
+                         f"Set state approvals[{task.id!r}]=true and resend.",
+                         {"task": {**req, "id": task.id}, "task_result": {"status": "needs_approval", "task_id": task.id}})
+            return
+
+        task.status, task.attempts = "running", task.attempts + 1
+        self.fleet.store.update(task)
+        state_task = {**req, "id": task.id, "parent_id": task.parent_id, "task_class": task.task_class}
+        yield _event(ctx, self.name, f"DISPATCH {task.id} -> {role}", {"task": state_task})
+
+        sub = next(a for a in self.sub_agents if a.name == role)
+        async for ev in sub.run_async(ctx):
+            yield ev
+
+        result = ctx.session.state.get("task_result") or {}
+        task.status = result.get("status", "failed")
+        task.result = result
+        task.error = result.get("error") or result.get("message")
+        task.blocked_on_runtime = result.get("runtime") if task.status == "waiting_runtime" else None
+        self.fleet.store.update(task)
+        yield _event(ctx, self.name, f"DONE {task.id} status={task.status}", {"last_task_id": task.id})
+
+
+def build_fleet_director(fleet: FleetContext, name: str = "fleet_director") -> FleetDirector:
+    subs: list[BaseAgent] = [WorkerAgent(name=r, capability=r, fleet=fleet, description=f"API worker: {r}") for r in WORKER_ROLES]
+    subs += [ClaudeRoleAgent(name=r, role=r, fleet=fleet, description=f"Claude Code subscription runtime: {r}")
+             for r in CLAUDE_ROLES if r in fleet.runtimes]
+    return FleetDirector(name=name, fleet=fleet, sub_agents=subs,
+                         description="Deterministic fleet control plane: gates, availability, dispatch")

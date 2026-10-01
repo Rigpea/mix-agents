@@ -30,9 +30,24 @@ uv run python scripts/refresh_prices.py          # refresh config/prices_openrou
 uv run python scripts/openrouter_admin.py list   # per-role key caps and usage
 ```
 
-Status: Phase 1 (OpenRouter) and Phase 2 (provider abstraction, budget guard,
-telemetry schema, static routing) are done. Next: Phase 3, Google ADK control
-plane.
+```bash
+uv run adk web mix_agents/orchestrator            # ADK dev UI; send a JSON task request
+```
+
+Task request shape (send as the user message):
+
+```json
+{"title": "add fn", "required_role": "coding_worker", "task_class": "feature_coding",
+ "prompt": "Write add(a, b).", "requires_approval": false}
+```
+
+`required_role` is one of `coding_worker | debug_worker | visual_worker |
+eval_worker` (API, budget-guarded, OpenRouter) or `technical_ceo |
+technical_manager | senior_engineer` (Claude Code subscription runtime).
+
+Status: Phases 1-3 done (OpenRouter, provider abstraction + budget guard,
+ADK control plane with approval gates and usage-limit scheduling). Next:
+Phase 4, agent role prompts and the Manager's decompose/review loop.
 
 ## Layout
 
@@ -49,7 +64,10 @@ mix-agents/
     budgets/       local hard-stop guard + price table (fail-closed)
     routing/       capability map + static router with fall-through
     telemetry/     ExecutionRecord schema + JSONL sink
-    agents/ orchestrator/ state/ dashboard/   (later phases)
+    orchestrator/  ADK agents: FleetDirector, WorkerAgent, ClaudeRoleAgent; app.py; agent.py (adk web entry)
+    state/         SQLite TaskStore + RuntimeAvailability (service-supplied reset timestamps)
+    providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
+    agents/ dashboard/   (later phases)
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks
   docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)
