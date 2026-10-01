@@ -10,7 +10,7 @@ from pathlib import Path
 from mix_agents import settings
 from mix_agents.budgets import BudgetGuard, PriceTable
 from mix_agents.providers.openrouter import OpenRouterClient
-from mix_agents.routing import Candidate, CapabilityMap, Router
+from mix_agents.routing import Candidate, CapabilityMap, RetryPolicy, Router
 from mix_agents.telemetry import TelemetrySink
 
 PRICES_PATH = settings.CONFIG_DIR / "prices_openrouter.json"
@@ -38,4 +38,5 @@ def build_router(*, ledger_path: Path | None = None, telemetry_path: Path | None
         return OpenRouterClient(key, base_url=settings.env().get("OPENROUTER_API_BASE", "https://openrouter.ai/api/v1"),
                                 routing=routing)
 
-    return Router(cmap, guard, sink, factory, has_key=lambda name: settings.secret(name) is not None)
+    retry = RetryPolicy.load(settings.CONFIG_DIR / "policies.yaml")
+    return Router(cmap, guard, sink, factory, has_key=lambda name: settings.secret(name) is not None, retry=retry)

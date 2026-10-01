@@ -6,6 +6,7 @@ reorder candidates from measured success/cost/latency in telemetry.
 """
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +20,8 @@ from mix_agents.providers import (
     CompletionResult,
     Message,
     ProviderError,
+    ProviderRateLimited,
+    ProviderUnavailable,
 )
 from mix_agents.providers.base import ProviderCreditExhausted
 from mix_agents.telemetry import ExecutionRecord, TelemetrySink
@@ -26,6 +29,18 @@ from mix_agents.telemetry import ExecutionRecord, TelemetrySink
 
 class NoEligibleCandidate(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    max_attempts: int = 3
+    backoff_base_s: float = 1.0
+    backoff_max_s: float = 20.0
+
+    @classmethod
+    def load(cls, path: Path) -> "RetryPolicy":
+        d = (yaml.safe_load(path.read_text()) or {}).get("provider_retry") or {}
+        return cls(int(d.get("max_attempts", 3)), float(d.get("backoff_base_s", 1.0)), float(d.get("backoff_max_s", 20.0)))
 
 
 @dataclass(frozen=True)
@@ -69,12 +84,28 @@ ClientFactory = Callable[[Candidate], Any]
 
 class Router:
     def __init__(self, cmap: CapabilityMap, guard: BudgetGuard, sink: TelemetrySink,
-                 client_factory: ClientFactory, has_key: Callable[[str], bool]):
+                 client_factory: ClientFactory, has_key: Callable[[str], bool],
+                 retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None):
         self.cmap = cmap
         self.guard = guard
         self.sink = sink
         self._factory = client_factory
         self._has_key = has_key
+        self.retry = retry or RetryPolicy()
+        self._sleep = sleep or time.sleep
+
+    def _call_with_retry(self, cand: Candidate, req: CompletionRequest) -> CompletionResult:
+        """Retry transient errors (429/5xx/network) on the same candidate with exponential backoff."""
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                return self._factory(cand).complete(req)
+            except (ProviderRateLimited, ProviderUnavailable) as e:
+                if attempt >= self.retry.max_attempts:
+                    raise
+                delay = min(self.retry.backoff_base_s * (2 ** (attempt - 1)), self.retry.backoff_max_s)
+                self._sleep(delay)
 
     def candidates(self, capability: str) -> list[Candidate]:
         try:
@@ -113,7 +144,7 @@ class Router:
                 self.sink.write(rec.finish("budget_blocked", error=str(e)))
                 raise
             try:
-                result = self._factory(cand).complete(req)
+                result = self._call_with_retry(cand, req)
             except ProviderCreditExhausted as e:
                 self.guard.release(rid)
                 self.sink.write(rec.finish("budget_blocked", error=f"gateway cap: {e}"))
@@ -165,7 +196,7 @@ class Router:
                                         reasoning=chosen.reasoning)
                 rid = self.guard.reserve(task_id=task_id, model=chosen.model, input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
                 try:
-                    result = self._factory(chosen).complete(req)
+                    result = self._call_with_retry(chosen, req)
                 except ProviderError:
                     self.guard.release(rid)
                     raise

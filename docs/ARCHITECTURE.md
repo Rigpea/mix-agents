@@ -209,3 +209,16 @@ machine-read configuration.
   pytest (3 passed), Manager accepted 0.95; task cost $0.00078; independent
   pytest in the sandbox confirmed 3 passed. Telemetry writes one record per
   tool-loop round plus an aggregate record that carries files/tests.
+- **2026-10-01** **Phases 6-7 done: retries/escalation hardening + limit scheduling.**
+  Router retries transient provider errors (429, 5xx, network) on the same
+  candidate with capped exponential backoff (`provider_retry` in
+  policies.yaml: 3 attempts, 1s base, 20s max) before falling through;
+  permanent 4xx errors and 402 never retry. `orchestrator/scheduler.py`
+  resumes `queued` and `waiting_runtime` tasks: it dispatches only when the
+  runtime's service-supplied reset has passed, sleeps until the earliest
+  known reset clamped to [60s, 30min], and stops (reporting the runtime)
+  when a reset is unknown rather than polling. `scripts/fleet.py` CLI:
+  status / task / objective / schedule. Live check: a normal SDK call
+  returned `RateLimitInfo{status: allowed, rate_limit_type: five_hour,
+  resets_at: <epoch>}`, so the parsed field is real service data.
+  Escalation reasons remain gated by policy (Phase 4).

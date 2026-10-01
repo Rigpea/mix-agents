@@ -1,1 +1,1 @@
-from .router import Candidate, CapabilityMap, NoEligibleCandidate, Router  # noqa: F401
+from .router import Candidate, CapabilityMap, NoEligibleCandidate, RetryPolicy, Router  # noqa: F401

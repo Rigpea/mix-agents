@@ -23,3 +23,17 @@ escalation:
     - unresolved_disagreement
     - major_refactor
     - reassign_chain_exhausted
+
+# Transient provider errors (429 / 5xx / network): retry the same candidate
+# with exponential backoff before falling through to the next candidate.
+provider_retry:
+  max_attempts: 3          # total attempts per candidate
+  backoff_base_s: 1.0      # 1s, 2s, 4s ...
+  backoff_max_s: 20.0
+
+# Scheduler: resumes queued and waiting_runtime work. It sleeps until the
+# earliest service-supplied reset timestamp; it never polls faster than
+# poll_floor_s and never waits longer than poll_ceiling_s between looks.
+scheduler:
+  poll_floor_s: 60
+  poll_ceiling_s: 1800

@@ -59,10 +59,19 @@ under `state/local/worktrees/`; workers only get path-confined tools
 diff and pytest results. Use `"sandbox_temp": true` instead of `repo` for a
 throwaway workspace.
 
-Status: Phases 1-5 done (OpenRouter, provider abstraction + budget guard,
-ADK control plane, agent roles + Manager loop, sandboxed tools with real
-edits and test runs). Next: Phase 6/7 hardening (retry policies on provider
-errors, scheduler that resumes `waiting_runtime` tasks at the reset time).
+CLI:
+
+```bash
+uv run python scripts/fleet.py status
+uv run python scripts/fleet.py objective "Add is_palindrome with tests" --temp
+uv run python scripts/fleet.py schedule --once     # resume queued / limit-blocked work
+```
+
+Status: Phases 1-7 done (OpenRouter; provider abstraction + budget guard;
+ADK control plane; agent roles + Manager loop; sandboxed tools; provider
+retry/backoff; usage-limit scheduling from service-supplied reset times).
+Next: Phase 8 budget hardening (per-objective caps, OpenRouter key-limit
+sync) and Phase 9 telemetry store + queries for the dashboard.
 
 ## Layout
 

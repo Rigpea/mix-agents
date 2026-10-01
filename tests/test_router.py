@@ -10,7 +10,9 @@ MSG = [Message("user", "hello")]
 
 
 def build(cmap, guard, sink, clients: dict[str, FakeClient], keys=("KEY_A", "KEY_B")) -> Router:
-    return Router(cmap, guard, sink, client_factory=lambda c: clients[c.model], has_key=lambda k: k in keys)
+    from mix_agents.routing import RetryPolicy
+    return Router(cmap, guard, sink, client_factory=lambda c: clients[c.model], has_key=lambda k: k in keys,
+                  retry=RetryPolicy(max_attempts=1))  # retry behaviour is covered in test_scheduler_and_retry.py
 
 
 def test_uses_first_candidate_and_records_everything(cmap, guard, sink):
