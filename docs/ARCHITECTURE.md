@@ -441,4 +441,24 @@ machine-read configuration.
   task by a different valid design can score low (Opus alone on
   design_migration chose a compatibility view and scored 0.4). The rubrics
   state the intended approach; the score measures agreement with it.
+- **2026-10-01** **Suite night1 measured (33 tasks x 4 arms = 132 runs, 23:56-01:46).**
+  Pass rates: pipeline 29/33 (88%), Fable alone 32/33, Opus alone 32/33, one
+  cheap worker alone 27/33. Per arm totals: pipeline $0.13 API + ~$2.54
+  nominal subscription, 162k frontier tokens; Fable alone ~$7.94 nominal,
+  1.04M frontier tokens; Opus alone ~$3.11 nominal, 897k frontier tokens;
+  worker alone $0.06 API, 0 frontier tokens. By category: coding+debugging
+  (12 hidden-test tasks) pipeline 12/12, Opus 12/12, Fable 11/12, worker
+  10/12; design (rubric) Fable 5/5, worker 5/5, pipeline 4/5, Opus 4/5;
+  explanation all arms 6/6 (avg rubric 0.83 pipeline vs 0.97 frontier);
+  maths Fable/Opus 10/10, pipeline 7/10, worker 6/10. Of the pipeline's 4
+  failures, 3 were the maths token-cap harness bug (caveated, re-run in
+  night1-fix with the fix) and 1 a design answer missing rubric items. Of the
+  frontier arms' 2 failures, 1 was a prompt ambiguity and 1 a valid
+  alternative design the rubric did not credit. Reading: on code, the
+  pipeline reaches frontier correctness at ~20% of the frontier tokens, but
+  its nominal subscription cost per task is about equal to Opus alone and it
+  is ~4x slower; on short Q&A the cheap tier is adequate for explanations and
+  maths (once the cap bug is fixed) and slightly weaker on design. The levers
+  now in place for the next suites: evidence-backed auto-accept, tool-loop
+  elision, provider health, Q&A scores feeding the ranker.
 
