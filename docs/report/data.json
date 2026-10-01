@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-01 06:57:03",
+ "generated_at": "2026-10-01 06:58:08",
  "bench": {
   "summary": {
    "runs": 374,
@@ -10112,6 +10112,11 @@
  ],
  "commits": [
   {
+   "hash": "4490193",
+   "date": "2026-10-01",
+   "subject": "Verification pass for cheap answers (material errors -> one revision) in chat and bench; improve cycle 17 outputs (4/5); decision log"
+  },
+  {
    "hash": "a3c2fde",
    "date": "2026-10-01",
    "subject": "improve cycle 16 outputs (5/5 pipeline); finding for cycles 14-16; report"
@@ -10517,7 +10522,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 129,
+ "test_count": 132,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }
