@@ -236,6 +236,8 @@ class ManagerAgent(BaseAgent):
                         verdict = Verdict("retry", 0.0, f"reviewer output unparseable ({e}); produce a complete answer")
                     if verdict.verdict == "accept" and verdict.score < self.policy.threshold:
                         verdict = Verdict("retry", verdict.score, verdict.feedback or "score below acceptance threshold")
+                if hasattr(self.fleet.telemetry, "set_verdict"):
+                    self.fleet.telemetry.set_verdict(t.id, verdict.verdict, verdict.score)
                 yield _ev(ctx, self.name, f"REVIEW {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
 
                 if verdict.verdict == "accept":

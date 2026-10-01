@@ -10,7 +10,6 @@ from mix_agents.fleet import build_router
 from mix_agents.orchestrator.agents import CLAUDE_ROLES, FleetContext, build_fleet_director
 from mix_agents.providers.claude_runtime import ClaudeRuntime
 from mix_agents.state import RuntimeAvailability, TaskStore
-from mix_agents.telemetry import TelemetrySink
 
 STATE_DB = settings.STATE_DIR / "fleet.sqlite3"
 
@@ -22,8 +21,9 @@ def build_fleet_context(*, workspace: Path | None = None) -> FleetContext:
                             allow_api_fallback=settings.flag("MIX_ALLOW_ANTHROPIC_API_FALLBACK", False))
         for role in CLAUDE_ROLES
     }
-    return FleetContext(router=build_router(), store=store, availability=RuntimeAvailability(store),
-                        telemetry=TelemetrySink(settings.TELEMETRY_PATH), runtimes=runtimes)
+    router = build_router()
+    return FleetContext(router=router, store=store, availability=RuntimeAvailability(store),
+                        telemetry=router.sink, runtimes=runtimes)  # one store for API and subscription executions
 
 
 def build_app(name: str = "mix_agents") -> App:

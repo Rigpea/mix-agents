@@ -65,13 +65,15 @@ CLI:
 uv run python scripts/fleet.py status
 uv run python scripts/fleet.py objective "Add is_palindrome with tests" --temp
 uv run python scripts/fleet.py schedule --once     # resume queued / limit-blocked work
+uv run python scripts/fleet.py report              # measured success / cost / latency per model
 ```
 
-Status: Phases 1-7 done (OpenRouter; provider abstraction + budget guard;
-ADK control plane; agent roles + Manager loop; sandboxed tools; provider
-retry/backoff; usage-limit scheduling from service-supplied reset times).
-Next: Phase 8 budget hardening (per-objective caps, OpenRouter key-limit
-sync) and Phase 9 telemetry store + queries for the dashboard.
+Status: Phases 1-9 done (OpenRouter; provider abstraction + budget guard
+with project/objective/task caps and gateway key-credit checks; ADK control
+plane; agent roles + Manager loop; sandboxed tools; provider retry/backoff;
+usage-limit scheduling; SQLite telemetry with queries and `report`).
+Next: Phase 10 evaluation harness (real task set, scored runs per model
+through the eval key) feeding Phase 11 adaptive routing.
 
 ## Layout
 

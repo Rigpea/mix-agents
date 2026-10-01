@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "config"
 STATE_DIR = ROOT / "state" / "local"
 LEDGER_PATH = STATE_DIR / "spend_ledger.jsonl"
-TELEMETRY_PATH = STATE_DIR / "telemetry.jsonl"
+TELEMETRY_PATH = STATE_DIR / "telemetry.jsonl"   # legacy JSONL sink
+TELEMETRY_DB = STATE_DIR / "telemetry.sqlite3"
 
 
 def parse_dotenv(text: str) -> dict[str, str]:

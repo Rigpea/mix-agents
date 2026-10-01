@@ -222,3 +222,18 @@ machine-read configuration.
   returned `RateLimitInfo{status: allowed, rate_limit_type: five_hour,
   resets_at: <epoch>}`, so the parsed field is real service data.
   Escalation reasons remain gated by policy (Phase 4).
+- **2026-10-01** **Phases 8-9 done: budget hardening + telemetry store.**
+  Budget: a third cap, per objective (`MIX_BUDGET_PER_OBJECTIVE_CAP_USD`,
+  default $1), accumulates across all tasks of an objective; the ledger
+  records `objective_id`. Before dispatch the router also checks the
+  gateway's own remaining credit on the role key (`budgets/openrouter_keys.py`,
+  GET /api/v1/key, 60s cache, stale-on-failure) and refuses locally if the
+  worst-case estimate exceeds it, so a 402 never happens mid-task. Caps now:
+  project $5, objective $1, task $0.25, plus OpenRouter per-key monthly caps.
+  Telemetry: `telemetry/store.py` (SQLite, same write/read interface) is the
+  single store for API and subscription executions; queries: summary by
+  (capability, model), by task class, by objective, recent; the Manager's
+  verdict/score is attached to the task's execution row. `fleet.py report`
+  prints measured success rate, cost, latency, tests and reviewer score per
+  model. These measured rows are what Phase 11 adaptive routing will read;
+  no synthetic numbers exist anywhere.

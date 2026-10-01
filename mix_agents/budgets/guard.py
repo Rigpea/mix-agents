@@ -63,14 +63,18 @@ class PriceTable:
 
 
 class BudgetGuard:
-    def __init__(self, ledger_path: Path, hard_cap_usd: float, per_task_cap_usd: float, prices: PriceTable):
+    def __init__(self, ledger_path: Path, hard_cap_usd: float, per_task_cap_usd: float, prices: PriceTable,
+                 per_objective_cap_usd: float | None = None):
         self.ledger_path = ledger_path
         self.hard_cap = hard_cap_usd
         self.per_task_cap = per_task_cap_usd
+        self.per_objective_cap = per_objective_cap_usd
         self.prices = prices
         self._lock = threading.Lock()
         self._reserved: dict[str, float] = {}  # reservation_id -> estimate
         self._reserved_by_task: dict[str, float] = {}
+        self._reserved_by_objective: dict[str, float] = {}
+        self._reservation_objective: dict[str, str] = {}
 
     # ---- ledger -----------------------------------------------------------
     def _read_ledger(self) -> list[dict]:
@@ -92,8 +96,12 @@ class BudgetGuard:
     def spent_for_task(self, task_id: str) -> float:
         return sum(float(r.get("cost_usd") or 0.0) for r in self._read_ledger() if r.get("task_id") == task_id)
 
+    def spent_for_objective(self, objective_id: str) -> float:
+        return sum(float(r.get("cost_usd") or 0.0) for r in self._read_ledger() if r.get("objective_id") == objective_id)
+
     # ---- pre-flight ---------------------------------------------------------
-    def reserve(self, *, task_id: str, model: str, input_tokens: int, max_output_tokens: int) -> str:
+    def reserve(self, *, task_id: str, model: str, input_tokens: int, max_output_tokens: int,
+                objective_id: str | None = None) -> str:
         """Check caps and hold the worst-case estimate. Returns a reservation id."""
         est = self.prices.estimate(model, input_tokens, max_output_tokens)
         with self._lock:
@@ -103,8 +111,15 @@ class BudgetGuard:
             task_spent = self.spent_for_task(task_id) + self._reserved_by_task.get(task_id, 0.0)
             if task_spent + est > self.per_task_cap:
                 raise BudgetExceeded(f"task {task_id}", est, task_spent, self.per_task_cap)
+            if objective_id and self.per_objective_cap is not None:
+                obj_spent = self.spent_for_objective(objective_id) + self._reserved_by_objective.get(objective_id, 0.0)
+                if obj_spent + est > self.per_objective_cap:
+                    raise BudgetExceeded(f"objective {objective_id}", est, obj_spent, self.per_objective_cap)
+                self._reserved_by_objective[objective_id] = self._reserved_by_objective.get(objective_id, 0.0) + est
             rid = f"{task_id}:{time.time_ns()}"
             self._reserved[rid] = est
+            if objective_id:
+                self._reservation_objective[rid] = objective_id
             self._reserved_by_task[task_id] = task_spent + est - self.spent_for_task(task_id)
             return rid
 
@@ -113,6 +128,9 @@ class BudgetGuard:
             est = self._reserved.pop(reservation_id, 0.0)
             task_id = reservation_id.split(":", 1)[0]
             self._reserved_by_task[task_id] = max(0.0, self._reserved_by_task.get(task_id, 0.0) - est)
+            obj = self._reservation_objective.pop(reservation_id, None)
+            if obj:
+                self._reserved_by_objective[obj] = max(0.0, self._reserved_by_objective.get(obj, 0.0) - est)
 
     # ---- post-flight --------------------------------------------------------
     def record(self, reservation_id: str, *, task_id: str, model: str, provider: str,
@@ -122,7 +140,8 @@ class BudgetGuard:
         """Append actual spend. If the gateway gave no cost, fall back to the estimate."""
         est = self._reserved.get(reservation_id)
         row = {
-            "ts": time.time(), "task_id": task_id, "model": model, "provider": provider,
+            "ts": time.time(), "task_id": task_id, "objective_id": self._reservation_objective.get(reservation_id),
+            "model": model, "provider": provider,
             "input_tokens": input_tokens, "cached_tokens": cached_tokens, "output_tokens": output_tokens,
             "cost_usd": cost_usd if cost_usd is not None else est, "cost_source": "gateway" if cost_usd is not None else "estimate",
             "latency_s": round(latency_s, 3), "purpose": purpose, **(extra or {}),
@@ -137,4 +156,4 @@ class BudgetGuard:
         spent = self.spent_total()
         return {"hard_cap_usd": self.hard_cap, "spent_usd": round(spent, 6),
                 "remaining_usd": round(self.hard_cap - spent, 6), "reserved_usd": round(sum(self._reserved.values()), 6),
-                "per_task_cap_usd": self.per_task_cap}
+                "per_task_cap_usd": self.per_task_cap, "per_objective_cap_usd": self.per_objective_cap}

@@ -11,7 +11,8 @@ from mix_agents import settings
 from mix_agents.budgets import BudgetGuard, PriceTable
 from mix_agents.providers.openrouter import OpenRouterClient
 from mix_agents.routing import Candidate, CapabilityMap, RetryPolicy, Router
-from mix_agents.telemetry import TelemetrySink
+from mix_agents.budgets.openrouter_keys import KeyCredit
+from mix_agents.telemetry import TelemetryStore
 
 PRICES_PATH = settings.CONFIG_DIR / "prices_openrouter.json"
 CAPS_PATH = settings.CONFIG_DIR / "capabilities.yaml"
@@ -24,9 +25,11 @@ def build_router(*, ledger_path: Path | None = None, telemetry_path: Path | None
         ledger_path or settings.LEDGER_PATH,
         hard_cap_usd=settings.number("MIX_BUDGET_HARD_CAP_USD", 5.0),
         per_task_cap_usd=settings.number("MIX_BUDGET_PER_TASK_CAP_USD", 0.25),
+        per_objective_cap_usd=settings.number("MIX_BUDGET_PER_OBJECTIVE_CAP_USD", 1.0),
         prices=prices,
     )
-    sink = TelemetrySink(telemetry_path or settings.TELEMETRY_PATH)
+    sink = TelemetryStore(telemetry_path or settings.TELEMETRY_DB)
+    key_credit = KeyCredit(settings.secret, base_url=settings.env().get("OPENROUTER_API_BASE", "https://openrouter.ai/api/v1"))
     routing = dict(cmap.defaults.get("routing", {}))
 
     def factory(c: Candidate) -> OpenRouterClient:
@@ -39,4 +42,5 @@ def build_router(*, ledger_path: Path | None = None, telemetry_path: Path | None
                                 routing=routing)
 
     retry = RetryPolicy.load(settings.CONFIG_DIR / "policies.yaml")
-    return Router(cmap, guard, sink, factory, has_key=lambda name: settings.secret(name) is not None, retry=retry)
+    return Router(cmap, guard, sink, factory, has_key=lambda name: settings.secret(name) is not None, retry=retry,
+                  key_remaining=key_credit.remaining)

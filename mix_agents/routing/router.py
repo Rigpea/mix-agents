@@ -85,14 +85,27 @@ ClientFactory = Callable[[Candidate], Any]
 class Router:
     def __init__(self, cmap: CapabilityMap, guard: BudgetGuard, sink: TelemetrySink,
                  client_factory: ClientFactory, has_key: Callable[[str], bool],
-                 retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None):
+                 retry: "RetryPolicy | None" = None, sleep: Callable[[float], None] | None = None,
+                 key_remaining: Callable[[str], float | None] | None = None):
         self.cmap = cmap
+        self._key_remaining = key_remaining
         self.guard = guard
         self.sink = sink
         self._factory = client_factory
         self._has_key = has_key
         self.retry = retry or RetryPolicy()
         self._sleep = sleep or time.sleep
+
+    def _check_key_credit(self, cand: Candidate, req: CompletionRequest) -> None:
+        """Refuse locally if the gateway's remaining credit on this role key cannot cover the worst case."""
+        if self._key_remaining is None:
+            return
+        rem = self._key_remaining(cand.key_env)
+        if rem is None:
+            return
+        est = self.guard.prices.estimate(cand.model, req.approx_input_tokens(), req.max_tokens)
+        if est > rem:
+            raise BudgetExceeded(f"key {cand.key_env}", est, 0.0, rem)
 
     def _call_with_retry(self, cand: Candidate, req: CompletionRequest) -> CompletionResult:
         """Retry transient errors (429/5xx/network) on the same candidate with exponential backoff."""
@@ -133,7 +146,8 @@ class Router:
                                   capability=capability, model=cand.model, provider=cand.provider,
                                   task_class=task_class, retries=attempts)
             try:
-                rid = self.guard.reserve(task_id=task_id, model=cand.model,
+                self._check_key_credit(cand, req)
+                rid = self.guard.reserve(task_id=task_id, model=cand.model, objective_id=parent_task_id,
                                          input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
             except UnknownPrice as e:
                 # fail-closed for this model; another candidate may be priced
@@ -194,7 +208,9 @@ class Router:
                                         max_tokens=max_tokens or chosen.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096)),
                                         temperature=chosen.temperature if chosen.temperature is not None else float(self.cmap.defaults.get("temperature", 0.2)),
                                         reasoning=chosen.reasoning)
-                rid = self.guard.reserve(task_id=task_id, model=chosen.model, input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
+                self._check_key_credit(chosen, req)
+                rid = self.guard.reserve(task_id=task_id, model=chosen.model, objective_id=parent_task_id,
+                                         input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
                 try:
                     result = self._call_with_retry(chosen, req)
                 except ProviderError:

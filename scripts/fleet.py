@@ -5,6 +5,7 @@
   uv run python scripts/fleet.py task '{"required_role": "coding_worker", "prompt": "..."}'
   uv run python scripts/fleet.py objective "Add X with tests" [--repo /path] [--temp]
   uv run python scripts/fleet.py schedule [--once]           # resume queued / waiting_runtime work
+  uv run python scripts/fleet.py report [--task-class X]     # measured success / cost / latency per model
 """
 from __future__ import annotations
 
@@ -49,7 +50,15 @@ async def _submit(req: dict) -> dict:
 def cmd_status(_: argparse.Namespace) -> int:
     fleet = build_fleet_context()
     g = fleet.router.guard.status()
-    print(f"budget: spent ${g['spent_usd']:.4f} of ${g['hard_cap_usd']:.2f} (per-task cap ${g['per_task_cap_usd']:.2f})")
+    print(f"budget: spent ${g['spent_usd']:.4f} of ${g['hard_cap_usd']:.2f} "
+          f"(per-task cap ${g['per_task_cap_usd']:.2f}, per-objective cap ${g['per_objective_cap_usd']:.2f})")
+    from mix_agents.budgets.openrouter_keys import KeyCredit
+    kc = KeyCredit(settings.secret)
+    for env in ("OPENROUTER_KEY_CODING", "OPENROUTER_KEY_DEBUG", "OPENROUTER_KEY_VISUAL", "OPENROUTER_KEY_EVAL"):
+        info = kc.info(env)
+        if info:
+            print(f"key {env:22s} limit ${info.get('limit')}  remaining ${info.get('limit_remaining')}  "
+                  f"used this month ${info.get('usage_monthly')}")
     for rs in fleet.store.runtimes():
         print("runtime:", rs.human())
     tasks = fleet.store.list()[-10:]
@@ -101,6 +110,26 @@ def cmd_schedule(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(a: argparse.Namespace) -> int:
+    fleet = build_fleet_context()
+    ts = fleet.telemetry
+    if not hasattr(ts, "summary"):
+        print("telemetry store is not SQLite-backed"); return 1
+    rows = ts.summary(task_class=a.task_class)
+    print(f"{'capability':18s} {'model':34s} {'runs':>4s} {'ok%':>6s} {'cost$':>9s} {'avg$':>9s} {'lat s':>6s} {'tests+':>6s} {'tests-':>6s} {'score':>5s}")
+    for r in rows:
+        print(f"{(r['capability'] or '')[:18]:18s} {(r['model'] or '')[:34]:34s} {r['runs']:>4d} {100*r['success_rate']:>5.0f}% "
+              f"{r['cost_usd']:>9.5f} {r['avg_cost_usd']:>9.6f} {(r['avg_latency_s'] or 0):>6.2f} {r['tests_passed'] or 0:>6d} "
+              f"{r['tests_failed'] or 0:>6d} {('%.2f' % r['avg_manager_score']) if r['avg_manager_score'] is not None else '-':>5s}")
+    print("\nby task class:")
+    for r in ts.by_task_class():
+        print(f"  {r['task_class'] or '-':16s} {r['capability'] or '-':18s} {(r['model'] or '-')[:30]:30s} runs={r['runs']} ok={100*r['success_rate']:.0f}% cost=${r['cost_usd']:.5f}")
+    print("\nby objective:")
+    for r in ts.by_objective()[:10]:
+        print(f"  {r['objective_id']:16s} runs={r['runs']} ok={r['succeeded']} api_cost=${r['cost_usd']:.5f} subscription_calls={r['subscription_calls']}")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -108,6 +137,7 @@ def main() -> int:
     t = sub.add_parser("task"); t.add_argument("json"); t.set_defaults(fn=cmd_task)
     o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)
+    rp = sub.add_parser("report"); rp.add_argument("--task-class"); rp.set_defaults(fn=cmd_report)
     a = p.parse_args()
     return a.fn(a)
 
