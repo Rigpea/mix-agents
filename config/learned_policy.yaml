@@ -1,40 +1,40 @@
-generated_at: '2026-10-01T18:09:22Z'
+generated_at: '2026-10-01T18:20:29Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
 task_classes:
   bug_diagnosis:
-    fleet_pass_rate: 0.969
-    worker_direct_pass_rate: 0.581
+    fleet_pass_rate: 0.97
+    worker_direct_pass_rate: 0.594
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 67
+    evidence_runs: 69
   design:
-    fleet_pass_rate: 0.842
-    worker_direct_pass_rate: 0.711
+    fleet_pass_rate: 0.846
+    worker_direct_pass_rate: 0.718
     fable_direct_pass_rate: 0.8
     opus_direct_pass_rate: 0.8
-    evidence_runs: 96
+    evidence_runs: 98
     answer_tier: frontier
     cheap_path_runs: 11
     cheap_path_pass_rate: 0.455
     gap_vs_best_frontier: 0.345
   explanation:
-    fleet_pass_rate: 0.829
+    fleet_pass_rate: 0.833
+    worker_direct_pass_rate: 0.929
+    fable_direct_pass_rate: 1.0
+    opus_direct_pass_rate: 1.0
+    evidence_runs: 108
+    answer_tier: cheap
+    cheap_path_runs: 41
+    cheap_path_pass_rate: 0.854
+    gap_vs_best_frontier: 0.146
+  feature_coding:
+    fleet_pass_rate: 1.0
     worker_direct_pass_rate: 0.927
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 106
-    answer_tier: cheap
-    cheap_path_runs: 40
-    cheap_path_pass_rate: 0.85
-    gap_vs_best_frontier: 0.15
-  feature_coding:
-    fleet_pass_rate: 1.0
-    worker_direct_pass_rate: 0.925
-    fable_direct_pass_rate: 1.0
-    opus_direct_pass_rate: 1.0
-    evidence_runs: 109
+    evidence_runs: 111
     gap_vs_best_frontier: 0.0
   long_coding:
     fleet_pass_rate: 1.0
@@ -44,12 +44,12 @@ task_classes:
     evidence_runs: 13
     gap_vs_best_frontier: 0.0
   maths_reasoning:
-    fleet_pass_rate: 0.951
+    fleet_pass_rate: 0.952
     worker_direct_pass_rate: 1.0
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 1.0
-    evidence_runs: 101
+    evidence_runs: 103
     answer_tier: cheap
-    cheap_path_runs: 41
-    cheap_path_pass_rate: 0.951
-    gap_vs_best_frontier: 0.049
+    cheap_path_runs: 42
+    cheap_path_pass_rate: 0.952
+    gap_vs_best_frontier: 0.048
