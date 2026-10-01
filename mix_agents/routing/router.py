@@ -128,6 +128,8 @@ class Router:
         self.retry = retry or RetryPolicy()
         self._sleep = sleep or time.sleep
 
+    EMPTY_RETRY_MAX_TOKENS = 16384
+
     def _check_key_credit(self, cand: Candidate, req: CompletionRequest) -> None:
         """Refuse locally if the gateway's remaining credit on this role key cannot cover the worst case."""
         if self._key_remaining is None:
@@ -177,50 +179,62 @@ class Router:
         last_err: Exception | None = None
         attempts = 0
         for cand in ([forced] if forced else self.candidates(capability, task_class)):
-            req = CompletionRequest(
-                model=cand.model, messages=messages, tools=tools,
-                max_tokens=max_tokens or cand.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096)),
-                temperature=cand.temperature if cand.temperature is not None else float(self.cmap.defaults.get("temperature", 0.2)),
-                reasoning=cand.reasoning,
-            )
-            rec = ExecutionRecord(task_id=task_id, parent_task_id=parent_task_id, agent_role=capability,
-                                  capability=capability, model=cand.model, provider=cand.provider,
-                                  task_class=task_class, retries=attempts, source=source)
-            try:
-                self._check_key_credit(cand, req)
-                rid = self.guard.reserve(task_id=task_id, model=cand.model, objective_id=parent_task_id,
-                                         input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
-            except UnknownPrice as e:
-                # fail-closed for this model; another candidate may be priced
-                last_err = e
-                self.sink.write(rec.finish("failed", error=f"unknown price: {e}"))
-                continue
-            except BudgetExceeded as e:
-                self.sink.write(rec.finish("budget_blocked", error=str(e)))
-                raise
-            try:
-                result = self._call_with_retry(cand, req)
-            except ProviderCreditExhausted as e:
-                self.guard.release(rid)
-                self.sink.write(rec.finish("budget_blocked", error=f"gateway cap: {e}"))
-                raise
-            except ProviderError as e:
-                self.guard.release(rid)
-                attempts += 1
-                last_err = e
-                self.sink.write(rec.finish("failed", error=str(e)))
-                continue
-            self.guard.record(rid, task_id=task_id, model=result.model, provider=f"{cand.provider}/{result.provider}",
-                              input_tokens=result.input_tokens, cached_tokens=result.cached_tokens,
-                              output_tokens=result.output_tokens, cost_usd=result.cost_usd,
-                              latency_s=result.latency_s, extra={"capability": capability, "task_class": task_class})
-            rec.model, rec.provider = result.model, f"{cand.provider}/{result.provider}"
-            rec.input_tokens, rec.cached_tokens, rec.output_tokens = result.input_tokens, result.cached_tokens, result.output_tokens
-            rec.cost_usd = result.cost_usd
-            rec.cost_source = "gateway" if result.cost_usd is not None else "estimate"
-            rec.tool_calls = len(result.tool_calls)
-            self.sink.write(rec.finish("succeeded"))
-            return result, rec
+            base_max = max_tokens or cand.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096))
+            temperature = cand.temperature if cand.temperature is not None else float(self.cmap.defaults.get("temperature", 0.2))
+            # Shapes tried in order on THIS candidate when a reasoning model returns no content because its budget was
+            # consumed by thinking (finish_reason=length, empty content): double the budget, then disable reasoning.
+            shapes: list[tuple[int, bool | None]] = [(base_max, cand.reasoning)]
+            if cand.reasoning is not False:
+                shapes += [(min(base_max * 2, self.EMPTY_RETRY_MAX_TOKENS), cand.reasoning), (base_max, False)]
+            result = None
+            for shape_no, (mt, reasoning) in enumerate(shapes):
+                req = CompletionRequest(model=cand.model, messages=messages, tools=tools, max_tokens=mt, temperature=temperature,
+                                        reasoning=reasoning)
+                rec = ExecutionRecord(task_id=task_id, parent_task_id=parent_task_id, agent_role=capability,
+                                      capability=capability, model=cand.model, provider=cand.provider,
+                                      task_class=task_class, retries=attempts, source=source)
+                try:
+                    self._check_key_credit(cand, req)
+                    rid = self.guard.reserve(task_id=task_id, model=cand.model, objective_id=parent_task_id,
+                                             input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
+                except UnknownPrice as e:
+                    # fail-closed for this model; another candidate may be priced
+                    last_err = e
+                    self.sink.write(rec.finish("failed", error=f"unknown price: {e}"))
+                    break
+                except BudgetExceeded as e:
+                    self.sink.write(rec.finish("budget_blocked", error=str(e)))
+                    raise
+                try:
+                    result = self._call_with_retry(cand, req)
+                except ProviderCreditExhausted as e:
+                    self.guard.release(rid)
+                    self.sink.write(rec.finish("budget_blocked", error=f"gateway cap: {e}"))
+                    raise
+                except ProviderError as e:
+                    self.guard.release(rid)
+                    attempts += 1
+                    last_err = e
+                    self.sink.write(rec.finish("failed", error=str(e)))
+                    result = None
+                    break
+                self.guard.record(rid, task_id=task_id, model=result.model, provider=f"{cand.provider}/{result.provider}",
+                                  input_tokens=result.input_tokens, cached_tokens=result.cached_tokens,
+                                  output_tokens=result.output_tokens, cost_usd=result.cost_usd,
+                                  latency_s=result.latency_s, extra={"capability": capability, "task_class": task_class})
+                rec.model, rec.provider = result.model, f"{cand.provider}/{result.provider}"
+                rec.input_tokens, rec.cached_tokens, rec.output_tokens = result.input_tokens, result.cached_tokens, result.output_tokens
+                rec.cost_usd = result.cost_usd
+                rec.cost_source = "gateway" if result.cost_usd is not None else "estimate"
+                rec.tool_calls = len(result.tool_calls)
+                empty = not (result.content or "").strip() and not result.tool_calls and result.finish_reason == "length"
+                if empty and shape_no < len(shapes) - 1:
+                    self.sink.write(rec.finish("failed", error=f"empty content at max_tokens={mt} (reasoning consumed the budget); retrying"))
+                    last_err = ValueError("empty content (length)")
+                    result = None
+                    continue
+                self.sink.write(rec.finish("succeeded"))
+                return result, rec
         raise NoEligibleCandidate(f"all candidates for {capability!r} failed: {last_err}")
 
     def complete_with_tools(self, capability: str, messages: list[Message], *, tools: list[dict], tool_executor,

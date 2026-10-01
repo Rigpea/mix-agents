@@ -200,9 +200,10 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
         status, text = await _arm_direct(fleet, "technical_manager", "claude-opus-5-5", task, None)
         return status, text
     cap = "debug_worker" if task.category == "maths" else "front_desk"
+    qa_max = max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens   # reasoning needs headroom
     sys_prompt = ROLE_PROMPTS.get(cap, "You are a precise assistant.")
     msgs = [Message("system", sys_prompt), Message("user", task.prompt)]
-    res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=task.max_tokens, source="bench")
+    res, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
     answer = res.content or ""
     try:
         screen_msgs = [Message("system", SCREENER_SYSTEM.replace("code reviewer", "answer reviewer")),
@@ -212,7 +213,7 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
         v = parse_json_block(sres.content or "")
         if v.get("verdict") == "retry" and v.get("feedback"):
             msgs += [Message("assistant", answer), Message("user", f"Reviewer feedback: {v['feedback']}\nRevise and give a complete, corrected answer.")]
-            res2, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=task.max_tokens, source="bench")
+            res2, _ = fleet.router.complete(cap, msgs, task_id=f"bench-{task.id}", task_class=task.task_class, max_tokens=qa_max, source="bench")
             answer = res2.content or answer
     except (NoEligibleCandidate, ProviderError, ValueError):
         pass
@@ -268,7 +269,7 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
             return ("rounds_exhausted" if "rounds" in (rec.error or "") else "failed"), res.content or ""
         return "succeeded", res.content or ""
     res, _ = fleet.router.complete("debug_worker", [Message("system", sys_prompt), Message("user", task.prompt)], task_id=f"bench-{task.id}-worker",
-                                   task_class=task.task_class, max_tokens=task.max_tokens, forced=cand, source="eval")
+                                   task_class=task.task_class, max_tokens=cand.max_tokens or task.max_tokens, forced=cand, source="eval")
     return "succeeded", res.content or ""
 
 
