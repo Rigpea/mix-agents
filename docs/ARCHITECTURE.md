@@ -356,3 +356,10 @@ machine-read configuration.
   scratch dir with `tools=[]` plus an explicit disallow list. (5) A hard cap
   of 4 attempts per task across all tiers (`max_attempts_per_task`) bounds
   the worst case. Reviewer calls per task are therefore <= 4.
+- **2026-10-01** **Same prompt, after the fixes (measured):** objective
+  succeeded in 112s, 3 tasks (impl, tests, verification), first-try accepts
+  except one retry. Fable: 0 calls. Sonnet: 0 calls. Opus: 5 calls (1
+  decompose + 4 reviews), ~11k cached tokens TOTAL (vs ~214k before: running
+  reasoning roles tool-less in an empty scratch dir removed the Claude Code
+  repository context from every call), 3.5k output. Workers: $0.0077 API.
+  Nominal subscription usage fell from ~$1.50 (failed) to ~$0.26 (succeeded).
