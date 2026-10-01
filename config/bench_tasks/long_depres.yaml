@@ -1,0 +1,164 @@
+id: long_depres
+category: long
+capability: coding_worker
+task_class: long_coding
+prompt: 'Build a package dependency resolver with a lockfile and CLI, as a Python package named `depres` in this (currently
+  empty) repository. Python 3.12, standard library only. Put a short README.md at the root. Write your own tests under tests/
+  and run `python -m pytest -q -p no:cacheprovider` before finishing. Every public name below is part of the contract and
+  will be exercised by hidden tests; keep names, signatures and behaviours exact. Resolution must be deterministic and must
+  backtrack correctly.
+
+
+  Package layout (all required): `depres/__init__.py` exposing parse_version, format_version, Constraint, parse_constraint,
+  PackageIndex, resolve, ResolutionError, write_lock, read_lock, lock_is_current, why; modules `depres/errors.py`, `depres/version.py`,
+  `depres/index.py`, `depres/resolver.py`, `depres/lockfile.py`, `depres/explain.py`, `depres/cli.py`.
+
+
+  1. depres/errors.py
+
+  - `class ResolutionError(Exception)` with attribute `conflicts: list[str]` (constructor `ResolutionError(message, conflicts=None)`;
+  `conflicts` defaults to `[]`).
+
+
+  2. depres/version.py
+
+  - `parse_version(s: str) -> tuple[int, int, int]`: exactly three dot-separated non-negative integers (e.g. "1.2.3"); anything
+  else raises ValueError. `format_version(v: tuple) -> str` gives "1.2.3".
+
+  - `class Constraint`: built by `parse_constraint(s: str) -> Constraint`. `s` is "*" (allows everything) or a comma-separated
+  list of clauses, spaces allowed around operators and commas. Clause operators: `==`, `!=`, `>=`, `<=`, `>`, `<`, `^`, `~`.
+  `^X.Y.Z` means `>=X.Y.Z,<(X+1).0.0` when X > 0, and `>=0.Y.Z,<0.(Y+1).0` when X == 0. `~X.Y.Z` means `>=X.Y.Z,<X.(Y+1).0`.
+  Invalid syntax raises ValueError. `Constraint.allows(version: tuple) -> bool` is True when every clause holds. `str(constraint)`
+  returns the original string with spaces removed ("*" stays "*").
+
+
+  3. depres/index.py
+
+  - `class PackageIndex(data: dict)` where `data` maps package name -> {version string -> {dependency name -> constraint string}}.
+  `PackageIndex.load(path) -> PackageIndex` reads that structure from a JSON file.
+
+  - `versions(name) -> list[tuple]` sorted highest first; unknown name raises KeyError. `deps(name, version: tuple) -> dict[str,
+  str]`; unknown version raises KeyError. `names() -> list[str]` sorted.
+
+
+  4. depres/resolver.py
+
+  - `resolve(index: PackageIndex, requirements: dict[str, str]) -> dict[str, str]`: returns {name: version string} for every
+  package in the closure of the requirements. Rules: every chosen version must satisfy every constraint placed on it (from
+  the requirements and from every chosen package''s dependencies); among valid choices prefer the HIGHEST version; choose
+  packages in sorted name order and backtrack (try the next lower version of an earlier choice) when a later package cannot
+  be satisfied; the result is deterministic. A package name not in the index, or an unsatisfiable set, raises ResolutionError
+  whose `conflicts` lists at least one human-readable line naming the package that could not be satisfied (e.g. "c: no version
+  satisfies ^2.0.0 and ^1.0.0").
+
+
+  5. depres/lockfile.py
+
+  - `write_lock(path, requirements: dict[str, str], resolved: dict[str, str]) -> None` writes `json.dumps({"requirements":
+  requirements, "resolved": resolved}, sort_keys=True, indent=2)` plus a trailing newline.
+
+  - `read_lock(path) -> tuple[dict, dict]` returns `(requirements, resolved)`.
+
+  - `lock_is_current(lock_requirements: dict, requirements: dict) -> bool`: True when the two requirement dicts are equal
+  after normalising constraint strings with `str(parse_constraint(...))`.
+
+
+  6. depres/explain.py
+
+  - `why(index: PackageIndex, resolved: dict[str, str], requirements: dict[str, str], name: str) -> list[str]`: sorted list
+  of lines explaining why `name` is present: `"requirements require {name} {constraint}"` when it is a top-level requirement,
+  plus `"{pkg}@{version} requires {name} {constraint}"` for every resolved package whose dependencies include `name`. Empty
+  list when nothing requires it.
+
+
+  7. depres/cli.py
+
+  - `main(argv: list[str] | None = None) -> int` (argparse; `python -m depres.cli` works). All subcommands take `--index PATH`
+  (JSON index file).
+
+  - `resolve --index I --req NAME=CONSTRAINT [--req ...] [--lock PATH]`: prints `name==version` lines sorted by name; with
+  `--lock`, also writes the lockfile; returns 0. On ResolutionError prints `error: <first conflict line>` to stderr and returns
+  1.
+
+  - `why --index I --lock PATH NAME`: reads the lockfile and prints the `why` lines (one per line); returns 0; prints nothing
+  and returns 1 when NAME is not in the lock''s resolved set.
+
+  - `check --index I --lock PATH --req NAME=CONSTRAINT [--req ...]`: returns 0 and prints `ok` when the lock''s requirements
+  are current for the given requirements AND re-resolving gives the same resolved set; otherwise prints `stale` and returns
+  1.
+
+  - No arguments or an unknown subcommand returns 2 (catch SystemExit inside main). A `--req` value without `=` prints `error:
+  bad requirement` to stderr and returns 2.
+
+  '
+hidden_tests: "import json\n\nimport pytest\n\nfrom depres import (Constraint, PackageIndex, ResolutionError, format_version,\
+  \ lock_is_current, parse_constraint, parse_version,\n                    read_lock, resolve, why, write_lock)\n\nINDEX =\
+  \ {\n    \"a\": {\"2.0.0\": {\"c\": \"^2.0.0\"}, \"1.0.0\": {\"c\": \"^1.0.0\"}},\n    \"b\": {\"1.0.0\": {\"c\": \"^1.0.0\"\
+  }},\n    \"c\": {\"2.0.0\": {}, \"1.5.0\": {}, \"1.0.0\": {}},\n    \"d\": {\"0.3.1\": {\"e\": \"~1.2.0\"}, \"0.2.9\": {}},\n\
+  \    \"e\": {\"1.3.0\": {}, \"1.2.5\": {}, \"1.2.0\": {}},\n    \"lonely\": {\"1.0.0\": {}},\n}\n\n\n# ---- version / constraint\
+  \ ------------------------------------------------------------------------------------------\ndef test_parse_and_format_version():\n\
+  \    assert parse_version(\"1.2.3\") == (1, 2, 3) and format_version((10, 0, 7)) == \"10.0.7\"\n    for bad in (\"1.2\"\
+  , \"1.2.3.4\", \"a.b.c\", \"1.-2.3\", \"\"):\n        with pytest.raises(ValueError):\n            parse_version(bad)\n\n\
+  \ndef test_constraints_operators_caret_tilde_star():\n    assert parse_constraint(\"*\").allows((0, 0, 1)) and str(parse_constraint(\"\
+  *\")) == \"*\"\n    c = parse_constraint(\">=1.2.0, <2.0.0\")\n    assert str(c) == \">=1.2.0,<2.0.0\" and c.allows((1,\
+  \ 2, 0)) and c.allows((1, 9, 9)) and not c.allows((2, 0, 0)) and not c.allows((1, 1, 9))\n    assert parse_constraint(\"\
+  ==1.0.0\").allows((1, 0, 0)) and not parse_constraint(\"==1.0.0\").allows((1, 0, 1))\n    assert parse_constraint(\"!=1.0.0\"\
+  ).allows((1, 0, 1)) and not parse_constraint(\"!=1.0.0\").allows((1, 0, 0))\n    assert parse_constraint(\">1.0.0\").allows((1,\
+  \ 0, 1)) and not parse_constraint(\">1.0.0\").allows((1, 0, 0))\n    assert parse_constraint(\"<=1.0.0\").allows((1, 0,\
+  \ 0)) and not parse_constraint(\"<=1.0.0\").allows((1, 0, 1))\n    car = parse_constraint(\"^1.2.3\")\n    assert car.allows((1,\
+  \ 2, 3)) and car.allows((1, 99, 0)) and not car.allows((2, 0, 0)) and not car.allows((1, 2, 2))\n    car0 = parse_constraint(\"\
+  ^0.2.3\")\n    assert car0.allows((0, 2, 9)) and not car0.allows((0, 3, 0)) and not car0.allows((0, 2, 2))\n    til = parse_constraint(\"\
+  ~1.2.3\")\n    assert til.allows((1, 2, 9)) and not til.allows((1, 3, 0)) and not til.allows((1, 2, 2))\n    for bad in\
+  \ (\"\", \">>1.0.0\", \"1.0.0\", \"^1.2\", \">=1.0.0,,<2.0.0\"):\n        with pytest.raises(ValueError):\n            parse_constraint(bad)\n\
+  \n\n# ---- index -----------------------------------------------------------------------------------------------------------\n\
+  def test_index_load_versions_deps(tmp_path):\n    p = tmp_path / \"index.json\"; p.write_text(json.dumps(INDEX))\n    idx\
+  \ = PackageIndex.load(p)\n    assert idx.names() == [\"a\", \"b\", \"c\", \"d\", \"e\", \"lonely\"]\n    assert idx.versions(\"\
+  c\") == [(2, 0, 0), (1, 5, 0), (1, 0, 0)]\n    assert idx.deps(\"a\", (2, 0, 0)) == {\"c\": \"^2.0.0\"} and idx.deps(\"\
+  c\", (1, 0, 0)) == {}\n    with pytest.raises(KeyError):\n        idx.versions(\"nope\")\n    with pytest.raises(KeyError):\n\
+  \        idx.deps(\"a\", (9, 9, 9))\n\n\n# ---- resolver ---------------------------------------------------------------------------------------------------------\n\
+  def test_resolve_prefers_highest_and_follows_deps():\n    idx = PackageIndex(INDEX)\n    assert resolve(idx, {\"c\": \"\
+  *\"}) == {\"c\": \"2.0.0\"}\n    assert resolve(idx, {\"a\": \"*\"}) == {\"a\": \"2.0.0\", \"c\": \"2.0.0\"}\n    assert\
+  \ resolve(idx, {\"d\": \"*\"}) == {\"d\": \"0.3.1\", \"e\": \"1.2.5\"}\n    assert resolve(idx, {\"lonely\": \"==1.0.0\"\
+  }) == {\"lonely\": \"1.0.0\"}\n    assert resolve(idx, {}) == {}\n\n\ndef test_resolve_backtracks_on_diamond_conflict():\n\
+  \    idx = PackageIndex(INDEX)\n    # a@2 needs c^2 but b needs c^1: the resolver must step a down to 1.0.0 and pick the\
+  \ highest c in ^1\n    assert resolve(idx, {\"a\": \"*\", \"b\": \"*\"}) == {\"a\": \"1.0.0\", \"b\": \"1.0.0\", \"c\":\
+  \ \"1.5.0\"}\n    assert resolve(idx, {\"b\": \"*\", \"a\": \"*\"}) == {\"a\": \"1.0.0\", \"b\": \"1.0.0\", \"c\": \"1.5.0\"\
+  }   # order-independent\n\n\ndef test_resolve_conflict_and_unknown_raise_with_conflicts():\n    idx = PackageIndex(INDEX)\n\
+  \    with pytest.raises(ResolutionError) as ei:\n        resolve(idx, {\"a\": \"==2.0.0\", \"b\": \"*\"})\n    assert ei.value.conflicts\
+  \ and any(\"c\" in line for line in ei.value.conflicts)\n    with pytest.raises(ResolutionError) as ei2:\n        resolve(idx,\
+  \ {\"ghost\": \"*\"})\n    assert any(\"ghost\" in line for line in ei2.value.conflicts)\n    with pytest.raises(ResolutionError):\n\
+  \        resolve(idx, {\"c\": \">=3.0.0\"})\n\n\ndef test_resolve_deeper_backtracking():\n    idx = PackageIndex({\n   \
+  \     \"top\": {\"3.0.0\": {\"mid\": \"^2.0.0\"}, \"2.0.0\": {\"mid\": \"^1.0.0\"}, \"1.0.0\": {}},\n        \"mid\": {\"\
+  2.0.0\": {\"leaf\": \"==2.0.0\"}, \"1.1.0\": {\"leaf\": \"==1.0.0\"}, \"1.0.0\": {\"leaf\": \"==1.0.0\"}},\n        \"leaf\"\
+  : {\"2.0.0\": {}, \"1.0.0\": {}},\n        \"pin\": {\"1.0.0\": {\"leaf\": \"<2.0.0\"}},\n    })\n    assert resolve(idx,\
+  \ {\"top\": \"*\", \"pin\": \"*\"}) == {\"leaf\": \"1.0.0\", \"mid\": \"1.1.0\", \"pin\": \"1.0.0\", \"top\": \"2.0.0\"\
+  }\n\n\n# ---- lockfile / explain ------------------------------------------------------------------------------------------------\n\
+  def test_lockfile_roundtrip_and_currency(tmp_path):\n    p = tmp_path / \"deps.lock\"\n    reqs = {\"a\": \"*\", \"b\":\
+  \ \"*\"}; res = resolve(PackageIndex(INDEX), reqs)\n    write_lock(p, reqs, res)\n    text = p.read_text()\n    assert text.endswith(\"\
+  \\n\") and json.loads(text) == {\"requirements\": reqs, \"resolved\": res}\n    assert read_lock(p) == (reqs, res)\n   \
+  \ assert lock_is_current(reqs, {\"b\": \"*\", \"a\": \"*\"}) and lock_is_current({\"a\": \">=1.0.0, <2.0.0\"}, {\"a\": \"\
+  >=1.0.0,<2.0.0\"})\n    assert not lock_is_current(reqs, {\"a\": \"*\"}) and not lock_is_current(reqs, {\"a\": \"==1.0.0\"\
+  , \"b\": \"*\"})\n\n\ndef test_why_lines():\n    idx = PackageIndex(INDEX); reqs = {\"a\": \"*\", \"b\": \"*\"}; res = resolve(idx,\
+  \ reqs)\n    assert why(idx, res, reqs, \"c\") == [\"a@1.0.0 requires c ^1.0.0\", \"b@1.0.0 requires c ^1.0.0\"]\n    assert\
+  \ why(idx, res, reqs, \"a\") == [\"requirements require a *\"]\n    assert why(idx, res, reqs, \"zzz\") == []\n\n\n# ----\
+  \ cli ----------------------------------------------------------------------------------------------------------------\n\
+  def test_cli_resolve_lock_why_check(tmp_path, capsys):\n    from depres.cli import main\n    ip = tmp_path / \"index.json\"\
+  ; ip.write_text(json.dumps(INDEX)); lock = str(tmp_path / \"deps.lock\")\n    assert main([\"resolve\", \"--index\", str(ip),\
+  \ \"--req\", \"a=*\", \"--req\", \"b=*\", \"--lock\", lock]) == 0\n    assert capsys.readouterr().out.splitlines() == [\"\
+  a==1.0.0\", \"b==1.0.0\", \"c==1.5.0\"]\n    assert read_lock(lock) == ({\"a\": \"*\", \"b\": \"*\"}, {\"a\": \"1.0.0\"\
+  , \"b\": \"1.0.0\", \"c\": \"1.5.0\"})\n    assert main([\"why\", \"--index\", str(ip), \"--lock\", lock, \"c\"]) == 0\n\
+  \    assert capsys.readouterr().out.splitlines() == [\"a@1.0.0 requires c ^1.0.0\", \"b@1.0.0 requires c ^1.0.0\"]\n   \
+  \ assert main([\"why\", \"--index\", str(ip), \"--lock\", lock, \"nothere\"]) == 1 and capsys.readouterr().out == \"\"\n\
+  \    assert main([\"check\", \"--index\", str(ip), \"--lock\", lock, \"--req\", \"a=*\", \"--req\", \"b=*\"]) == 0 and capsys.readouterr().out.strip()\
+  \ == \"ok\"\n    assert main([\"check\", \"--index\", str(ip), \"--lock\", lock, \"--req\", \"a=*\"]) == 1 and capsys.readouterr().out.strip()\
+  \ == \"stale\"\n\n\ndef test_cli_errors(tmp_path, capsys):\n    from depres.cli import main\n    ip = tmp_path / \"index.json\"\
+  ; ip.write_text(json.dumps(INDEX))\n    assert main([\"resolve\", \"--index\", str(ip), \"--req\", \"a===2.0.0\", \"--req\"\
+  , \"b=*\"]) == 1      # NAME=CONSTRAINT splits at the first '=' \n    assert capsys.readouterr().err.startswith(\"error:\
+  \ \")\n    assert main([\"resolve\", \"--index\", str(ip), \"--req\", \"oops\"]) == 2 and \"error: bad requirement\" in\
+  \ capsys.readouterr().err\n    assert main([]) == 2 and main([\"frobnicate\"]) == 2\n"
+scoring: hidden_tests
+setup_files: {}
+max_rounds: 60
+test_timeout_s: 120
+profile: large
+direct_max_turns: 200
