@@ -143,3 +143,28 @@ async def test_budget_stop_ends_objective(cmap, guard, sink, policy):
     guard.hard_cap = 0.0000001
     _, state = await run_objective(build_fleet_director(fleet, policy=policy))
     assert state["objective_result"]["status"] == "budget_blocked"
+
+
+def test_plan_never_assigns_frontier_roles():
+    bad = json.dumps({"tasks": [{"key": "a", "title": "decide", "required_role": "technical_ceo", "prompt": "p"},
+                                {"key": "b", "title": "plan", "required_role": "technical_manager", "prompt": "p"},
+                                {"key": "c", "title": "impl", "required_role": "coding_worker", "prompt": "p"}]})
+    p = Plan.parse(bad, 12)
+    assert [t["required_role"] for t in p.tasks] == ["coding_worker", "coding_worker", "coding_worker"]
+    assert p.coerced == ["a:technical_ceo->coding_worker", "b:technical_manager->coding_worker"]
+
+
+@pytest.mark.asyncio
+async def test_claude_role_without_sandbox_gets_no_tools(cmap, guard, sink):
+    from mix_agents.orchestrator.agents import build_fleet_director
+    from tests.test_orchestrator import run_request
+    fleet, _ = fleet_with(cmap, guard, sink, [], [], ceo_script=["Decision"])
+    captured = {}
+    rt = fleet.runtimes["technical_ceo"]
+    orig = rt.run_async
+
+    async def spy(prompt, **kw):
+        captured.update(kw); return await orig(prompt, **kw)
+    rt.run_async = spy
+    _, state = await run_request(build_fleet_director(fleet), {"title": "d", "required_role": "technical_ceo", "task_class": "architecture", "prompt": "decide"})
+    assert state["task_result"]["status"] == "succeeded" and captured["allowed_tools"] == []

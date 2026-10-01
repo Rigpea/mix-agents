@@ -297,3 +297,34 @@ machine-read configuration.
 - **2026-10-01** Live soak: 3/3 objectives succeeded, $0.00802 API spend,
   soak-window ledger == telemetry ($0.012360 incl. rounds), zero
   violations. All 13 phases of the plan are implemented; 88 tests.
+- **2026-10-01** **Entry point (`fleet.py chat`).** Each prompt goes to the
+  cheapest layer that can handle it: a *front desk* capability (qwen3.7-flash,
+  $0.03/$0.13 per 1M; read-only repo tools when `--repo` is attached) answers
+  questions and decides whether the prompt is a BUILD request. Only then is
+  an objective opened (Opus plans/reviews, workers implement, CEO only via
+  gated escalation). While an objective runs, the agents' activity rows are
+  streamed as status lines ("which LLMs are running"). Every prompt ends
+  with a receipt computed from the telemetry rows it produced: calls, input/
+  cached/output tokens and API cost per (runtime, role, model); subscription
+  usage shown as nominal cost (not billed); the list of LLMs that ran.
+- **2026-10-01** **Two frontier-leak fixes found by the first live chat
+  build.** (1) The Manager's plan assigned a task directly to
+  `technical_ceo`; `Plan.parse` now coerces any role outside
+  {coding_worker, debug_worker, visual_worker, senior_engineer} to
+  coding_worker and reports it. The CEO is reachable only through the
+  policy-gated escalation path. (2) A Claude role without a sandbox inherited
+  Claude Code's default tool set (Fable ran 5 turns browsing our own working
+  directory); non-sandbox Claude calls now get `allowed_tools=[]`. CEO and
+  Manager turn caps set to 8 and 6. Also fixed: Manager rows were not
+  attributed to their objective (`parent_task_id`), and subscription rows now
+  record `nominal_cost_usd`.
+- **2026-10-01** **Honest cost assessment (measured, objectives so far).**
+  Fable (CEO): 0 calls in normal operation. Opus (Manager): 15 calls on 6
+  objectives, all plan/review, never implementation; per call ~10k (decompose)
+  to ~15k (review) *cached* input tokens come from the Claude Code harness
+  context, plus ~300-1200 output tokens; billed to the subscription, not the
+  API. Workers: ~60k in / ~7k out tokens for $0.0127 total API cost. So the
+  structural goal holds (frontier models never implement; Fable idle), but the
+  biggest frontier consumer is now the Manager's per-task review (10 of 15
+  calls). Next cost lever: a cheap first-pass reviewer with Opus only for
+  final acceptance or disagreement, and batching reviews per objective.

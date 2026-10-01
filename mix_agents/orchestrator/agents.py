@@ -167,7 +167,9 @@ class ClaudeRoleAgent(BaseAgent):
                 kw["allowed_tools"] = task.get("claude_tools") or ["Read", "Edit", "Write", "Glob", "Grep",
                                                                    "Bash(python -m pytest*)", "Bash(pytest*)", "Bash(uv run pytest*)"]
             else:
-                kw["allowed_tools"] = task.get("allowed_tools")
+                # No sandbox => reasoning only. Never inherit Claude Code's default tool set
+                # (that would let a frontier model browse/edit our own working directory).
+                kw["allowed_tools"] = list(task.get("allowed_tools") or [])
             res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"), **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
@@ -185,6 +187,7 @@ class ClaudeRoleAgent(BaseAgent):
             return
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
         rec.cost_usd = None  # subscription: nominal cost is informational only
+        rec.nominal_cost_usd = res.nominal_cost_usd
         self.fleet.telemetry.write(rec.finish("succeeded"))
         if act: act(task["id"], role=self.role, model=res.model, status="succeeded", detail=f"{res.num_turns} turns", tool_calls=res.num_turns)
         yield _event(ctx, self.name, res.text, {"task_result": {

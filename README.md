@@ -20,6 +20,17 @@ facts and verified model availability.
 - Never paste keys into chat, commits, logs or issues.
 - Worker agents never receive `.env`; only the provider layer reads it.
 
+## Talk to it
+
+```bash
+uv run python scripts/fleet.py chat --repo /path/to/project
+you> what does the budget guard do when a model has no price?     # answered by the cheap front desk
+you> add a Stack class in stack.py with tests                      # opens an objective: Opus plans, workers build
+```
+
+Each prompt prints a receipt: calls, tokens and API cost per LLM, subscription
+usage as nominal cost, and which LLMs ran. Status lines show agents as they run.
+
 ## Quick start
 
 ```bash
@@ -71,6 +82,7 @@ uv run python scripts/fleet.py routing             # adaptive candidate order an
 uv run python scripts/fleet.py lessons             # what reviews and evals taught the workers
 uv run python scripts/fleet.py dashboard           # command center at http://127.0.0.1:8765
 uv run python scripts/fleet.py reliability --live 3  # 10 offline fault scenarios + live soak with invariant checks
+uv run python scripts/fleet.py chat [--repo PATH] [-p "prompt"]   # entry point with per-LLM receipts
 ```
 
 Status: all 13 phases done. Evaluations and Manager verdicts are not idle
@@ -106,6 +118,7 @@ mix-agents/
     routing/adaptive.py  measured-outcome candidate ranking
     dashboard/     FastAPI server + static page: floors, budget, routing, lessons (live)
     reliability/   invariants + fault-injection scenarios (offline) and live soak
+    entry/         chat entry point: front desk -> objective, per-prompt receipts
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks
   docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)

@@ -11,6 +11,7 @@
   uv run python scripts/fleet.py lessons [--capability X]    # what reviews/evals taught the workers
   uv run python scripts/fleet.py dashboard [--port 8765]     # command center (reads real telemetry)
   uv run python scripts/fleet.py reliability [--live N]      # offline fault scenarios (+ N live objectives with invariant checks)
+  uv run python scripts/fleet.py chat [--repo PATH] [-p "one prompt"]   # the entry point: prompt, get a reply + per-LLM receipt
 """
 from __future__ import annotations
 
@@ -228,6 +229,35 @@ def cmd_reliability(a: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_chat(a: argparse.Namespace) -> int:
+    from mix_agents.entry import ChatSession
+    fleet = build_fleet_context()
+    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    session = ChatSession(fleet, policy, repo=a.repo)
+    g = fleet.router.guard.status()
+    print(f"mix-agents chat · repo={a.repo or '(none: builds use a temp sandbox)'} · project spend ${g['spent_usd']:.4f}/${g['hard_cap_usd']:.2f}")
+    print("type a question or a request; 'status' for budget/runtimes; 'quit' to exit\n")
+
+    def one(prompt: str) -> None:
+        if prompt.strip().lower() == "status":
+            cmd_status(a); return
+        reply, rc = session.handle(prompt)
+        print(f"\n{reply}\n\n{rc.render()}\n")
+
+    if a.prompt:
+        one(a.prompt); return 0
+    while True:
+        try:
+            prompt = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print(); return 0
+        if not prompt:
+            continue
+        if prompt.lower() in ("quit", "exit"):
+            return 0
+        one(prompt)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -241,6 +271,7 @@ def main() -> int:
     le = sub.add_parser("lessons"); le.add_argument("--capability"); le.set_defaults(fn=cmd_lessons)
     db = sub.add_parser("dashboard"); db.add_argument("--port", type=int, default=8765); db.set_defaults(fn=cmd_dashboard)
     rl = sub.add_parser("reliability"); rl.add_argument("--live", type=int, default=0); rl.set_defaults(fn=cmd_reliability)
+    ch = sub.add_parser("chat"); ch.add_argument("--repo"); ch.add_argument("-p", "--prompt"); ch.set_defaults(fn=cmd_chat)
     a = p.parse_args()
     return a.fn(a)
 

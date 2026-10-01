@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS executions (
   input_tokens INTEGER, cached_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, cost_source TEXT,
   retries INTEGER, tool_calls INTEGER, files_changed TEXT, tests_executed INTEGER, tests_passed INTEGER, tests_failed INTEGER,
   manager_verdict TEXT, manager_score REAL, escalation_reason TEXT, final_status TEXT, runtime_kind TEXT, error TEXT,
-  source TEXT DEFAULT 'fleet', score REAL
+  source TEXT DEFAULT 'fleet', score REAL, nominal_cost_usd REAL
 );
 CREATE TABLE IF NOT EXISTS activity (
   task_id TEXT PRIMARY KEY, objective_id TEXT, role TEXT, model TEXT, status TEXT, detail TEXT,
@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS ex_cap_model ON executions(capability, model);
 COLS = ["task_id", "parent_task_id", "agent_id", "agent_role", "capability", "model", "provider", "task_class", "started_at",
         "ended_at", "latency_s", "input_tokens", "cached_tokens", "output_tokens", "cost_usd", "cost_source", "retries",
         "tool_calls", "files_changed", "tests_executed", "tests_passed", "tests_failed", "manager_verdict", "manager_score",
-        "escalation_reason", "final_status", "runtime_kind", "error", "source", "score"]
+        "escalation_reason", "final_status", "runtime_kind", "error", "source", "score", "nominal_cost_usd"]
 
 
 class TelemetryStore:
@@ -53,7 +53,7 @@ class TelemetryStore:
         with self._lock:
             self._conn.executescript(SCHEMA)
             have = {r[1] for r in self._conn.execute("PRAGMA table_info(executions)").fetchall()}
-            for col, decl in (("source", "TEXT DEFAULT 'fleet'"), ("score", "REAL")):
+            for col, decl in (("source", "TEXT DEFAULT 'fleet'"), ("score", "REAL"), ("nominal_cost_usd", "REAL")):
                 if col not in have:
                     self._conn.execute(f"ALTER TABLE executions ADD COLUMN {col} {decl}")
             self._conn.commit()

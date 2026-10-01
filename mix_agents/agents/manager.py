@@ -59,10 +59,14 @@ class Policy:
                    escalate_to=e.get("to_role", "technical_ceo"), escalation_reasons=set(e.get("reasons") or []))
 
 
+PLAN_ROLES = ("coding_worker", "debug_worker", "visual_worker", "senior_engineer")
+
+
 @dataclass
 class Plan:
     tasks: list[dict]
     notes: str = ""
+    coerced: list[str] = field(default_factory=list)   # keys whose role was outside PLAN_ROLES
 
     @classmethod
     def parse(cls, text: str, max_tasks: int) -> "Plan":
@@ -73,14 +77,20 @@ class Plan:
         if len(tasks) > max_tasks:
             raise ValueError(f"plan has {len(tasks)} tasks > max {max_tasks}")
         keys = {t["key"] for t in tasks}
+        coerced = []
         for t in tasks:
             for req in ("key", "title", "required_role", "prompt"):
                 if not t.get(req):
                     raise ValueError(f"task missing {req}: {t}")
+            if t["required_role"] not in PLAN_ROLES:
+                # The Manager may never assign frontier roles (CEO/Manager) or unknown roles in a plan.
+                # Escalation to the CEO happens only through the gated review path.
+                coerced.append(f"{t['key']}:{t['required_role']}->coding_worker")
+                t["required_role"] = "coding_worker"
             for dep in t.get("depends_on") or []:
                 if dep not in keys:
                     raise ValueError(f"task {t['key']} depends on unknown {dep}")
-        return cls(tasks=tasks, notes=d.get("notes", ""))
+        return cls(tasks=tasks, notes=d.get("notes", ""), coerced=coerced)
 
     def ordered(self) -> list[dict]:
         done: list[str] = []
@@ -125,13 +135,13 @@ class ManagerAgent(BaseAgent):
     fleet: Any      # FleetContext
     policy: Any     # Policy
 
-    async def _manager_call(self, prompt: str, *, task_id: str, task_class: str) -> str:
+    async def _manager_call(self, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
         from mix_agents.telemetry import ExecutionRecord
         rt = self.fleet.runtimes[self.policy.runtime_role]
         act = getattr(self.fleet.telemetry, "set_activity", None)
         if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="running", detail=task_class, objective_id=task_id if task_class == "decompose" else None)
-        rec = ExecutionRecord(task_id=task_id, agent_role=self.policy.runtime_role, capability=self.policy.runtime_role,
-                              model=rt.model, provider="claude_code", task_class=task_class,
+        rec = ExecutionRecord(task_id=task_id, parent_task_id=objective_id, agent_role=self.policy.runtime_role,
+                              capability=self.policy.runtime_role, model=rt.model, provider="claude_code", task_class=task_class,
                               runtime_kind="subscription", cost_source="subscription")
         if not self.fleet.availability.available(rt.name):
             st = self.fleet.store.runtime(rt.name)
@@ -146,6 +156,7 @@ class ManagerAgent(BaseAgent):
             self.fleet.telemetry.write(rec.finish("failed", error=str(e)))
             raise
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
+        rec.nominal_cost_usd = res.nominal_cost_usd
         self.fleet.telemetry.write(rec.finish("succeeded"))
         if act: act(f"mgr-{task_id}-{task_class}", role=self.policy.runtime_role, model=rt.model, status="succeeded", detail=task_class, tool_calls=res.num_turns)
         return res.text
@@ -183,7 +194,7 @@ class ManagerAgent(BaseAgent):
         # 1. decompose
         try:
             plan = Plan.parse(await self._manager_call(decompose_prompt(objective, context, self.policy.max_tasks),
-                                                       task_id=obj_id, task_class="decompose"), self.policy.max_tasks)
+                                                       task_id=obj_id, task_class="decompose", objective_id=obj_id), self.policy.max_tasks)
         except RuntimeLimited as e:
             st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
             summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())
@@ -191,7 +202,8 @@ class ManagerAgent(BaseAgent):
         except ValueError as e:
             summary.update(status="failed", error=f"decompose: {e}")
             yield _ev(ctx, self.name, f"FAILED decompose: {e}", {"objective_result": summary}, escalate=True); return
-        yield _ev(ctx, self.name, f"PLAN {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered()), {"plan": plan.tasks})
+        yield _ev(ctx, self.name, f"PLAN {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered())
+                  + (f"  (role coerced: {', '.join(plan.coerced)})" if plan.coerced else ""), {"plan": plan.tasks})
 
         # 2. execute in dependency order
         outputs: dict[str, str] = {}
@@ -232,7 +244,7 @@ class ManagerAgent(BaseAgent):
                         evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
                                                           "test_output", "diff")} if sandbox is not None else None
                         verdict = Verdict.parse(await self._manager_call(review_prompt(task, output, attempt, evidence),
-                                                                         task_id=t.id, task_class="review"))
+                                                                         task_id=t.id, task_class="review", objective_id=obj_id))
                     except RuntimeLimited as e:
                         st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
                         summary.update(status="waiting_runtime", runtime=e.runtime, resets_at=e.resets_at, message=st.human())

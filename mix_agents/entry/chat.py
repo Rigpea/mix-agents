@@ -1,0 +1,191 @@
+"""Entry point: a prompt loop that routes each prompt to the cheapest layer that can handle it.
+
+Cost tiers per prompt (cheapest first):
+  1. front desk   - a cheap API model (config: front_desk) answers questions, reads the repo
+                    read-only when one is attached, and decides whether the prompt is a BUILD request
+  2. manager      - Claude Opus (subscription) plans/reviews only when a build objective is opened
+  3. workers      - cheap API models do the implementation inside the sandbox
+  4. CEO (Fable)  - only on policy-gated escalation
+Every prompt ends with a receipt computed from the telemetry rows it produced: calls, tokens and
+API cost per LLM, subscription usage shown as nominal (not billed), and which LLMs ran.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+
+from mix_agents.agents.manager import parse_json_block
+from mix_agents.budgets import BudgetExceeded
+from mix_agents.providers import Message
+from mix_agents.providers.base import ProviderError
+from mix_agents.routing import NoEligibleCandidate
+from mix_agents.tools import Sandbox, ToolRunner
+
+FRONT_DESK_SYSTEM = """You are the front desk of an AI software-development organization. Be accurate and brief.
+You can answer questions directly (including about the attached repository, using list_files/read_file when present).
+Expensive planning and implementation are done by other agents only when the user asks for work to be done.
+Always answer with ONLY a JSON object:
+{"kind": "answer" | "build",
+ "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
+ "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
+ "needs_approval": false}
+Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
+Questions, explanations, status checks and advice are kind=answer."""
+
+
+@dataclass
+class Receipt:
+    prompt: str
+    kind: str
+    started_at: float
+    ended_at: float = 0.0
+    lines: list[dict] = field(default_factory=list)      # per (runtime_kind, role, model)
+    api_cost_usd: float = 0.0
+    nominal_subscription_usd: float = 0.0
+    models_ran: list[str] = field(default_factory=list)
+    status: str = "ok"
+    objective_result: dict | None = None
+
+    def render(self) -> str:
+        dur = self.ended_at - self.started_at
+        out = [f"--- receipt ({self.kind}, {dur:.1f}s) ---",
+               f"{'runtime':12s} {'role':18s} {'model':32s} {'calls':>5s} {'in':>7s} {'cached':>7s} {'out':>6s} {'cost':>12s}"]
+        for l in self.lines:
+            cost = f"${l['cost_usd']:.5f}" if l["runtime_kind"] == "api" else f"sub (~${l['nominal_usd']:.4f})"
+            out.append(f"{l['runtime_kind']:12s} {l['role']:18s} {l['model'][:32]:32s} {l['calls']:>5d} {l['input_tokens']:>7d} {l['cached_tokens']:>7d} {l['output_tokens']:>6d} {cost:>12s}")
+        out.append(f"API cost this prompt: ${self.api_cost_usd:.5f}   subscription usage (nominal, not billed): ${self.nominal_subscription_usd:.4f}")
+        out.append(f"LLMs that ran: {', '.join(self.models_ran) or 'none'}")
+        return "\n".join(out)
+
+
+class ChatSession:
+    def __init__(self, fleet, policy, *, repo: Path | None = None, runner: InMemoryRunner | None = None,
+                 director=None, history_turns: int = 6, log=print):
+        self.fleet, self.policy, self.repo = fleet, policy, Path(repo).resolve() if repo else None
+        if director is None:
+            from mix_agents.orchestrator.agents import build_fleet_director
+            director = build_fleet_director(fleet, policy=policy)
+        self.runner = runner or InMemoryRunner(agent=director, app_name="mix_chat")
+        self.history: list[Message] = []
+        self.history_turns = history_turns
+        self.log = log
+        self._prompt_no = 0
+
+    # ---- accounting ----------------------------------------------------------------------------
+    def _last_row_id(self) -> int:
+        r = self.fleet.telemetry._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")
+        return int(r[0]["m"]) if r else 0
+
+    def _receipt(self, prompt: str, kind: str, started: float, since_id: int) -> Receipt:
+        rows = self.fleet.telemetry._rows("SELECT * FROM executions WHERE id > ? ORDER BY id", (since_id,))
+        with_rounds = {r["task_id"] for r in rows if r.get("source") == "round"}
+        agg: dict[tuple, dict] = {}
+        for r in rows:
+            # avoid double counting: tool-loop aggregates duplicate their rounds
+            if r.get("source") == "fleet" and r["task_id"] in with_rounds and r["runtime_kind"] == "api":
+                continue
+            k = (r["runtime_kind"], r["agent_role"], r["model"])
+            a = agg.setdefault(k, {"runtime_kind": k[0], "role": k[1], "model": k[2], "calls": 0, "input_tokens": 0,
+                                   "cached_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "nominal_usd": 0.0})
+            a["calls"] += 1
+            a["input_tokens"] += r["input_tokens"] or 0; a["cached_tokens"] += r["cached_tokens"] or 0; a["output_tokens"] += r["output_tokens"] or 0
+            a["cost_usd"] += r["cost_usd"] or 0.0; a["nominal_usd"] += r.get("nominal_cost_usd") or 0.0
+        rc = Receipt(prompt=prompt, kind=kind, started_at=started, ended_at=time.time(), lines=list(agg.values()))
+        rc.api_cost_usd = sum(l["cost_usd"] for l in rc.lines)
+        rc.nominal_subscription_usd = sum(l["nominal_usd"] for l in rc.lines if l["runtime_kind"] == "subscription")
+        rc.models_ran = sorted({l["model"] for l in rc.lines})
+        return rc
+
+    # ---- front desk ------------------------------------------------------------------------------
+    def _front_desk(self, prompt: str, prompt_id: str) -> dict:
+        messages = [Message("system", FRONT_DESK_SYSTEM + (f"\n\nAttached repository root: {self.repo}" if self.repo else ""))]
+        messages += self.history[-2 * self.history_turns:]
+        messages.append(Message("user", prompt))
+        if self.repo:
+            sb = Sandbox(root=self.repo)
+            tr = ToolRunner(sb, allowed={"list_files", "read_file"})
+            result, _ = self.fleet.router.complete_with_tools("front_desk", messages, tools=tr.specs(), tool_executor=tr.call,
+                                                              task_id=prompt_id, task_class="front_desk", max_rounds=6)
+        else:
+            result, _ = self.fleet.router.complete("front_desk", messages, task_id=prompt_id, task_class="front_desk")
+        try:
+            d = parse_json_block(result.content or "")
+        except ValueError:
+            d = {"kind": "answer", "answer": result.content or ""}
+        d.setdefault("kind", "answer")
+        return d
+
+    # ---- objective with live status --------------------------------------------------------------
+    async def _run_objective(self, objective: str, needs_approval: bool) -> dict:
+        req: dict[str, Any] = {"objective": objective}
+        if self.repo:
+            req["repo"] = str(self.repo)
+        else:
+            req["sandbox_temp"] = True
+        s = await self.runner.session_service.create_session(app_name=self.runner.app_name, user_id="chat")
+        stop = threading.Event()
+        seen: dict[str, str] = {}
+
+        def scan():
+            for a in reversed(self.fleet.telemetry.activities(since_s=600)):
+                key = a["task_id"]
+                if seen.get(key) != a["status"]:
+                    seen[key] = a["status"]
+                    self.log(f"  [{a['status']:14s}] {a['role']:18s} {a['model'] or '…':30s} {a['detail'][:60]}")
+
+        def watch():
+            while not stop.is_set():
+                scan()
+                stop.wait(1.0)
+
+        t = threading.Thread(target=watch, daemon=True); t.start()
+        try:
+            async for ev in self.runner.run_async(user_id="chat", session_id=s.id,
+                                                  new_message=types.Content(role="user", parts=[types.Part(text=json.dumps(req))])):
+                for p in (ev.content.parts if ev.content else []):
+                    if p.text and ev.author == "manager" and p.text.startswith(("PLAN", "REVIEW", "OBJECTIVE", "STOP")):
+                        self.log(f"  manager: {p.text[:110]}")
+        finally:
+            stop.set(); t.join(timeout=2)
+            scan()  # final pass so terminal states are always reported
+        s = await self.runner.session_service.get_session(app_name=self.runner.app_name, user_id="chat", session_id=s.id)
+        return s.state.get("objective_result") or {}
+
+    # ---- one prompt --------------------------------------------------------------------------------
+    def handle(self, prompt: str) -> tuple[str, Receipt]:
+        self._prompt_no += 1
+        pid = f"chat-{int(time.time())}-{self._prompt_no}"
+        started, since = time.time(), self._last_row_id()
+        try:
+            fd = self._front_desk(prompt, pid)
+        except (BudgetExceeded, ProviderError, NoEligibleCandidate) as e:
+            rc = self._receipt(prompt, "error", started, since); rc.status = "error"
+            return f"front desk unavailable: {e}", rc
+        kind = fd.get("kind", "answer")
+        if kind != "build" or not fd.get("objective"):
+            reply = fd.get("answer", "")
+            self.history += [Message("user", prompt), Message("assistant", reply)]
+            return reply, self._receipt(prompt, "answer", started, since)
+        self.log(f"  front desk: opening objective -> {fd['objective'][:100]}")
+        result = asyncio.run(self._run_objective(fd["objective"], bool(fd.get("needs_approval"))))
+        status = result.get("status", "failed")
+        parts = [f"{fd.get('answer', '')}".strip(), f"Objective {status}."]
+        for k, v in (result.get("tasks") or {}).items():
+            parts.append(f"  {k}: {v.get('status')} by {v.get('role')} in {v.get('attempts')} attempt(s)")
+        if result.get("files_changed"):
+            parts.append(f"  files changed: {', '.join(result['files_changed'])}" + (f" (branch {result['branch']})" if result.get("branch") else ""))
+        if result.get("message"):
+            parts.append(f"  {result['message']}")
+        reply = "\n".join(p for p in parts if p)
+        self.history += [Message("user", prompt), Message("assistant", reply[:800])]
+        rc = self._receipt(prompt, "build", started, since)
+        rc.objective_result, rc.status = result, status
+        return reply, rc

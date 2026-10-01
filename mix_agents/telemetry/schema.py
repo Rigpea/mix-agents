@@ -46,6 +46,7 @@ class ExecutionRecord:
     error: str | None = None
     source: str = "fleet"                # fleet | eval | round (per tool-loop round; ignored by ranking)
     score: float | None = None           # eval harness score 0..1 (hidden tests passed / total)
+    nominal_cost_usd: float | None = None  # subscription runs: what the API would have cost (client estimate, not billed)
 
     def finish(self, status: str, *, error: str | None = None) -> "ExecutionRecord":
         self.ended_at = time.time()

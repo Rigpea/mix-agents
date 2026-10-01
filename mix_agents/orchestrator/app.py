@@ -16,8 +16,9 @@ STATE_DB = settings.STATE_DIR / "fleet.sqlite3"
 
 def build_fleet_context(*, workspace: Path | None = None) -> FleetContext:
     store = TaskStore(STATE_DB)
+    turns = {"technical_ceo": 8, "technical_manager": 6, "senior_engineer": 40}   # CEO/Manager decide, they do not implement
     runtimes = {
-        role: ClaudeRuntime(role, cwd=workspace or settings.ROOT,
+        role: ClaudeRuntime(role, cwd=workspace or settings.ROOT, max_turns=turns[role],
                             allow_api_fallback=settings.flag("MIX_ALLOW_ANTHROPIC_API_FALLBACK", False))
         for role in CLAUDE_ROLES
     }
