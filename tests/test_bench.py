@@ -49,3 +49,16 @@ def test_rubric_score_penalises_material_errors():
     assert s == 0.8 and "errors=1" in d
     assert score_rubric({"items": [1, 0], "errors": ["a", "b", "c"]}, 2)[0] == 0.0       # floored
     assert score_rubric({"items": [1]}, 3)[0] == pytest.approx(1 / 3)                   # short lists padded with 0
+
+
+def test_set_score_targets_latest_row_of_role_and_feeds_ranking(tmp_path):
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    def rec(role, model, src="bench", status="succeeded"):
+        return ExecutionRecord(task_id="bench-design_x", agent_role=role, capability=role, model=model, provider="openrouter/H",
+                               task_class="design", source=src).finish(status)
+    ts.write(rec("front_desk", "qwen/a")); ts.write(rec("reviewer", "ds/b")); ts.write(rec("front_desk", "qwen/a"))
+    ts.set_score("bench-design_x", 0.4, role="front_desk")
+    rows = ts.read_all()
+    assert [r["score"] for r in rows] == [None, None, 0.4]                 # latest front_desk row only
+    st = ts.model_stats("front_desk")
+    assert st["qwen/a"]["n"] == 2 and st["qwen/a"]["successes"] == 1          # scored 0.4 counts as a failure; unscored as success

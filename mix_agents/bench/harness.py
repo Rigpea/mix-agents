@@ -311,6 +311,12 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             score, detail = _score_exact(out, task.answer or "")
         elif task.scoring == "rubric":
             score, detail = await _judge(fleet, task, out, judge_role)
+        if task.scoring != "hidden_tests" and hasattr(ts, "set_score"):
+            # Q&A arms: attach the measured score to the answering model's row so the ranker learns from it
+            if arm == "fleet":
+                ts.set_score(f"bench-{task.id}", score, role="debug_worker" if task.category == "maths" else "front_desk")
+            elif arm == "worker_direct":
+                ts.set_score(f"bench-{task.id}-worker", score, role="debug_worker")
         rec = _PENDING_WORKER_ROW.pop(task.id, None)
         if rec is not None:   # worker arm, sandboxed: persist the summary row with its measured score (eval-harness contract)
             rec.score = score

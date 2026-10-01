@@ -144,12 +144,24 @@ class TelemetryStore:
                 SELECT id FROM executions WHERE {cond} ORDER BY id DESC LIMIT 1)""", (verdict, score, *args))
             self._conn.commit()
 
+    def set_score(self, task_id: str, score: float, role: str | None = None) -> None:
+        """Attach a measured score (hidden tests / exact answer / rubric) to the latest non-round row of a task,
+        optionally restricted to the executing role, so benchmark outcomes count in the adaptive ranking."""
+        cond = "task_id=? AND COALESCE(source,'fleet') != 'round'"
+        args: list = [task_id]
+        if role:
+            cond += " AND agent_role=?"; args.append(role)
+        with self._lock:
+            self._conn.execute(f"""UPDATE executions SET score=? WHERE id = (
+                SELECT id FROM executions WHERE {cond} ORDER BY id DESC LIMIT 1)""", (score, *args))
+            self._conn.commit()
+
     # ---- data for adaptive routing ---------------------------------------------------------------
     def model_stats(self, capability: str, task_class: str | None = None) -> dict[str, dict]:
         """Per-model outcome counts for ranking. A run counts as a success only if it finished, was not
         rejected by the Manager (verdict retry/reassign), and any eval score is >= 0.5. Per-round tool-loop
         rows (source='round') are excluded."""
-        where = "WHERE capability=? AND source IN ('fleet','eval')"
+        where = "WHERE capability=? AND source IN ('fleet','eval','bench')"
         args: list = [capability]
         if task_class:
             where += " AND task_class=?"; args.append(task_class)
