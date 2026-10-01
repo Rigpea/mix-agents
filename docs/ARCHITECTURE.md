@@ -471,4 +471,19 @@ machine-read configuration.
   attempt cap over an edge case the prompt leaves open although hidden tests
   pass; the review prompt now says to flag, not reject over, an
   interpretation the acceptance criteria never specified.
+- **2026-10-01** **Improve cycle 1 (`fleet.py improve --sample 1`, under normal
+  budget caps) ran end to end:** 5 sampled tasks x (fleet, worker_direct),
+  learn, 10/10 reliability scenarios, report rebuilt. It found two more
+  defects. (1) Benchmark baseline: a task's starting files were written after
+  the sandbox's base commit, so evidence diffs showed them as new files and a
+  diagnose-only task with a "no files modified" criterion was rejected 4
+  times, each attempt re-running a hanging test for 120 s (826 s total).
+  Fixed: `Sandbox.commit_baseline()` after setup. (2) Judge calibration: the
+  v2 judge charged 0.2 for every listed error, uncapped, and its own notes
+  called them "minor inaccuracies"; complete answers scored 0.2-0.4. v3
+  grades each error material/minor; only material errors cost 0.2, capped at
+  0.4, so coverage stays the main signal. Every result carries a `scorer`
+  tag and the learner compares rubric runs scored the same way only; v2 runs
+  are caveated and excluded from learning. Suite night2-qa-v3 re-runs design
+  and explanation on all four arms under v3.
 
