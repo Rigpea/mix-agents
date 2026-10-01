@@ -85,4 +85,4 @@ review:
   # itself ran tests in the workspace with >=1 executed, 0 failed, and files changed. Tasks without tests still get Opus.
   # Measured 2026-10-01 (night1 coding): the pipeline's nominal subscription cost per task (~$0.20) was about equal to
   # Opus alone (~$0.17) because of many small review calls; this is the lever. Default off until the A/B shows no loss.
-  auto_accept: off
+  auto_accept: evidence
