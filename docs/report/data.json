@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-09-30 23:47:44",
+ "generated_at": "2026-09-30 23:53:22",
  "bench": {
   "summary": {
    "runs": 6,
@@ -670,6 +670,11 @@
  ],
  "commits": [
   {
+   "hash": "f9004f0",
+   "date": "2026-09-30",
+   "subject": "Phase C: report page (architecture, benchmarks, learned policy) + fleet.py improve/report-build"
+  },
+  {
    "hash": "a2647eb",
    "date": "2026-09-30",
    "subject": "Phase B: 4-arm benchmark harness, 33-task suite, learned policy loop"
@@ -755,7 +760,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 0,
+ "test_count": 111,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

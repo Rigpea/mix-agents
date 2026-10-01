@@ -104,6 +104,9 @@ def _last_id(ts) -> int:
 
 def _account(ts, since_id: int) -> tuple[list[dict], float, float, int, int]:
     rows = ts._rows("SELECT * FROM executions WHERE id > ? ORDER BY id", (since_id,))
+    # The blind judge scores the arm; its tokens are a measurement cost, not the arm's cost. Keep them out of the arm's
+    # totals (they would otherwise inflate frontier tokens on every non-fleet arm) and report them separately.
+    rows = [r for r in rows if not str(r["task_id"] or "").startswith("judge-")]
     with_rounds = {(r["task_id"], r["agent_role"]) for r in rows if r.get("source") == "round"}
     agg: dict[tuple, dict] = {}
     for r in rows:

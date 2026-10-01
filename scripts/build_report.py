@@ -7,6 +7,7 @@ Everything numeric comes from state/local/bench_results.jsonl, the telemetry sto
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -37,7 +38,7 @@ def report_data() -> dict:
     git_log = subprocess.run(["git", "log", "--pretty=%h|%ad|%s", "--date=short"], cwd=settings.ROOT, capture_output=True, text=True).stdout
     commits = [dict(zip(("hash", "date", "subject"), l.split("|", 2))) for l in git_log.splitlines() if "|" in l]
     tests = subprocess.run(["uv", "run", "pytest", "-q", "--co"], cwd=settings.ROOT, capture_output=True, text=True).stdout
-    n_tests = sum(1 for l in tests.splitlines() if "::" in l)
+    n_tests = sum(1 for l in tests.splitlines() if "::" in l) or sum(int(m.group(1)) for m in re.finditer(r"^tests/\S+: (\d+)$", tests, re.M))
     return {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "bench": {"summary": s, "runs": rows},
