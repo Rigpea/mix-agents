@@ -524,4 +524,16 @@ machine-read configuration.
   chat front desk and the benchmark's pipeline arm (task_class
   maths_reasoning). Cycle 8: pipeline 5/5; computed fib-mod answer 5 s / 1.5k
   tokens vs 141 s / 25k for the reasoning worker.
+- **2026-10-01** **Verification tasks were the cost sink.** In cycles 4, 7 and 10
+  the most expensive step of a coding objective was a Manager-planned
+  "verify against the spec and run the suite" task: open-ended re-running,
+  round exhaustion, blind retries, a reassign to deepseek-v4-pro ($0.045,
+  247 s) on a task the integration run already covers. Two changes: the
+  decompose prompt forbids separate verify/run-the-suite tasks (the harness
+  runs the whole suite after the last task and re-plans on failure), and a
+  round-exhausted attempt is judged on green tests alone
+  (`evidence_green`: tests executed, none failing) since a verification
+  task legitimately changes no files; skipping the Opus confirmation still
+  requires changed files (`evidence_backed`). Improve cycles now sample the
+  least-measured task per category so coverage widens.
 
