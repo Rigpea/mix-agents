@@ -1,36 +1,64 @@
 {
- "generated_at": "2026-09-30 23:57:33",
+ "generated_at": "2026-10-01 00:10:15",
  "bench": {
   "summary": {
-   "runs": 6,
+   "runs": 18,
    "suites": [
+    "night1",
     "smoke"
    ],
    "by_category": {
+    "coding|fable_direct": {
+     "runs": 3,
+     "pass_rate": 0.667,
+     "avg_score": 0.667,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.4557,
+     "avg_frontier_tokens": 63231,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 48.4,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
     "coding|fleet": {
-     "runs": 1,
+     "runs": 4,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.01272,
-     "avg_nominal_usd": 0.1858,
-     "avg_frontier_tokens": 11869,
-     "avg_cheap_tokens": 80690,
-     "avg_latency_s": 372.0,
+     "avg_api_usd": 0.00973,
+     "avg_nominal_usd": 0.1842,
+     "avg_frontier_tokens": 12807,
+     "avg_cheap_tokens": 86080,
+     "avg_latency_s": 200.8,
      "statuses": {
-      "succeeded": 1
+      "succeeded": 4
+     }
+    },
+    "coding|opus_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.1886,
+     "avg_frontier_tokens": 55340,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 33.0,
+     "statuses": {
+      "succeeded": 3
      }
     },
     "coding|worker_direct": {
-     "runs": 1,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.00358,
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.0028,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 47090,
-     "avg_latency_s": 37.5,
+     "avg_cheap_tokens": 36508,
+     "avg_latency_s": 33.5,
      "statuses": {
-      "succeeded": 1
+      "failed": 1,
+      "succeeded": 3
      }
     },
     "explanation|fleet": {
@@ -113,30 +141,57 @@
       "succeeded": 1
      }
     },
+    "feature_coding|fable_direct": {
+     "runs": 3,
+     "pass_rate": 0.667,
+     "avg_score": 0.667,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.4557,
+     "avg_frontier_tokens": 63231,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 48.4,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
     "feature_coding|fleet": {
-     "runs": 1,
+     "runs": 4,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.01272,
-     "avg_nominal_usd": 0.1858,
-     "avg_frontier_tokens": 11869,
-     "avg_cheap_tokens": 80690,
-     "avg_latency_s": 372.0,
+     "avg_api_usd": 0.00973,
+     "avg_nominal_usd": 0.1842,
+     "avg_frontier_tokens": 12807,
+     "avg_cheap_tokens": 86080,
+     "avg_latency_s": 200.8,
      "statuses": {
-      "succeeded": 1
+      "succeeded": 4
+     }
+    },
+    "feature_coding|opus_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.1886,
+     "avg_frontier_tokens": 55340,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 33.0,
+     "statuses": {
+      "succeeded": 3
      }
     },
     "feature_coding|worker_direct": {
-     "runs": 1,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.00358,
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.0028,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 47090,
-     "avg_latency_s": 37.5,
+     "avg_cheap_tokens": 36508,
+     "avg_latency_s": 33.5,
      "statuses": {
-      "succeeded": 1
+      "failed": 1,
+      "succeeded": 3
      }
     },
     "maths_reasoning|fleet": {
@@ -181,7 +236,8 @@
     "nominal_subscription_usd": 0,
     "tokens_frontier": 0,
     "tokens_cheap": 47090,
-    "detail": "hidden 5/5"
+    "detail": "hidden 5/5",
+    "note": null
    },
    {
     "suite": "smoke",
@@ -196,7 +252,8 @@
     "nominal_subscription_usd": 0.1858,
     "tokens_frontier": 11869,
     "tokens_cheap": 80690,
-    "detail": "hidden 5/5"
+    "detail": "hidden 5/5",
+    "note": null
    },
    {
     "suite": "smoke",
@@ -211,7 +268,8 @@
     "nominal_subscription_usd": 0.0162,
     "tokens_frontier": 2710,
     "tokens_cheap": 4172,
-    "detail": "[0, 0, 0, 0, 0] No answer was provided, so none of the rubric items are satisfied."
+    "detail": "[0, 0, 0, 0, 0] No answer was provided, so none of the rubric items are satisfied.",
+    "note": null
    },
    {
     "suite": "smoke",
@@ -226,7 +284,8 @@
     "nominal_subscription_usd": 0.0364,
     "tokens_frontier": 3075,
     "tokens_cheap": 5054,
-    "detail": "[1, 1, 1, 0, 0] Never suggests comparing general floats within a tolerance (epsilon). Calls SQLite REAL 'fine' for money, which is a float. Long and padded, not concise."
+    "detail": "[1, 1, 1, 0, 0] Never suggests comparing general floats within a tolerance (epsilon). Calls SQLite REAL 'fine' for money, which is a float. Long and padded, not concise.",
+    "note": null
    },
    {
     "suite": "smoke",
@@ -241,7 +300,8 @@
     "nominal_subscription_usd": 0,
     "tokens_frontier": 0,
     "tokens_cheap": 889,
-    "detail": "got '49' expected '49'"
+    "detail": "got '49' expected '49'",
+    "note": null
    },
    {
     "suite": "smoke",
@@ -256,7 +316,200 @@
     "nominal_subscription_usd": 0,
     "tokens_frontier": 0,
     "tokens_cheap": 1028,
-    "detail": "got '49' expected '49'"
+    "detail": "got '49' expected '49'",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 77.6,
+    "api_cost_usd": 0.002337,
+    "nominal_subscription_usd": 0.1174,
+    "tokens_frontier": 9776,
+    "tokens_cheap": 41404,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 39.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.5941,
+    "tokens_frontier": 61850,
+    "tokens_cheap": 0,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 38.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.2664,
+    "tokens_frontier": 63269,
+    "tokens_cheap": 0,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 47.9,
+    "api_cost_usd": 0.0042,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 60498,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 259.4,
+    "api_cost_usd": 0.020935,
+    "nominal_subscription_usd": 0.2369,
+    "tokens_frontier": 15467,
+    "tokens_cheap": 170851,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 38.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.3142,
+    "tokens_frontier": 52126,
+    "tokens_cheap": 0,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 28.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1421,
+    "tokens_frontier": 50984,
+    "tokens_cheap": 0,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 27.9,
+    "api_cost_usd": 0.00204,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 23743,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 94.3,
+    "api_cost_usd": 0.00294,
+    "nominal_subscription_usd": 0.1969,
+    "tokens_frontier": 14116,
+    "tokens_cheap": 51377,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "fable_direct",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 67.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.4588,
+    "tokens_frontier": 75718,
+    "tokens_cheap": 0,
+    "detail": "hidden 0/1 failing=['test_bus']",
+    "note": "Spec ambiguity, not a capability gap: the prompt did not state the handler signature; Fable chose handler(topic, payload), the hidden test calls handler(payload). Prompt clarified afterwards; task re-run in a follow-up suite."
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 32.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.1572,
+    "tokens_frontier": 51768,
+    "tokens_cheap": 0,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "night1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "worker_direct",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 20.5,
+    "api_cost_usd": 0.001385,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 14703,
+    "detail": "hidden 0/1 failing=['test_bus']",
+    "note": null
    }
   ]
  },
@@ -265,14 +518,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 53,
-   "succeeded": 53,
+   "runs": 63,
+   "succeeded": 63,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 14.246,
-   "input_tokens": 166,
-   "output_tokens": 51316,
+   "avg_latency_s": 13.914,
+   "input_tokens": 186,
+   "output_tokens": 60967,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -280,51 +533,67 @@
   },
   {
    "capability": "coding_worker",
-   "model": "qwen/qwen3-coder-next",
-   "runs": 15,
-   "succeeded": 15,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 16,
+   "succeeded": 16,
    "success_rate": 1.0,
-   "cost_usd": 0.018234,
-   "avg_cost_usd": 0.001216,
-   "avg_latency_s": 15.87,
-   "input_tokens": 126007,
-   "output_tokens": 8958,
-   "tool_calls": 60,
-   "tests_passed": 36,
+   "cost_usd": 0.023759,
+   "avg_cost_usd": 0.001485,
+   "avg_latency_s": 27.53,
+   "input_tokens": 131981,
+   "output_tokens": 16747,
+   "tool_calls": 71,
+   "tests_passed": 98,
    "tests_failed": 0,
-   "avg_manager_score": 0.59
+   "avg_manager_score": 0.8690909090909091
   },
   {
    "capability": "coding_worker",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 12,
-   "succeeded": 12,
+   "model": "qwen/qwen3-coder-next",
+   "runs": 16,
+   "succeeded": 16,
    "success_rate": 1.0,
-   "cost_usd": 0.020466,
-   "avg_cost_usd": 0.001706,
-   "avg_latency_s": 32.282,
-   "input_tokens": 107833,
-   "output_tokens": 12474,
-   "tool_calls": 62,
-   "tests_passed": 98,
+   "cost_usd": 0.020387,
+   "avg_cost_usd": 0.001274,
+   "avg_latency_s": 16.593,
+   "input_tokens": 138825,
+   "output_tokens": 10168,
+   "tool_calls": 64,
+   "tests_passed": 66,
    "tests_failed": 0,
-   "avg_manager_score": 0.915
+   "avg_manager_score": 0.6325
   },
   {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 12,
-   "succeeded": 12,
+   "runs": 15,
+   "succeeded": 15,
    "success_rate": 1.0,
-   "cost_usd": 0.034054,
-   "avg_cost_usd": 0.002838,
-   "avg_latency_s": 10.565,
-   "input_tokens": 85505,
-   "output_tokens": 22537,
-   "tool_calls": 70,
-   "tests_passed": 102,
+   "cost_usd": 0.041193,
+   "avg_cost_usd": 0.002746,
+   "avg_latency_s": 15.782,
+   "input_tokens": 119829,
+   "output_tokens": 32701,
+   "tool_calls": 84,
+   "tests_passed": 148,
    "tests_failed": 0,
-   "avg_manager_score": 0.9116666666666666
+   "avg_manager_score": 0.9199999999999999
+  },
+  {
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 14,
+   "succeeded": 14,
+   "success_rate": 1.0,
+   "cost_usd": 0.004049,
+   "avg_cost_usd": 0.000289,
+   "avg_latency_s": 2.17,
+   "input_tokens": 28320,
+   "output_tokens": 611,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "technical_ceo",
@@ -341,22 +610,6 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.03571428571428571
-  },
-  {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 7,
-   "succeeded": 7,
-   "success_rate": 1.0,
-   "cost_usd": 0.003383,
-   "avg_cost_usd": 0.000483,
-   "avg_latency_s": 1.217,
-   "input_tokens": 12146,
-   "output_tokens": 317,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
   },
   {
    "capability": "senior_engineer",
@@ -407,6 +660,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 3,
+   "succeeded": 2,
+   "success_rate": 0.667,
+   "cost_usd": 0.0154,
+   "avg_cost_usd": 0.005133,
+   "avg_latency_s": 35.957,
+   "input_tokens": 75429,
+   "output_tokens": 6894,
+   "tool_calls": 21,
+   "tests_passed": 4,
+   "tests_failed": 0,
+   "avg_manager_score": 0.47500000000000003
+  },
+  {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "runs": 3,
@@ -423,20 +692,36 @@
    "avg_manager_score": null
   },
   {
-   "capability": "coding_worker",
-   "model": "qwen/qwen3-coder-flash",
-   "runs": 2,
-   "succeeded": 2,
+   "capability": "direct:technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 3,
+   "succeeded": 3,
    "success_rate": 1.0,
-   "cost_usd": 0.002846,
-   "avg_cost_usd": 0.001423,
-   "avg_latency_s": 18.633,
-   "input_tokens": 14668,
-   "output_tokens": 1255,
-   "tool_calls": 9,
-   "tests_passed": 4,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 47.799,
+   "input_tokens": 262,
+   "output_tokens": 8774,
+   "tool_calls": 0,
+   "tests_passed": 0,
    "tests_failed": 0,
-   "avg_manager_score": 0.47500000000000003
+   "avg_manager_score": null
+  },
+  {
+   "capability": "direct:technical_manager",
+   "model": "claude-opus-5-5",
+   "runs": 3,
+   "succeeded": 3,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 32.307,
+   "input_tokens": 20,
+   "output_tokens": 8796,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "debug_worker",
@@ -471,6 +756,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "reviewer",
+   "model": "qwen/qwen3.7-flash",
+   "runs": 2,
+   "succeeded": 2,
+   "success_rate": 1.0,
+   "cost_usd": 0.000384,
+   "avg_cost_usd": 0.000192,
+   "avg_latency_s": 11.616,
+   "input_tokens": 3916,
+   "output_tokens": 2048,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "front_desk",
    "model": "deepseek/deepseek-v4.1-flash",
    "runs": 1,
@@ -485,31 +786,36 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
-  },
-  {
-   "capability": "reviewer",
-   "model": "qwen/qwen3.7-flash",
-   "runs": 1,
-   "succeeded": 1,
-   "success_rate": 1.0,
-   "cost_usd": 0.000176,
-   "avg_cost_usd": 0.000176,
-   "avg_latency_s": 14.142,
-   "input_tokens": 1442,
-   "output_tokens": 1024,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
   }
  ],
  "by_objective": [
   {
+   "objective_id": "bench-coding_flatten-5f72b7",
+   "runs": 4,
+   "cost_usd": 0.001775,
+   "succeeded": 4,
+   "subscription_calls": 1
+  },
+  {
+   "objective_id": "bench-coding_eventbus-6786a4",
+   "runs": 13,
+   "cost_usd": 0.003753,
+   "succeeded": 13,
+   "subscription_calls": 4
+  },
+  {
+   "objective_id": "bench-coding_duration-a19e6b",
+   "runs": 15,
+   "cost_usd": 0.022997,
+   "succeeded": 14,
+   "subscription_calls": 4
+  },
+  {
    "objective_id": "bench-coding_csvstats-8750c4",
-   "runs": 6,
-   "cost_usd": 0.00173,
-   "succeeded": 6,
-   "subscription_calls": 2
+   "runs": 9,
+   "cost_usd": 0.002842,
+   "succeeded": 9,
+   "subscription_calls": 3
   },
   {
    "objective_id": "bench-coding_csvstats-3bd3b6",
@@ -566,46 +872,25 @@
    "cost_usd": 0.002896,
    "succeeded": 4,
    "subscription_calls": 0
-  },
-  {
-   "objective_id": "obj-94458959",
-   "runs": 4,
-   "cost_usd": 0.003767,
-   "succeeded": 4,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "obj-1163041",
-   "runs": 4,
-   "cost_usd": 0.002682,
-   "succeeded": 4,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "obj-73376056",
-   "runs": 6,
-   "cost_usd": 0.005101,
-   "succeeded": 6,
-   "subscription_calls": 0
   }
  ],
  "provider_health": [
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 114,
-   "avg_latency_s": 2.96,
+   "n": 142,
+   "avg_latency_s": 2.77,
    "max_latency_s": 54.8,
-   "avg_cost_usd": 0.000403,
+   "avg_cost_usd": 0.000408,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 13,
-   "avg_latency_s": 3.49,
-   "max_latency_s": 31.7,
-   "avg_cost_usd": 0.000438,
+   "n": 26,
+   "avg_latency_s": 4.73,
+   "max_latency_s": 70.6,
+   "avg_cost_usd": 0.001185,
    "ignored": false
   },
   {
@@ -638,10 +923,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 9,
-   "avg_latency_s": 2.5,
-   "max_latency_s": 15.7,
-   "avg_cost_usd": 0.000347,
+   "n": 45,
+   "avg_latency_s": 5.36,
+   "max_latency_s": 70.2,
+   "avg_cost_usd": 0.000534,
    "ignored": false
   },
   {
@@ -656,10 +941,10 @@
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 10,
-   "avg_latency_s": 9.56,
+   "n": 11,
+   "avg_latency_s": 9.52,
    "max_latency_s": 36.9,
-   "avg_cost_usd": 0.000115,
+   "avg_cost_usd": 0.000123,
    "ignored": false
   }
  ],
@@ -740,9 +1025,41 @@
    "text": "No file was created. The harness shows 'Files changed: none', so stack.py does not exist in the repository root. Your summary has a write_file call written out as plain text (the <function=write_file> ... </tool_call> block), but it was never run. The code itself looks correct, so the only problem i",
    "count": 1,
    "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "There is a correctness bug in unsubscribe when the same handler is subscribed to the same topic more than once. Each entry is a plain tuple `(topic, handler)`, so two such subscriptions produce tuples that compare equal, and `list.remove(entry)` removes the first equal tuple it finds. That means `u1",
+   "count": 1,
+   "origin": "review:coding_worker:final"
   }
  ],
  "commits": [
+  {
+   "hash": "dc9d019",
+   "date": "2026-10-01",
+   "subject": "bench tasks: specify handler signature (eventbus) and non-canonical numerals (roman); both were spec ambiguities, not capability gaps"
+  },
+  {
+   "hash": "5305d29",
+   "date": "2026-10-01",
+   "subject": "bench: worker-arm row written once, scored, like the eval harness"
+  },
+  {
+   "hash": "ebf4367",
+   "date": "2026-10-01",
+   "subject": "bench: persist worker-arm summary row with score; label round exhaustion"
+  },
+  {
+   "hash": "5462047",
+   "date": "2026-09-30",
+   "subject": "tests: report builder"
+  },
+  {
+   "hash": "ff50441",
+   "date": "2026-09-30",
+   "subject": "docs: Phase A-D + provider health in ARCHITECTURE/README; report shows provider health"
+  },
   {
    "hash": "49ac37e",
    "date": "2026-09-30",
@@ -844,7 +1161,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 113,
+ "test_count": 114,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

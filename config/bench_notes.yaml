@@ -1,0 +1,7 @@
+# Caveats attached to recorded benchmark runs. Results are never edited or deleted; a note explains a result that
+# should not be read as a capability difference. Rendered next to the run in the report.
+notes:
+  - suite: night1
+    task_id: coding_eventbus
+    arm: fable_direct
+    note: "Spec ambiguity, not a capability gap: the prompt did not state the handler signature; Fable chose handler(topic, payload), the hidden test calls handler(payload). Prompt clarified afterwards; task re-run in a follow-up suite."

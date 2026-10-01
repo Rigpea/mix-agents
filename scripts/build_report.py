@@ -13,6 +13,8 @@ import sys
 import time
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mix_agents import settings  # noqa: E402
 from mix_agents.bench.learn import learned_policy, summarize  # noqa: E402
@@ -34,6 +36,11 @@ def report_data() -> dict:
                 continue
             rows.append({k: d.get(k) for k in ("suite", "task_id", "category", "arm", "score", "passed", "status", "latency_s",
                                                "api_cost_usd", "nominal_subscription_usd", "tokens_frontier", "tokens_cheap", "detail")})
+    notes_path = settings.CONFIG_DIR / "bench_notes.yaml"
+    notes = (yaml.safe_load(notes_path.read_text()) or {}).get("notes", []) if notes_path.exists() else []
+    by_key = {(n.get("suite"), n["task_id"], n["arm"]): n["note"] for n in notes}
+    for r in rows:
+        r["note"] = by_key.get((r["suite"], r["task_id"], r["arm"]))
     ts = TelemetryStore(settings.TELEMETRY_DB)
     git_log = subprocess.run(["git", "log", "--pretty=%h|%ad|%s", "--date=short"], cwd=settings.ROOT, capture_output=True, text=True).stdout
     commits = [dict(zip(("hash", "date", "subject"), l.split("|", 2))) for l in git_log.splitlines() if "|" in l]
