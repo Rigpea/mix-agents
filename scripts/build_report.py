@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Build the report data (JSON) consumed by the report page, and a standalone HTML snapshot.
+
+  uv run python scripts/build_report.py            # writes docs/report/data.json and docs/report/index.html
+Everything numeric comes from state/local/bench_results.jsonl, the telemetry store, the ledger and git history.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from mix_agents import settings  # noqa: E402
+from mix_agents.bench.learn import learned_policy, summarize  # noqa: E402
+from mix_agents.telemetry import TelemetryStore  # noqa: E402
+
+OUT = settings.ROOT / "docs" / "report"
+TEMPLATE = settings.ROOT / "mix_agents" / "dashboard" / "static" / "report.html"
+
+
+def report_data() -> dict:
+    results_path = settings.STATE_DIR / "bench_results.jsonl"
+    s = summarize(results_path)
+    rows = []
+    if results_path.exists():
+        for line in results_path.read_text().splitlines():
+            try:
+                d = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            rows.append({k: d.get(k) for k in ("suite", "task_id", "category", "arm", "score", "passed", "status", "latency_s",
+                                               "api_cost_usd", "nominal_subscription_usd", "tokens_frontier", "tokens_cheap", "detail")})
+    ts = TelemetryStore(settings.TELEMETRY_DB)
+    git_log = subprocess.run(["git", "log", "--pretty=%h|%ad|%s", "--date=short"], cwd=settings.ROOT, capture_output=True, text=True).stdout
+    commits = [dict(zip(("hash", "date", "subject"), l.split("|", 2))) for l in git_log.splitlines() if "|" in l]
+    tests = subprocess.run(["uv", "run", "pytest", "-q", "--co"], cwd=settings.ROOT, capture_output=True, text=True).stdout
+    n_tests = sum(1 for l in tests.splitlines() if "::" in l)
+    return {
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "bench": {"summary": s, "runs": rows},
+        "learned_policy": learned_policy(),
+        "telemetry_summary": ts.summary(),
+        "by_objective": ts.by_objective()[:12],
+        "lessons": ts._rows("SELECT capability, task_class, text, count, origin FROM lessons ORDER BY count DESC LIMIT 12"),
+        "commits": commits,
+        "test_count": n_tests,
+        "budget": {"keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"},
+    }
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    data = report_data()
+    (OUT / "data.json").write_text(json.dumps(data, indent=1, default=str))
+    html = TEMPLATE.read_text().replace("/*__EMBEDDED_DATA__*/", "window.__REPORT__ = " + json.dumps(data, default=str) + ";")
+    (OUT / "index.html").write_text(html)
+    print(f"wrote {OUT / 'index.html'} ({len(html) // 1024} KB) and data.json; bench runs: {data['bench']['summary']['runs']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

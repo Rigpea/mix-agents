@@ -80,4 +80,15 @@ def create_app(fleet=None) -> FastAPI:
     def index():
         return STATIC.read_text()
 
+    @app.get("/report", response_class=HTMLResponse)
+    def report():
+        return (STATIC.parent / "report.html").read_text()
+
+    @app.get("/api/report")
+    def api_report():
+        import importlib.util, sys
+        spec = importlib.util.spec_from_file_location("build_report", str(settings.ROOT / "scripts" / "build_report.py"))
+        mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)   # type: ignore[union-attr]
+        return JSONResponse(mod.report_data())
+
     return app

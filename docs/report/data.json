@@ -1,0 +1,762 @@
+{
+ "generated_at": "2026-09-30 23:47:44",
+ "bench": {
+  "summary": {
+   "runs": 6,
+   "suites": [
+    "smoke"
+   ],
+   "by_category": {
+    "coding|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01272,
+     "avg_nominal_usd": 0.1858,
+     "avg_frontier_tokens": 11869,
+     "avg_cheap_tokens": 80690,
+     "avg_latency_s": 372.0,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "coding|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00358,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 47090,
+     "avg_latency_s": 37.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "explanation|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.00051,
+     "avg_nominal_usd": 0.0364,
+     "avg_frontier_tokens": 3075,
+     "avg_cheap_tokens": 5054,
+     "avg_latency_s": 57.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "explanation|worker_direct": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.00494,
+     "avg_nominal_usd": 0.0162,
+     "avg_frontier_tokens": 2710,
+     "avg_cheap_tokens": 4172,
+     "avg_latency_s": 19.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00086,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1028,
+     "avg_latency_s": 3.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.001,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 889,
+     "avg_latency_s": 3.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "by_task_class": {
+    "explanation|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.00051,
+     "avg_nominal_usd": 0.0364,
+     "avg_frontier_tokens": 3075,
+     "avg_cheap_tokens": 5054,
+     "avg_latency_s": 57.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "explanation|worker_direct": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.00494,
+     "avg_nominal_usd": 0.0162,
+     "avg_frontier_tokens": 2710,
+     "avg_cheap_tokens": 4172,
+     "avg_latency_s": 19.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "feature_coding|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01272,
+     "avg_nominal_usd": 0.1858,
+     "avg_frontier_tokens": 11869,
+     "avg_cheap_tokens": 80690,
+     "avg_latency_s": 372.0,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "feature_coding|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00358,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 47090,
+     "avg_latency_s": 37.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths_reasoning|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00086,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1028,
+     "avg_latency_s": 3.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths_reasoning|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.001,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 889,
+     "avg_latency_s": 3.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   }
+  },
+  "runs": [
+   {
+    "suite": "smoke",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 37.5,
+    "api_cost_usd": 0.003583,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 47090,
+    "detail": "hidden 5/5"
+   },
+   {
+    "suite": "smoke",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 372.0,
+    "api_cost_usd": 0.012723,
+    "nominal_subscription_usd": 0.1858,
+    "tokens_frontier": 11869,
+    "tokens_cheap": 80690,
+    "detail": "hidden 5/5"
+   },
+   {
+    "suite": "smoke",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 19.4,
+    "api_cost_usd": 0.004938,
+    "nominal_subscription_usd": 0.0162,
+    "tokens_frontier": 2710,
+    "tokens_cheap": 4172,
+    "detail": "[0, 0, 0, 0, 0] No answer was provided, so none of the rubric items are satisfied."
+   },
+   {
+    "suite": "smoke",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 57.4,
+    "api_cost_usd": 0.000507,
+    "nominal_subscription_usd": 0.0364,
+    "tokens_frontier": 3075,
+    "tokens_cheap": 5054,
+    "detail": "[1, 1, 1, 0, 0] Never suggests comparing general floats within a tolerance (epsilon). Calls SQLite REAL 'fine' for money, which is a float. Long and padded, not concise."
+   },
+   {
+    "suite": "smoke",
+    "task_id": "math_modpow",
+    "category": "maths",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 3.8,
+    "api_cost_usd": 0.000996,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 889,
+    "detail": "got '49' expected '49'"
+   },
+   {
+    "suite": "smoke",
+    "task_id": "math_modpow",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 3.6,
+    "api_cost_usd": 0.000856,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1028,
+    "detail": "got '49' expected '49'"
+   }
+  ]
+ },
+ "learned_policy": {},
+ "telemetry_summary": [
+  {
+   "capability": "technical_manager",
+   "model": "claude-opus-5-5",
+   "runs": 51,
+   "succeeded": 51,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 14.313,
+   "input_tokens": 162,
+   "output_tokens": 49334,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.9266666666666667
+  },
+  {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 15,
+   "succeeded": 15,
+   "success_rate": 1.0,
+   "cost_usd": 0.018234,
+   "avg_cost_usd": 0.001216,
+   "avg_latency_s": 15.87,
+   "input_tokens": 126007,
+   "output_tokens": 8958,
+   "tool_calls": 60,
+   "tests_passed": 36,
+   "tests_failed": 0,
+   "avg_manager_score": 0.59
+  },
+  {
+   "capability": "debug_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 12,
+   "succeeded": 12,
+   "success_rate": 1.0,
+   "cost_usd": 0.034054,
+   "avg_cost_usd": 0.002838,
+   "avg_latency_s": 10.565,
+   "input_tokens": 85505,
+   "output_tokens": 22537,
+   "tool_calls": 70,
+   "tests_passed": 102,
+   "tests_failed": 0,
+   "avg_manager_score": 0.9116666666666666
+  },
+  {
+   "capability": "coding_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 11,
+   "succeeded": 11,
+   "success_rate": 1.0,
+   "cost_usd": 0.019315,
+   "avg_cost_usd": 0.001756,
+   "avg_latency_s": 33.787,
+   "input_tokens": 97169,
+   "output_tokens": 11095,
+   "tool_calls": 58,
+   "tests_passed": 98,
+   "tests_failed": 0,
+   "avg_manager_score": 0.91
+  },
+  {
+   "capability": "technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 9,
+   "succeeded": 9,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 59.874,
+   "input_tokens": 628,
+   "output_tokens": 19192,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.03571428571428571
+  },
+  {
+   "capability": "senior_engineer",
+   "model": "claude-sonnet-5-5",
+   "runs": 7,
+   "succeeded": 7,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 19.219,
+   "input_tokens": 46,
+   "output_tokens": 7762,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.3416666666666666
+  },
+  {
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 6,
+   "succeeded": 6,
+   "success_rate": 1.0,
+   "cost_usd": 0.003309,
+   "avg_cost_usd": 0.000552,
+   "avg_latency_s": 1.197,
+   "input_tokens": 10546,
+   "output_tokens": 275,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-30b-a3b-instruct",
+   "runs": 5,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.000687,
+   "avg_cost_usd": 0.000137,
+   "avg_latency_s": 6.765,
+   "input_tokens": 3753,
+   "output_tokens": 1571,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 10,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "front_desk",
+   "model": "qwen/qwen3.7-flash",
+   "runs": 5,
+   "succeeded": 5,
+   "success_rate": 1.0,
+   "cost_usd": 0.000719,
+   "avg_cost_usd": 0.000144,
+   "avg_latency_s": 14.38,
+   "input_tokens": 1051,
+   "output_tokens": 5291,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "debug_worker",
+   "model": "qwen/qwen3-coder-30b-a3b-instruct",
+   "runs": 3,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.000422,
+   "avg_cost_usd": 0.000141,
+   "avg_latency_s": 4.491,
+   "input_tokens": 4013,
+   "output_tokens": 521,
+   "tool_calls": 2,
+   "tests_passed": 1,
+   "tests_failed": 4,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 2,
+   "succeeded": 2,
+   "success_rate": 1.0,
+   "cost_usd": 0.002846,
+   "avg_cost_usd": 0.001423,
+   "avg_latency_s": 18.633,
+   "input_tokens": 14668,
+   "output_tokens": 1255,
+   "tool_calls": 9,
+   "tests_passed": 4,
+   "tests_failed": 0,
+   "avg_manager_score": 0.47500000000000003
+  },
+  {
+   "capability": "debug_worker",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 2,
+   "succeeded": 2,
+   "success_rate": 1.0,
+   "cost_usd": 0.003073,
+   "avg_cost_usd": 0.001537,
+   "avg_latency_s": 22.251,
+   "input_tokens": 21617,
+   "output_tokens": 1517,
+   "tool_calls": 16,
+   "tests_passed": 9,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "judge",
+   "model": "claude-opus-5-5",
+   "runs": 2,
+   "succeeded": 2,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 5.546,
+   "input_tokens": 4,
+   "output_tokens": 377,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "front_desk",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 1,
+   "succeeded": 1,
+   "success_rate": 1.0,
+   "cost_usd": 8.5e-05,
+   "avg_cost_usd": 8.5e-05,
+   "avg_latency_s": 32.745,
+   "input_tokens": 229,
+   "output_tokens": 213,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "reviewer",
+   "model": "qwen/qwen3.7-flash",
+   "runs": 1,
+   "succeeded": 1,
+   "success_rate": 1.0,
+   "cost_usd": 0.000176,
+   "avg_cost_usd": 0.000176,
+   "avg_latency_s": 14.142,
+   "input_tokens": 1442,
+   "output_tokens": 1024,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  }
+ ],
+ "by_objective": [
+  {
+   "objective_id": "bench-coding_csvstats-3bd3b6",
+   "runs": 2,
+   "cost_usd": 2.5e-05,
+   "succeeded": 2,
+   "subscription_calls": 1
+  },
+  {
+   "objective_id": "bench-coding_wordwrap-b9556c",
+   "runs": 9,
+   "cost_usd": 0.013489,
+   "succeeded": 9,
+   "subscription_calls": 3
+  },
+  {
+   "objective_id": "obj-40632408",
+   "runs": 13,
+   "cost_usd": 0.007142,
+   "succeeded": 13,
+   "subscription_calls": 4
+  },
+  {
+   "objective_id": "obj-70236955",
+   "runs": 13,
+   "cost_usd": 0.009489,
+   "succeeded": 13,
+   "subscription_calls": 5
+  },
+  {
+   "objective_id": "obj-28141031",
+   "runs": 18,
+   "cost_usd": 0.003562,
+   "succeeded": 18,
+   "subscription_calls": 14
+  },
+  {
+   "objective_id": "obj-48094452",
+   "runs": 21,
+   "cost_usd": 0.008787,
+   "succeeded": 21,
+   "subscription_calls": 15
+  },
+  {
+   "objective_id": "obj-81975041",
+   "runs": 13,
+   "cost_usd": 0.00329,
+   "succeeded": 13,
+   "subscription_calls": 9
+  },
+  {
+   "objective_id": "obj-59806880",
+   "runs": 4,
+   "cost_usd": 0.002896,
+   "succeeded": 4,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "obj-94458959",
+   "runs": 4,
+   "cost_usd": 0.003767,
+   "succeeded": 4,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "obj-1163041",
+   "runs": 4,
+   "cost_usd": 0.002682,
+   "succeeded": 4,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "obj-73376056",
+   "runs": 6,
+   "cost_usd": 0.005101,
+   "succeeded": 6,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "eval-20260930-220402",
+   "runs": 2,
+   "cost_usd": 0.000126,
+   "succeeded": 1,
+   "subscription_calls": 0
+  }
+ ],
+ "lessons": [
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "Answering in prose does not change the workspace: you must create or edit files with write_file and run the tests with run_command before finishing",
+   "count": 2,
+   "origin": "eval:qwen/qwen3-coder-30b-a3b-instruct"
+  },
+  {
+   "capability": "debug_worker",
+   "task_class": "bug_diagnosis",
+   "text": "Answering in prose does not change the workspace: you must create or edit files with write_file and run the tests with run_command before finishing",
+   "count": 1,
+   "origin": "eval:qwen/qwen3-coder-30b-a3b-instruct"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "The code in the diff looks correct. Push, pop, peek and is_empty all work, it uses LIFO order via list.append/pop, the IndexError messages are exact, is_empty returns a bool, and there are no imports. You don't need to change the code. The task still fails on evidence: (1) The reported tests show ex",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "The code in the diff is correct. It covers push, pop, peek and is_empty, uses LIFO order, raises IndexError with the exact messages, returns a bool from is_empty, and has no imports. The deliverable still fails on evidence, for the second time in a row. (1) The worker says stack.py is at /Users/rigs",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "The code in the diff looks correct and covers every acceptance criterion: Stack has push, pop, peek and is_empty, it stores items in a list, and pop/peek on an empty stack raise IndexError with the exact messages. I can't accept it yet because the harness recorded no test run (executed=0). Your own ",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "Still not acceptable, and this attempt ignored the previous instructions. Problems: (1) No test run was recorded again (executed=0). You did not paste the output or exit codes of the two commands you were asked to run. (2) I read /Users/rigs/Desktop/mix-agents/stack.py directly and the file does not",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "The code in the diff looks correct. It has class Stack with a list attribute `items`, uses LIFO order through append/pop, and raises IndexError with the exact messages 'pop from empty stack' and 'peek from empty stack'. is_empty returns a bool, there are no imports, and every method has a docstring.",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "The stack.py diff looks correct against every acceptance criterion. It defines class Stack with an `items` list. push appends and returns None. pop and peek follow LIFO order and raise IndexError with the exact messages 'pop from empty stack' and 'peek from empty stack'. is_empty returns `len(self.i",
+   "count": 1,
+   "origin": "review:coding_worker"
+  },
+  {
+   "capability": "senior_engineer",
+   "task_class": "feature_coding",
+   "text": "This is not accepted yet because no tests ran: executed=0 passed=0 failed=0. Reporting the block honestly instead of making up counts was the right call. The worker did nothing wrong. The environment blocked python3 because this non-interactive session has no way to approve the command. Two code rea",
+   "count": 1,
+   "origin": "review:senior_engineer"
+  },
+  {
+   "capability": "senior_engineer",
+   "task_class": "feature_coding",
+   "text": "Rejected. Worse than before: stack.py is NOT at the repository root. I tried to read /Users/rigs/Desktop/mix-agents/stack.py and got 'File does not exist'. Your summary says the file is there, that you made no changes and that `cat stack.py` ran, but that can't be true for this working tree. Most li",
+   "count": 1,
+   "origin": "review:senior_engineer"
+  },
+  {
+   "capability": "coding_worker",
+   "task_class": "feature_coding",
+   "text": "No file was created. The harness shows 'Files changed: none', so stack.py does not exist in the repository root. Your summary has a write_file call written out as plain text (the <function=write_file> ... </tool_call> block), but it was never run. The code itself looks correct, so the only problem i",
+   "count": 1,
+   "origin": "review:coding_worker"
+  }
+ ],
+ "commits": [
+  {
+   "hash": "a2647eb",
+   "date": "2026-09-30",
+   "subject": "Phase B: 4-arm benchmark harness, 33-task suite, learned policy loop"
+  },
+  {
+   "hash": "37d32ca",
+   "date": "2026-09-30",
+   "subject": "Phase A (overnight): long-task capability"
+  },
+  {
+   "hash": "fae7820",
+   "date": "2026-09-30",
+   "subject": "docs: measured result of the corrected live build"
+  },
+  {
+   "hash": "c98835f",
+   "date": "2026-09-30",
+   "subject": "Fix review spiral: harness-run evidence, fair reviewer rule, tool-less reasoning roles, attempt cap"
+  },
+  {
+   "hash": "ab45922",
+   "date": "2026-09-30",
+   "subject": "Escalation: CEO advises once (gated, tool-less), worker tier implements; never executes"
+  },
+  {
+   "hash": "aa0b39f",
+   "date": "2026-09-30",
+   "subject": "Entry point (chat) with per-LLM receipts; close two frontier-usage leaks"
+  },
+  {
+   "hash": "189e13e",
+   "date": "2026-09-30",
+   "subject": "Phase 13: reliability suite (invariants, fault scenarios, live soak) and verdict fix"
+  },
+  {
+   "hash": "7be7e04",
+   "date": "2026-09-30",
+   "subject": "Phase 12: live command center dashboard"
+  },
+  {
+   "hash": "615557c",
+   "date": "2026-09-30",
+   "subject": "Phases 10-11: evaluation harness and adaptive routing with a closed feedback loop"
+  },
+  {
+   "hash": "60c7c31",
+   "date": "2026-09-30",
+   "subject": "Phases 8-9: objective caps, gateway key-credit checks, SQLite telemetry store and report"
+  },
+  {
+   "hash": "927fb20",
+   "date": "2026-09-30",
+   "subject": "fleet CLI: make project importable when run as a script"
+  },
+  {
+   "hash": "a0e2bb4",
+   "date": "2026-09-30",
+   "subject": "Phases 6-7: provider retry/backoff, limit-aware scheduler, fleet CLI"
+  },
+  {
+   "hash": "f024113",
+   "date": "2026-09-30",
+   "subject": "Phase 5: sandboxed worker tools and real edits with test evidence"
+  },
+  {
+   "hash": "720a17f",
+   "date": "2026-09-30",
+   "subject": "Phase 4: agent roles and Manager loop (decompose, review, retry, reassign, escalate)"
+  },
+  {
+   "hash": "fbf5b40",
+   "date": "2026-09-30",
+   "subject": "Phase 3: Google ADK control plane with subscription runtimes and usage-limit scheduling"
+  },
+  {
+   "hash": "61a4937",
+   "date": "2026-09-30",
+   "subject": "Phase 2: provider abstraction, budget guard, telemetry schema, static router"
+  },
+  {
+   "hash": "6a44d0c",
+   "date": "2026-09-30",
+   "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
+  }
+ ],
+ "test_count": 0,
+ "budget": {
+  "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
+ }
+}

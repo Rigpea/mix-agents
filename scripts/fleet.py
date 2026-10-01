@@ -14,12 +14,15 @@
   uv run python scripts/fleet.py chat [--repo PATH] [-p "one prompt"]   # the entry point: prompt, get a reply + per-LLM receipt
   uv run python scripts/fleet.py bench [--arms a,b] [--categories c,d] [--tasks id,..] [--suite NAME]   # 4-arm benchmark
   uv run python scripts/fleet.py learn                       # turn benchmark results into config/learned_policy.yaml
+  uv run python scripts/fleet.py improve [--sample N]        # one evaluate->learn->verify cycle (run on a schedule)
+  uv run python scripts/fleet.py report-build                # rebuild docs/report (data.json + standalone index.html)
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -290,6 +293,44 @@ def cmd_learn(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_improve(a: argparse.Namespace) -> int:
+    """One continuous-improvement cycle: sample tasks across categories through the pipeline and the cheap-worker arm
+    (frontier arms only if --frontier), learn policy from ALL results, run the offline reliability suite, rebuild the report."""
+    import random
+    from mix_agents.bench import ARMS, learn_policy, load_bench_tasks, run_bench
+    from mix_agents.bench.learn import summarize
+    from mix_agents.reliability import run_all
+    fleet = build_fleet_context()
+    policy = Policy.load(settings.CONFIG_DIR / "policies.yaml")
+    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks")
+    by_cat = {}
+    for t in tasks:
+        by_cat.setdefault(t.category, []).append(t)
+    rng = random.Random()
+    sample = [t for cat, ts in by_cat.items() for t in rng.sample(ts, min(a.sample, len(ts)))]
+    arms = ("fleet", "worker_direct") + (("fable_direct", "opus_direct") if a.frontier else ())
+    suite = f"improve-{__import__('time').strftime('%Y%m%d-%H%M')}"
+    results_path = settings.STATE_DIR / "bench_results.jsonl"
+    before = summarize(results_path)
+    print(f"improve cycle {suite}: {len(sample)} tasks x {arms}")
+    run_bench(fleet, policy, sample, arms, results_path=results_path, suite=suite)
+    pol = learn_policy(results_path)
+    after = summarize(results_path)
+    for k in sorted(set(before["by_category"]) | set(after["by_category"])):
+        b, c = before["by_category"].get(k), after["by_category"].get(k)
+        if c and (not b or b["pass_rate"] != c["pass_rate"]):
+            print(f"  {k:28s} pass {100*(b['pass_rate'] if b else 0):.0f}% -> {100*(c['pass_rate'] or 0):.0f}%  (runs {c['runs']})")
+    import tempfile
+    rel = run_all(Path(tempfile.mkdtemp(prefix="mix-improve-")), log=lambda *_: None)
+    print(f"reliability: {sum(r.passed for r in rel)}/{len(rel)} scenarios pass; learned classes: {list(pol['task_classes'])}")
+    subprocess.run([sys.executable, str(settings.ROOT / "scripts" / "build_report.py")], check=False)
+    return 0
+
+
+def cmd_report_build(a: argparse.Namespace) -> int:
+    return subprocess.call([sys.executable, str(settings.ROOT / "scripts" / "build_report.py")])
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="fleet")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -307,6 +348,8 @@ def main() -> int:
     ch = sub.add_parser("chat"); ch.add_argument("--repo"); ch.add_argument("-p", "--prompt"); ch.set_defaults(fn=cmd_chat)
     be = sub.add_parser("bench"); be.add_argument("--arms"); be.add_argument("--categories"); be.add_argument("--tasks"); be.add_argument("--suite"); be.set_defaults(fn=cmd_bench)
     ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
+    im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true"); im.set_defaults(fn=cmd_improve)
+    rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)
     a = p.parse_args()
     return a.fn(a)
 
