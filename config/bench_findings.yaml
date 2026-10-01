@@ -119,3 +119,15 @@ findings:
   changed: The decompose prompt now forbids separate verify/run-the-suite tasks; a round-exhausted attempt is judged
     on green tests alone (verification changes no files); improve cycles sample the least-measured task per category
     first. The next cycles measure the effect on objective latency and API cost.
+- date: '2026-10-01'
+  suite: improve-cycles-11-13
+  title: 'No planned verification tasks: coding objectives at the same pass rate for about a third of the time and
+    40% of the frontier tokens'
+  text: 'Coding/debugging objectives through the pipeline, improve cycles 1-10 (planner could add a ''verify and
+    run the suite'' task) vs cycles 11-13 (forbidden; the integration run covers it; round-exhausted attempts judged
+    on green tests): pass 90% -> 100% (n=20 vs 6); nominal subscription per objective $0.116 -> $0.077; frontier
+    tokens 14639 -> 5674; cheap tokens 139459 -> 82961; API $0.0103 -> $0.0084; seconds 243 -> 99. Reliability 10/10
+    in every cycle.'
+  changed: Kept. Plans now end with the test-writing task; the harness's integration run is the verification step.
+    Sampling the least-measured task per category has also widened coverage (duration, roman, lru, intervals, prime
+    sum, digits, derange appeared for the first time in cycles 10-13).

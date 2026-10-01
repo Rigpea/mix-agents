@@ -536,4 +536,9 @@ machine-read configuration.
   task legitimately changes no files; skipping the Opus confirmation still
   requires changed files (`evidence_backed`). Improve cycles now sample the
   least-measured task per category so coverage widens.
+- **2026-10-01** **Measured effect of removing planned verification tasks
+  (improve cycles 1-10 vs 11-13, coding/debugging objectives, pipeline arm):**
+  pass 90% -> 100%; nominal subscription per objective $0.116 ->
+  $0.077; frontier tokens 14639 -> 5674; cheap tokens
+  139459 -> 82961; latency 243 s -> 99 s. Kept.
 
