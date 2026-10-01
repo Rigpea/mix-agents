@@ -26,6 +26,7 @@ import yaml
 
 from mix_agents import settings
 
+RUBRIC_CATEGORIES = {"design", "explanation"}
 MIN_RUNS = 3
 MARGIN = 0.25
 POLICY_PATH = settings.CONFIG_DIR / "learned_policy.yaml"
@@ -72,6 +73,21 @@ def summarize(results_path: Path, suite: str | None = None, *, exclude_noted: bo
                 n_excluded += 1
                 continue
             rows.append(d)
+    if exclude_noted:
+        # Rubric scoring changed (coverage only -> coverage minus material errors). Within a category, compare only runs
+        # scored the same way: once any run carries the newest scorer tag, older untagged rubric runs are set aside.
+        newest = {}
+        for r in rows:
+            if r.get("scorer", "").startswith("coverage-errors"):
+                newest[r["category"]] = max(newest.get(r["category"], ""), r["scorer"])
+        kept = []
+        for r in rows:
+            cat = r["category"]
+            if cat in newest and r.get("scorer", "") != newest[cat] and r.get("category") in RUBRIC_CATEGORIES:
+                n_excluded += 1
+                continue
+            kept.append(r)
+        rows = kept
     by_cat: dict[tuple, list] = defaultdict(list)
     by_class: dict[tuple, list] = defaultdict(list)
     task_class_of = {}

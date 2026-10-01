@@ -82,6 +82,7 @@ class BenchResult:
     lines: list[dict]
     detail: str = ""
     answer_excerpt: str = ""
+    scorer: str = ""          # how the score was produced; rubric runs: RUBRIC_SCORER (older rows without it = coverage only)
 
     def as_dict(self) -> dict:
         return self.__dict__.copy()
@@ -147,6 +148,7 @@ JUDGE_SYSTEM = ("You are an impartial grader. You will see a task, a rubric, and
                 "an engineer acting on them (not style, not omissions, not alternative valid designs). Answer with ONLY a JSON object: "
                 "{\"items\": [0 or 1, ...] (same order as the rubric), \"errors\": [\"<= 15 words each\", ...], \"note\": \"<= 30 words\"}")
 ERROR_PENALTY = 0.2   # per material error, on top of rubric coverage (floor 0); coverage alone let wrong answers score 1.0
+RUBRIC_SCORER = "coverage-errors-v2"   # bump when rubric scoring changes; the learner compares only runs scored the same way
 
 
 async def _judge(fleet, task: BenchTask, answer: str, judge_role: str = "technical_manager") -> tuple[float, str]:
@@ -340,9 +342,10 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
     latency = time.monotonic() - t0
     lines, api, nominal, tf, tc = _account(ts, since)
     passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer") else (score >= 0.8)
+    scorer = RUBRIC_SCORER if task.scoring == "rubric" else task.scoring
     return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
                        status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),
-                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600])
+                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer)
 
 
 def run_bench(fleet, policy, tasks: list[BenchTask], arms: tuple[str, ...] = ARMS, *, results_path: Path, log=print,

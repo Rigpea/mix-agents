@@ -77,3 +77,17 @@ def test_excluded_runs_do_not_drive_policy(tmp_path, monkeypatch):
     s = L.summarize(rp)
     assert s["excluded_runs"] == 1 and s["by_task_class"]["maths_reasoning|fleet"]["pass_rate"] == 1.0
     assert L.summarize(rp, exclude_noted=False)["by_task_class"]["maths_reasoning|fleet"]["runs"] == 3
+
+
+def test_learner_compares_only_same_scorer_rubric_runs(tmp_path):
+    from mix_agents.bench import learn as L
+    rp = tmp_path / "r.jsonl"
+    base = {"suite": "s", "category": "design", "task_class": "design", "status": "succeeded", "latency_s": 1.0, "api_cost_usd": 0.0,
+            "nominal_subscription_usd": 0.0, "tokens_frontier": 0, "tokens_cheap": 0}
+    rows = [dict(base, task_id="d1", arm="fleet", score=1.0, passed=True),                                   # old coverage-only scorer
+            dict(base, task_id="d2", arm="fleet", score=0.4, passed=False, scorer="coverage-errors-v2"),
+            dict(base, task_id="d3", arm="fable_direct", score=1.0, passed=True, scorer="coverage-errors-v2")]
+    rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    s = L.summarize(rp)
+    assert s["by_category"]["design|fleet"]["runs"] == 1 and s["by_category"]["design|fleet"]["pass_rate"] == 0.0 and s["excluded_runs"] == 1
+    assert L.summarize(rp, exclude_noted=False)["by_category"]["design|fleet"]["runs"] == 2   # tables still show everything
