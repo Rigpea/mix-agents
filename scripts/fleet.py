@@ -318,10 +318,24 @@ def cmd_improve(a: argparse.Namespace) -> int:
     for t in tasks:
         by_cat.setdefault(t.category, []).append(t)
     rng = random.Random()
-    sample = [t for cat, ts in by_cat.items() for t in rng.sample(ts, min(a.sample, len(ts)))]
+    # prefer the least-measured tasks in each category (ties random) so cycles widen coverage instead of re-rolling favourites
+    results_path = settings.STATE_DIR / "bench_results.jsonl"
+    counts: dict[str, int] = {}
+    if results_path.exists():
+        import json as _json
+        for line in results_path.read_text().splitlines():
+            try:
+                d = _json.loads(line)
+            except _json.JSONDecodeError:
+                continue
+            if d.get("arm") == "fleet":
+                counts[d["task_id"]] = counts.get(d["task_id"], 0) + 1
+    sample = []
+    for cat, ts in by_cat.items():
+        ordered = sorted(ts, key=lambda t: (counts.get(t.id, 0), rng.random()))
+        sample += ordered[:min(a.sample, len(ts))]
     arms = ("fleet", "worker_direct") + (("fable_direct", "opus_direct") if a.frontier else ())
     suite = f"improve-{__import__('time').strftime('%Y%m%d-%H%M')}"
-    results_path = settings.STATE_DIR / "bench_results.jsonl"
     before = summarize(results_path)
     print(f"improve cycle {suite}: {len(sample)} tasks x {arms}")
     run_bench(fleet, policy, sample, arms, results_path=results_path, suite=suite)
