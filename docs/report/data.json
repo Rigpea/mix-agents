@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-10-01 10:30:46",
+ "generated_at": "2026-10-01 10:46:08",
  "bench": {
   "summary": {
-   "runs": 493,
+   "runs": 495,
    "excluded_runs": 17,
    "suites": [
     "improve-20261001-0232",
@@ -34,6 +34,7 @@
     "improve-20261001-0842",
     "improve-20261001-0851",
     "long-par",
+    "long-par2",
     "long1",
     "long2",
     "night1",
@@ -271,18 +272,18 @@
      }
     },
     "long|fleet": {
-     "runs": 3,
-     "pass_rate": 0.333,
-     "avg_score": 0.627,
-     "avg_api_usd": 0.03704,
-     "avg_nominal_usd": 0.4539,
-     "avg_frontier_tokens": 71345,
-     "avg_cheap_tokens": 980039,
-     "avg_latency_s": 741.3,
+     "runs": 5,
+     "pass_rate": 0.6,
+     "avg_score": 0.776,
+     "avg_api_usd": 0.03452,
+     "avg_nominal_usd": 0.4241,
+     "avg_frontier_tokens": 51234,
+     "avg_cheap_tokens": 830394,
+     "avg_latency_s": 620.8,
      "statuses": {
       "error": 1,
       "failed": 1,
-      "succeeded": 1
+      "succeeded": 3
      }
     },
     "long|opus_direct": {
@@ -620,18 +621,18 @@
      }
     },
     "long_coding|fleet": {
-     "runs": 3,
-     "pass_rate": 0.333,
-     "avg_score": 0.627,
-     "avg_api_usd": 0.03704,
-     "avg_nominal_usd": 0.4539,
-     "avg_frontier_tokens": 71345,
-     "avg_cheap_tokens": 980039,
-     "avg_latency_s": 741.3,
+     "runs": 5,
+     "pass_rate": 0.6,
+     "avg_score": 0.776,
+     "avg_api_usd": 0.03452,
+     "avg_nominal_usd": 0.4241,
+     "avg_frontier_tokens": 51234,
+     "avg_cheap_tokens": 830394,
+     "avg_latency_s": 620.8,
      "statuses": {
       "error": 1,
       "failed": 1,
-      "succeeded": 1
+      "succeeded": 3
      }
     },
     "long_coding|opus_direct": {
@@ -727,7 +728,7 @@
      }
     }
    },
-   "learning_runs": 476
+   "learning_runs": 478
   },
   "runs": [
    {
@@ -8617,6 +8618,38 @@
     "tokens_cheap": 2074383,
     "detail": "hidden 15/17 failing=['test_claim_picks_earliest_due_then_lowest_id_and_sets_running', 'test_worker_retry_with_backoff_then_dead']",
     "note": "First parallel-execution run; two defects in the wave merge (forks taken before the previous task's work was committed; all patches applied before any review, so one task was judged on a sibling's failing tests). Both fixed with tests; re-run as suite long-par2."
+   },
+   {
+    "suite": "long-par2",
+    "task_id": "long_jobqueue",
+    "category": "long",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 291.0,
+    "api_cost_usd": 0.0149,
+    "nominal_subscription_usd": 0.237,
+    "tokens_frontier": 12703,
+    "tokens_cheap": 333626,
+    "detail": "hidden 17/17",
+    "note": null
+   },
+   {
+    "suite": "long-par2",
+    "task_id": "long_kvwal",
+    "category": "long",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 589.3,
+    "api_cost_usd": 0.046596,
+    "nominal_subscription_usd": 0.5217,
+    "tokens_frontier": 29432,
+    "tokens_cheap": 878225,
+    "detail": "hidden 14/14",
+    "note": null
    }
   ],
   "by_suite": {
@@ -12331,6 +12364,21 @@
      }
     }
    },
+   "long-par2": {
+    "long|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.03075,
+     "avg_nominal_usd": 0.3794,
+     "avg_frontier_tokens": 21068,
+     "avg_cheap_tokens": 605926,
+     "avg_latency_s": 440.1,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
    "long1": {
     "long|fable_direct": {
      "runs": 1,
@@ -13032,36 +13080,36 @@
  },
  "telemetry_summary": [
   {
-   "capability": "technical_manager",
-   "model": "claude-opus-5-5",
-   "runs": 246,
-   "succeeded": 246,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 15.118,
-   "input_tokens": 552,
-   "output_tokens": 297554,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": 0.9266666666666667
-  },
-  {
    "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 240,
-   "succeeded": 240,
+   "runs": 255,
+   "succeeded": 255,
    "success_rate": 1.0,
-   "cost_usd": 0.033432,
+   "cost_usd": 0.035368,
    "avg_cost_usd": 0.000139,
-   "avg_latency_s": 2.866,
-   "input_tokens": 580746,
-   "output_tokens": 25660,
+   "avg_latency_s": 2.847,
+   "input_tokens": 638117,
+   "output_tokens": 26496,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
+  },
+  {
+   "capability": "technical_manager",
+   "model": "claude-opus-5-5",
+   "runs": 253,
+   "succeeded": 253,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 15.586,
+   "input_tokens": 566,
+   "output_tokens": 320481,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.9266666666666667
   },
   {
    "capability": "debug_worker",
@@ -13098,34 +13146,34 @@
   {
    "capability": "coding_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 116,
-   "succeeded": 108,
-   "success_rate": 0.931,
-   "cost_usd": 0.197171,
-   "avg_cost_usd": 0.0017,
-   "avg_latency_s": 29.185,
-   "input_tokens": 2717462,
-   "output_tokens": 197004,
-   "tool_calls": 694,
-   "tests_passed": 855,
+   "runs": 129,
+   "succeeded": 121,
+   "success_rate": 0.938,
+   "cost_usd": 0.2291,
+   "avg_cost_usd": 0.001776,
+   "avg_latency_s": 30.41,
+   "input_tokens": 3153149,
+   "output_tokens": 231963,
+   "tool_calls": 804,
+   "tests_passed": 1145,
    "tests_failed": 43,
-   "avg_manager_score": 0.8895145631067961
+   "avg_manager_score": 0.8975
   },
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-next",
-   "runs": 112,
-   "succeeded": 72,
-   "success_rate": 0.643,
-   "cost_usd": 0.530031,
-   "avg_cost_usd": 0.004732,
-   "avg_latency_s": 60.605,
-   "input_tokens": 4340811,
-   "output_tokens": 205551,
-   "tool_calls": 906,
-   "tests_passed": 539,
+   "runs": 114,
+   "succeeded": 74,
+   "success_rate": 0.649,
+   "cost_usd": 0.557661,
+   "avg_cost_usd": 0.004892,
+   "avg_latency_s": 61.844,
+   "input_tokens": 4542329,
+   "output_tokens": 217239,
+   "tool_calls": 932,
+   "tests_passed": 644,
    "tests_failed": 12,
-   "avg_manager_score": 0.7617948717948718
+   "avg_manager_score": 0.7709756097560976
   },
   {
    "capability": "reviewer",
@@ -13338,6 +13386,20 @@
  ],
  "by_objective": [
   {
+   "objective_id": "bench-long_kvwal-583232",
+   "runs": 30,
+   "cost_usd": 0.05046,
+   "succeeded": 30,
+   "subscription_calls": 6
+  },
+  {
+   "objective_id": "bench-long_jobqueue-534b72",
+   "runs": 22,
+   "cost_usd": 0.01714,
+   "succeeded": 22,
+   "subscription_calls": 1
+  },
+  {
    "objective_id": "bench-long_jobqueue-e37c02",
    "runs": 25,
    "cost_usd": 0.077001,
@@ -13406,20 +13468,6 @@
    "cost_usd": 0.010149,
    "succeeded": 15,
    "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-coding_slugify-b79570",
-   "runs": 8,
-   "cost_usd": 0.002032,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-debug_binary_search-89b095",
-   "runs": 4,
-   "cost_usd": 0.001739,
-   "succeeded": 4,
-   "subscription_calls": 1
   }
  ],
  "provider_health": [
@@ -13435,10 +13483,10 @@
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 1312,
-   "avg_latency_s": 5.6,
+   "n": 1336,
+   "avg_latency_s": 5.73,
    "max_latency_s": 367.0,
-   "avg_cost_usd": 0.000797,
+   "avg_cost_usd": 0.000824,
    "ignored": false
   },
   {
@@ -13489,19 +13537,19 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Wafer",
-   "n": 5,
-   "avg_latency_s": 3.45,
+   "n": 6,
+   "avg_latency_s": 2.88,
    "max_latency_s": 13.7,
-   "avg_cost_usd": 0.000183,
+   "avg_cost_usd": 0.000179,
    "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 1571,
-   "avg_latency_s": 7.87,
+   "n": 1679,
+   "avg_latency_s": 7.82,
    "max_latency_s": 251.7,
-   "avg_cost_usd": 0.000641,
+   "avg_cost_usd": 0.000639,
    "ignored": false
   },
   {
@@ -13678,6 +13726,13 @@
    "title": "First long task (8-module job queue, 17 hidden tests): every arm passed; the pipeline used 7.5% of Opus-alone's frontier tokens at 30% of its subscription cost, 3x slower",
    "text": "Pipeline 17/17 in 9.0 min: one Opus call (the plan: six tasks, each accepted on screener plus green harness tests, no Opus reviews), $0.243 nominal, 13k frontier tokens, 409k cheap tokens, $0.015 API. Opus alone 17/17 in 2.8 min, $0.80 nominal, 174k frontier tokens. Fable alone 17/17 in 3.2 min, $1.86 nominal, 287k frontier tokens. One cheap worker alone (60 rounds) 17/17 in 5.3 min, $0.063 API, 1.3M cheap tokens, no frontier. Reading: at this size the task does not separate the arms on correctness; it separates them on frontier usage and time. The pipeline's overhead over the lone worker is exactly one Opus plan; its saving over Opus alone is 161k frontier tokens.",
    "changed": "Nothing yet. Next: a harder long task (subtle durability or backtracking semantics) where a lone cheap worker is expected to fail, to measure the review loop's value at scale; and a look at pipeline wall time, which is sequential task execution."
+  },
+  {
+   "date": "2026-10-01",
+   "suite": "long1, long2, long-par2",
+   "title": "Long tasks: the pipeline matches the frontier arms on correctness at 7-13x fewer frontier tokens; parallel execution cut its time by 46% on the job queue",
+   "text": "Two long tasks (8-module job queue, 17 hidden tests; durable KV store with WAL repair/snapshots/TTL, 14 hidden tests). Frontier arms: Opus alone 17/17 and 14/14 (2.8 and 2.4 min; 174k and 203k frontier tokens; $0.80 and $0.60 nominal); Fable alone 17/17 and 14/14 (3.2 and 5.3 min; 287k and 732k; $1.86 and $2.35). Lone cheap worker: 17/17 on the job queue but 13/14 on the KV store after exhausting 60 rounds and 2M tokens (missed snapshot atomicity). Pipeline with parallel execution: 17/17 in 4.9 min ($0.237, 12.7k frontier tokens) and 14/14 in 9.8 min ($0.52, 29k frontier tokens, several Opus reviews on the test-writing tasks). Sequential job queue was 9.0 min at the same cost. Two pipeline defects were found and fixed on the way: a provider 400 escaping a tool loop, and the first parallel wave merging before review.",
+   "changed": "Parallel execution of independent tasks (large profile 3, medium 2); planner declares only true import dependencies; provider errors mid-loop become a failed attempt; benchmark scores the workspace after an arm error. Reading: on long work the pipeline's frontier-token saving holds (7-13x), its nominal cost is 30-90% of Opus alone depending on how many reviews reach Opus, and it is 2-4x slower; the cheap tier alone starts to miss at this size, which is what the review loop is for."
   }
  ],
  "lessons": [
@@ -13767,6 +13822,11 @@
   }
  ],
  "commits": [
+  {
+   "hash": "afb5204",
+   "date": "2026-10-01",
+   "subject": "report snapshot (long1, long2, long-par recorded)"
+  },
   {
    "hash": "99e1e0e",
    "date": "2026-10-01",

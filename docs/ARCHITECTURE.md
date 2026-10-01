@@ -624,4 +624,11 @@ machine-read configuration.
   (`_merge_wave_result`). Also observed: Opus plans near-chains, which
   caps the available parallelism; the decompose prompt now asks for
   depends_on only on true import dependencies.
+- **2026-10-01** **Long tasks, measured (suites long1, long2, long-par2).**
+  Pipeline with parallel v2: job queue 17/17 in 4.9 min ($0.237 nominal,
+  12.7k frontier tokens; sequential was 9.0 min at the same cost), KV store
+  14/14 in 9.8 min ($0.52, 29k). Opus alone: 2.8 / 2.4 min, 174k / 203k
+  frontier tokens, $0.80 / $0.60. Fable alone: 287k / 732k tokens, $1.86 /
+  $2.35. Lone cheap worker: 17/17, then 13/14 after 60 rounds. Medium
+  profile now runs 2 tasks in parallel, large 3.
 

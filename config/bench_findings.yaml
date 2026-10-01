@@ -197,3 +197,20 @@ findings:
   changed: 'Nothing yet. Next: a harder long task (subtle durability or backtracking semantics) where a lone cheap
     worker is expected to fail, to measure the review loop''s value at scale; and a look at pipeline wall time,
     which is sequential task execution.'
+- date: '2026-10-01'
+  suite: long1, long2, long-par2
+  title: 'Long tasks: the pipeline matches the frontier arms on correctness at 7-13x fewer frontier tokens; parallel
+    execution cut its time by 46% on the job queue'
+  text: 'Two long tasks (8-module job queue, 17 hidden tests; durable KV store with WAL repair/snapshots/TTL, 14
+    hidden tests). Frontier arms: Opus alone 17/17 and 14/14 (2.8 and 2.4 min; 174k and 203k frontier tokens; $0.80
+    and $0.60 nominal); Fable alone 17/17 and 14/14 (3.2 and 5.3 min; 287k and 732k; $1.86 and $2.35). Lone cheap
+    worker: 17/17 on the job queue but 13/14 on the KV store after exhausting 60 rounds and 2M tokens (missed snapshot
+    atomicity). Pipeline with parallel execution: 17/17 in 4.9 min ($0.237, 12.7k frontier tokens) and 14/14 in
+    9.8 min ($0.52, 29k frontier tokens, several Opus reviews on the test-writing tasks). Sequential job queue was
+    9.0 min at the same cost. Two pipeline defects were found and fixed on the way: a provider 400 escaping a tool
+    loop, and the first parallel wave merging before review.'
+  changed: 'Parallel execution of independent tasks (large profile 3, medium 2); planner declares only true import
+    dependencies; provider errors mid-loop become a failed attempt; benchmark scores the workspace after an arm
+    error. Reading: on long work the pipeline''s frontier-token saving holds (7-13x), its nominal cost is 30-90%
+    of Opus alone depending on how many reviews reach Opus, and it is 2-4x slower; the cheap tier alone starts to
+    miss at this size, which is what the review loop is for.'
