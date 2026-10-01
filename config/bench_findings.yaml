@@ -71,3 +71,17 @@ findings:
   changed: 'Nothing new in cycles 2-3: this is the loop confirming the earlier fixes hold. Design stays on the frontier
     tier (gap 0.30 with 12 runs); the next lever is measuring the front desk on DeepSeek for design, which the ranker
     now prefers.'
+- date: '2026-10-01'
+  suite: improve-cycles-4-6
+  title: 'Two loop defects found by the loop itself: blind retries on round exhaustion, and a policy that flipped
+    on its own routing'
+  text: 'Cycles 4-6 passed 5/5, 5/5 and 4/5 on the pipeline arm with reliability 10/10 each. Two defects surfaced.
+    (1) A verification task ran out of tool rounds twice with its tests already passing and was blindly retried:
+    3 attempts, 28 rounds, 218k cheap tokens for one task. (2) Once design was routed to Opus, those Opus-answered
+    pipeline runs counted as pipeline passes, the measured gap shrank below the margin, and the policy flipped design
+    back to the cheap tier, which then failed again: an oscillation driven by the policy''s own routing.'
+  changed: 'Round-exhausted attempts with green harness evidence (files changed, tests executed, none failing) now
+    go to review instead of a retry; the retry feedback, when it does happen, tells the worker to finish in fewer
+    steps. Fleet Q&A runs are tagged with the tier that answered; the answer-tier decision is learned from the cheap
+    path''s own record only, with hysteresis (a class returns to the cheap tier only when its gap is below 0.15,
+    not 0.25). Design stays on the frontier tier: cheap path 5/11 under judge v3, gap 0.345.'

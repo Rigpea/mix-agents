@@ -505,4 +505,11 @@ machine-read configuration.
   round-exhausted attempt to review when the harness evidence is green
   (files changed, tests executed, none failing) and tells the worker, when it
   does retry, to do the work in fewer steps and run the tests once.
+- **2026-10-01** **Learned policy oscillation fixed.** With design routed to the
+  frontier tier, the Opus-answered pipeline runs counted as pipeline passes,
+  the gap fell under the margin and the policy flipped design back to cheap
+  (which then failed). Benchmark results now carry `tier` (which tier
+  answered a fleet Q&A run; older rows inferred from nominal subscription
+  cost), the answer-tier decision uses only cheap-path runs
+  (`fleet_cheap` bucket), and flipping back requires gap <= MARGIN - 0.10.
 
