@@ -100,3 +100,11 @@ def test_result_error_raises():
     rt = ClaudeRuntime("senior_engineer", query_fn=scripted([ResultMessage(is_error=True, subtype="error_max_turns")]))
     with pytest.raises(RuntimeError_):
         run(rt)
+
+
+def test_reasoning_only_call_removes_all_builtin_tools():
+    rt = ClaudeRuntime("technical_manager", query_fn=scripted([ResultMessage(result="ok")]))
+    opts = rt._options("sys", [], None)
+    assert opts.allowed_tools == [] and opts.tools == [] and "Read" in opts.disallowed_tools and "Bash" in opts.disallowed_tools
+    opts2 = rt._options("sys", ["Read", "Bash(pytest*)"], None)
+    assert opts2.tools is None and opts2.allowed_tools == ["Read", "Bash(pytest*)"]

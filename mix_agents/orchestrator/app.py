@@ -17,8 +17,12 @@ STATE_DB = settings.STATE_DIR / "fleet.sqlite3"
 def build_fleet_context(*, workspace: Path | None = None) -> FleetContext:
     store = TaskStore(STATE_DB)
     turns = {"technical_ceo": 8, "technical_manager": 6, "senior_engineer": 40}   # CEO/Manager decide, they do not implement
+    # Reasoning roles never run inside our own repository: an empty scratch dir is their cwd. The senior gets the
+    # task sandbox at dispatch time (ClaudeRoleAgent re-targets cwd when the task carries one).
+    neutral = settings.STATE_DIR / "runtime_cwd"
+    neutral.mkdir(parents=True, exist_ok=True)
     runtimes = {
-        role: ClaudeRuntime(role, cwd=workspace or settings.ROOT, max_turns=turns[role],
+        role: ClaudeRuntime(role, cwd=workspace or neutral, max_turns=turns[role],
                             allow_api_fallback=settings.flag("MIX_ALLOW_ANTHROPIC_API_FALLBACK", False))
         for role in CLAUDE_ROLES
     }

@@ -340,3 +340,19 @@ machine-read configuration.
   implements it. When the reassign chain is exhausted the CEO advises once and
   the highest tier gets one final attempt; then the task fails. Covered by
   tests and the `reassign_then_escalate` reliability scenario.
+- **2026-10-01** **Review-spiral fixes (from the second live chat build, which
+  failed after 7 attempts and ~$1.50 nominal subscription usage).** Root causes
+  and fixes: (1) the reviewer instruction demanded a test run for every task,
+  including tasks whose tests were a separate later task -> the Manager
+  rejected correct diffs; the instruction now says executed=0 is expected when
+  the task does not include tests, never reject for evidence the task was not
+  asked to produce, and the reviewer cannot read files. (2) Evidence was only
+  collected for API workers; `tools.collect_evidence` now runs the workspace
+  tests itself after ANY sandboxed task (worker or senior) and reports
+  `tests_run_by=harness`, so the reviewer judges facts the agent cannot
+  fake or forget. (3) The senior's allowed Bash patterns did not match
+  `python3 -m pytest`; widened. (4) Reasoning roles (Manager, CEO) ran with
+  our repository as cwd and could still Read it; they now run in an empty
+  scratch dir with `tools=[]` plus an explicit disallow list. (5) A hard cap
+  of 4 attempts per task across all tiers (`max_attempts_per_task`) bounds
+  the worst case. Reviewer calls per task are therefore <= 4.

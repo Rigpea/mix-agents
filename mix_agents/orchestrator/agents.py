@@ -124,11 +124,10 @@ class WorkerAgent(BaseAgent):
             act(task["id"], role=self.capability, model=rec.model, status=payload["status"], detail=f"{rec.provider}",
                 tool_calls=rec.tool_calls, cost_usd=rec.cost_usd)
         if runner is not None:
-            st = runner.stats
-            payload.update(files_changed=sorted(st.files_changed | set(runner.sb.changed_files())),
-                           tests_executed=st.tests_executed, tests_passed=st.tests_passed, tests_failed=st.tests_failed,
-                           test_output=st.last_test_output, diff=runner.sb.diff(), tool_errors=st.errors)
-            rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = payload["files_changed"], st.tests_executed, st.tests_passed, st.tests_failed
+            from mix_agents.tools import collect_evidence
+            ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
+            payload.update(ev, tool_errors=runner.stats.errors)
+            rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
             self.fleet.telemetry.write(rec)
         yield _event(ctx, self.name, result.content or "", {"task_result": payload})
 
@@ -164,8 +163,10 @@ class ClaudeRoleAgent(BaseAgent):
                 runtime = _CR(runtime.role, model=runtime.model, cwd=Path(task["sandbox"]), query_fn=runtime._query,
                               allow_api_fallback=runtime.allow_api_fallback, permission_mode="acceptEdits",
                               max_turns=runtime.max_turns)
-                kw["allowed_tools"] = task.get("claude_tools") or ["Read", "Edit", "Write", "Glob", "Grep",
-                                                                   "Bash(python -m pytest*)", "Bash(pytest*)", "Bash(uv run pytest*)"]
+                kw["allowed_tools"] = task.get("claude_tools") or ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)",
+                                                                   "Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
+                                                                   "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)",
+                                                                   "Bash(python3 *.py*)", "Bash(uv run pytest*)", "Bash(ls*)", "Bash(cat*)"]
             else:
                 # No sandbox => reasoning only. Never inherit Claude Code's default tool set
                 # (that would let a frontier model browse/edit our own working directory).
@@ -188,12 +189,18 @@ class ClaudeRoleAgent(BaseAgent):
         rec.input_tokens, rec.cached_tokens, rec.output_tokens = res.input_tokens, res.cached_tokens, res.output_tokens
         rec.cost_usd = None  # subscription: nominal cost is informational only
         rec.nominal_cost_usd = res.nominal_cost_usd
+        result_payload = {"status": "succeeded", "role": self.role, "model": res.model, "content": res.text,
+                          "session_id": res.session_id, "num_turns": res.num_turns, "nominal_cost_usd": res.nominal_cost_usd,
+                          "rate_limit": res.rate_limit}
+        if task.get("sandbox"):
+            from mix_agents.tools import Sandbox, collect_evidence
+            loop = asyncio.get_running_loop()
+            ev = await loop.run_in_executor(None, lambda: collect_evidence(Sandbox(root=Path(task["sandbox"]))))
+            result_payload.update(ev)
+            rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
         self.fleet.telemetry.write(rec.finish("succeeded"))
         if act: act(task["id"], role=self.role, model=res.model, status="succeeded", detail=f"{res.num_turns} turns", tool_calls=res.num_turns)
-        yield _event(ctx, self.name, res.text, {"task_result": {
-            "status": "succeeded", "role": self.role, "model": res.model, "content": res.text,
-            "session_id": res.session_id, "num_turns": res.num_turns, "nominal_cost_usd": res.nominal_cost_usd,
-            "rate_limit": res.rate_limit}})
+        yield _event(ctx, self.name, res.text, {"task_result": result_payload})
 
 
 class FleetDirector(BaseAgent):

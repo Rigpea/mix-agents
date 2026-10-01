@@ -182,3 +182,23 @@ async def test_first_attempt_escalation_for_non_security_reason_is_refused(cmap,
     assert state["objective_result"]["status"] == "succeeded"
     assert fleet.runtimes["technical_ceo"].prompts == []          # refused on attempt 1 -> retry instead
     assert state["objective_result"]["tasks"]["t1"]["attempts"] == 2
+
+
+@pytest.mark.asyncio
+async def test_attempt_cap_stops_review_spiral(cmap, guard, sink, policy):
+    policy.max_attempts = 3
+    fleet, clients = fleet_with(cmap, guard, sink, ["v1", "v2", "v3", "v4", "v5"],
+                                [PLAN] + [verdict("retry", 0.2, "no tests")] * 6, senior_script=["s1", "s2", "s3"])
+    _, state = await run_objective(build_fleet_director(fleet, policy=policy))
+    r = state["objective_result"]
+    assert r["status"] == "failed" and r["tasks"]["t1"]["attempts"] == 3 and "attempt cap 3" in r["tasks"]["t1"]["feedback"]
+    assert len(fleet.runtimes["technical_manager"].prompts) == 1 + 3      # decompose + exactly 3 reviews
+
+
+def test_review_prompt_does_not_demand_tests_the_task_did_not_include():
+    from mix_agents.agents.prompts import review_prompt
+    task = {"title": "impl", "required_role": "coding_worker", "prompt": "write stack.py", "acceptance_criteria": ["LIFO"]}
+    p = review_prompt(task, "done", 1, {"files_changed": ["stack.py"], "tests_executed": 0, "tests_passed": 0, "tests_failed": 0,
+                                        "test_output": "", "diff": "+class Stack: ...", "tests_run_by": "none"})
+    assert "executed=0 is expected" in p and "Never reject for missing evidence" in p and "You cannot read files" in p
+    assert "run by none" in p

@@ -102,6 +102,9 @@ class ClaudeRuntime:
             kw["system_prompt"] = system_prompt
         if allowed_tools is not None:
             kw["allowed_tools"] = allowed_tools
+            if allowed_tools == []:
+                kw["tools"] = []          # reasoning only: remove every built-in tool, not just the permission grant
+                kw["disallowed_tools"] = ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "WebFetch", "WebSearch", "Agent", "NotebookEdit"]
         if self.cwd:
             kw["cwd"] = str(self.cwd)
         if add_dirs:

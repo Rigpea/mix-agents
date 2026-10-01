@@ -44,6 +44,7 @@ class Policy:
     runtime_role: str = "technical_manager"
     max_tasks: int = 12
     max_retries: int = 2
+    max_attempts: int = 4
     threshold: float = 0.7
     reassign_chain: dict[str, list[str]] = field(default_factory=dict)
     escalate_to: str = "technical_ceo"
@@ -54,7 +55,8 @@ class Policy:
         d = yaml.safe_load(path.read_text())
         m, e = d.get("manager", {}), d.get("escalation", {})
         return cls(runtime_role=m.get("runtime_role", "technical_manager"), max_tasks=int(m.get("max_tasks_per_objective", 12)),
-                   max_retries=int(m.get("max_retries_per_task", 2)), threshold=float(m.get("acceptance_threshold", 0.7)),
+                   max_retries=int(m.get("max_retries_per_task", 2)), max_attempts=int(m.get("max_attempts_per_task", 4)),
+                   threshold=float(m.get("acceptance_threshold", 0.7)),
                    reassign_chain={k: list(v or []) for k, v in (d.get("reassign_chain") or {}).items()},
                    escalate_to=e.get("to_role", "technical_ceo"), escalation_reasons=set(e.get("reasons") or []))
 
@@ -254,7 +256,7 @@ class ManagerAgent(BaseAgent):
                 else:
                     try:
                         evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
-                                                          "test_output", "diff")} if sandbox is not None else None
+                                                          "test_output", "diff", "tests_run_by")} if sandbox is not None else None
                         verdict = Verdict.parse(await self._manager_call(review_prompt(task, output, attempt, evidence),
                                                                          task_id=t.id, task_class="review", objective_id=obj_id))
                     except RuntimeLimited as e:
@@ -296,8 +298,12 @@ class ManagerAgent(BaseAgent):
                         feedback = f"Technical CEO decision ({reason}):\n{advice}\n\nReviewer feedback: {verdict.feedback}"
                         prior, retries_left = output, self.policy.max_retries
                         continue  # same worker tier implements the decision
-                # retry or reassign
+                # retry or reassign (hard cap on total attempts per task across all tiers)
                 feedback, prior = verdict.feedback, output
+                if attempt >= self.policy.max_attempts:
+                    t.status, t.error = "failed", f"attempt cap {self.policy.max_attempts} reached; last feedback: {feedback}"
+                    final = {"status": "failed", "role": role, "attempts": attempt, "feedback": t.error, "task_id": t.id}
+                    break
                 if verdict.verdict == "retry" and retries_left > 0:
                     retries_left -= 1
                     continue

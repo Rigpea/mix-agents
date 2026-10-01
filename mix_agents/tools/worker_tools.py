@@ -126,3 +126,25 @@ class ToolRunner:
         self.stats.tests_executed += passed + failed
         self.stats.tests_passed += passed
         self.stats.tests_failed += failed
+
+
+def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str = "python -m pytest -q -p no:cacheprovider",
+                     timeout_s: int = 120) -> dict:
+    """Objective evidence for the reviewer, independent of what the agent claims: changed files, diff, and a
+    pytest run executed by us in the sandbox (only if test files exist). Counters from the agent's own tool
+    use are merged in when given."""
+    files = sorted(set(sb.changed_files()) | (stats.files_changed if stats else set()))
+    ev = {"files_changed": files, "diff": sb.diff(), "tests_executed": 0, "tests_passed": 0, "tests_failed": 0,
+          "test_output": "", "tests_run_by": "none"}
+    has_tests = any(part.startswith("test_") or part.endswith("_test.py") for f in sb.root.rglob("*.py") for part in [f.name])
+    if has_tests:
+        tr = ToolRunner(sb, allowed={"run_command"}, default_timeout=timeout_s)
+        out = tr.call("run_command", json.dumps({"command": test_cmd}))
+        ev.update(tests_executed=tr.stats.tests_executed, tests_passed=tr.stats.tests_passed, tests_failed=tr.stats.tests_failed,
+                  test_output=(tr.stats.last_test_output or out)[-2000:], tests_run_by="harness")
+        if out.startswith("ERROR") or "timed out" in out.lower():
+            ev.update(tests_failed=max(ev["tests_failed"], 1), test_output=out[-2000:])
+    elif stats and stats.tests_executed:
+        ev.update(tests_executed=stats.tests_executed, tests_passed=stats.tests_passed, tests_failed=stats.tests_failed,
+                  test_output=stats.last_test_output, tests_run_by="agent")
+    return ev

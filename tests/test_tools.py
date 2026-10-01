@@ -99,3 +99,18 @@ def test_router_tool_loop_stops_at_max_rounds(cmap, guard, sink, sb):
     _, rec = router.complete_with_tools("coding_worker", [Message("user", "x")], tools=tr.specs(), tool_executor=tr.call,
                                         task_id="t1", task_class="x", max_rounds=3)
     assert rec.final_status == "failed" and "exceeded" in rec.error and rec.tool_calls == 3
+
+
+def test_collect_evidence_runs_tests_itself(sb):
+    from mix_agents.tools import collect_evidence
+    tr = ToolRunner(sb)
+    tr.call("write_file", json.dumps({"path": "mod.py", "content": "def f(): return 1\n"}))
+    tr.call("write_file", json.dumps({"path": "test_mod.py", "content": "from mod import f\ndef test_f(): assert f() == 1\ndef test_g(): assert f() == 2\n"}))
+    ev = collect_evidence(sb, tr.stats)             # the agent never ran pytest; the harness does
+    assert ev["tests_run_by"] == "harness" and (ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]) == (2, 1, 1)
+    assert ev["files_changed"] == ["mod.py", "test_mod.py"] and "def f" in ev["diff"]
+    empty = Sandbox.temp()
+    try:
+        assert collect_evidence(empty)["tests_run_by"] == "none"
+    finally:
+        empty.remove()
