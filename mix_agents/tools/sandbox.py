@@ -1,0 +1,97 @@
+"""Per-objective sandbox: a git worktree (or plain temp dir) that confines all
+worker file access. Workers never see anything outside `root`, never see
+.env/.git internals, and never inherit our process environment.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+DENY_NAMES = {".env", ".git", ".ssh", "id_rsa", "id_ed25519", "credentials.json", "secrets", ".secrets", ".aws", ".netrc"}
+DENY_SUFFIXES = {".pem", ".key", ".p12"}
+MAX_READ_BYTES = 200_000
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+@dataclass
+class Sandbox:
+    root: Path
+    repo: Path | None = None
+    branch: str | None = None
+    created: bool = False
+    base_rev: str | None = None
+
+    # ---- construction --------------------------------------------------------
+    @classmethod
+    def worktree(cls, repo: Path, task_id: str, worktrees_dir: Path) -> "Sandbox":
+        repo = Path(repo).resolve()
+        if not (repo / ".git").exists():
+            raise SandboxError(f"{repo} is not a git repository")
+        root = (worktrees_dir / task_id).resolve()
+        branch = f"mix/{task_id}"
+        worktrees_dir.mkdir(parents=True, exist_ok=True)
+        if root.exists():
+            shutil.rmtree(root)
+        subprocess.run(["git", "-C", str(repo), "worktree", "prune"], check=False, capture_output=True)
+        r = subprocess.run(["git", "-C", str(repo), "worktree", "add", "-b", branch, str(root), "HEAD"], capture_output=True, text=True)
+        if r.returncode != 0:
+            # branch may exist from a previous run: reuse it
+            r = subprocess.run(["git", "-C", str(repo), "worktree", "add", str(root), branch], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise SandboxError(f"git worktree add failed: {r.stderr.strip()}")
+        base = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        return cls(root=root, repo=repo, branch=branch, created=True, base_rev=base)
+
+    @classmethod
+    def temp(cls, prefix: str = "mix-sandbox-") -> "Sandbox":
+        root = Path(tempfile.mkdtemp(prefix=prefix)).resolve()
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True, capture_output=True)
+        subprocess.run(["git", "-c", "user.name=mix", "-c", "user.email=mix@local", "commit", "-q", "--allow-empty", "-m", "sandbox"],
+                       cwd=root, check=True, capture_output=True)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+        return cls(root=root, created=True, base_rev=base)
+
+    def remove(self) -> None:
+        if self.repo and self.branch:
+            subprocess.run(["git", "-C", str(self.repo), "worktree", "remove", "--force", str(self.root)], check=False, capture_output=True)
+        if self.root.exists():
+            shutil.rmtree(self.root, ignore_errors=True)
+
+    # ---- path confinement ---------------------------------------------------------
+    def resolve(self, rel: str) -> Path:
+        if not rel or rel.startswith(("/", "~")) or "\x00" in rel:
+            raise SandboxError(f"path must be relative to the sandbox: {rel!r}")
+        p = (self.root / rel).resolve()
+        if p != self.root and self.root not in p.parents:
+            raise SandboxError(f"path escapes sandbox: {rel!r}")
+        for part in p.relative_to(self.root).parts:
+            if part in DENY_NAMES or Path(part).suffix in DENY_SUFFIXES:
+                raise SandboxError(f"access to {part!r} is not allowed")
+        return p
+
+    # ---- change tracking ----------------------------------------------------------
+    def changed_files(self) -> list[str]:
+        r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=self.root, capture_output=True, text=True)
+        out = []
+        for line in r.stdout.splitlines():
+            if len(line) > 3:
+                out.append(line[3:].strip().strip('"'))
+        return sorted(out)
+
+    def diff(self, max_chars: int = 20_000) -> str:
+        subprocess.run(["git", "add", "-A", "-N"], cwd=self.root, check=False, capture_output=True)  # intent-to-add so new files diff
+        r = subprocess.run(["git", "diff", "--no-color"], cwd=self.root, capture_output=True, text=True)
+        d = r.stdout
+        return d if len(d) <= max_chars else d[:max_chars] + f"\n... [diff truncated, {len(d)} chars]"
+
+    def clean_env(self) -> dict[str, str]:
+        """Minimal environment for subprocesses: no secrets, no inherited vars."""
+        return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(self.root), "LANG": "C.UTF-8",
+                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "GIT_TERMINAL_PROMPT": "0"}

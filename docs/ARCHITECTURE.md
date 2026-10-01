@@ -186,3 +186,26 @@ machine-read configuration.
 - **2026-10-01** Policy knobs are operating rules, not statistics:
   max 2 retries/task, acceptance threshold 0.7, chain coding->senior,
   debug->coding->senior, visual->coding->senior; senior failure -> CEO.
+- **2026-10-01** **Phase 5 done: scoped tool permissions + real edits.**
+  `tools/sandbox.py`: per-objective git worktree (`state/local/worktrees/<obj>`,
+  branch `mix/<obj>`) or temp repo; path confinement (no absolute paths, no
+  traversal, deny-list for .env/.git/keys); change tracking via git; clean
+  subprocess env (no inherited secrets). `tools/worker_tools.py`: four
+  tools for API workers (list_files, read_file, write_file, run_command with
+  an allow-list of programs and no shell operators), output truncation, and
+  counters for tool calls, files changed and pytest results.
+  `Router.complete_with_tools`: our own tool-call loop over OpenRouter; each
+  round is a separate budget reservation under the task id so the per-task
+  cap bounds the loop; capped rounds. `WorkerAgent` uses it when the task
+  carries a sandbox and adds files/tests/diff to the result and telemetry;
+  `ClaudeRoleAgent` runs the senior in the sandbox with `acceptEdits` and a
+  minimal allowed-tool list (Read/Edit/Write/Glob/Grep/pytest). The Manager
+  passes diff + test evidence to the reviewer and instructs it to judge
+  evidence, not the worker's summary. The CEO never gets a sandbox.
+  Decision: API workers get tools via our loop (vendor-neutral, auditable),
+  not via any vendor agent framework.
+- **2026-10-01** Live Phase 5 run (temp sandbox): one coding task,
+  qwen3-coder-next made 3 tool calls, wrote palindrome.py + test file, ran
+  pytest (3 passed), Manager accepted 0.95; task cost $0.00078; independent
+  pytest in the sandbox confirmed 3 passed. Telemetry writes one record per
+  tool-loop round plus an aggregate record that carries files/tests.

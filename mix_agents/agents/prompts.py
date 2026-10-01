@@ -73,12 +73,21 @@ def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str
     )
 
 
-def review_prompt(task: dict, worker_output: str, attempt: int) -> str:
+def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict | None = None) -> str:
+    ev = ""
+    if evidence:
+        ev = (f"Files changed: {', '.join(evidence.get('files_changed') or []) or 'none'}\n"
+              f"Tests: executed={evidence.get('tests_executed', 0)} passed={evidence.get('tests_passed', 0)} "
+              f"failed={evidence.get('tests_failed', 0)}\n"
+              + (f"Last test output (tail):\n{evidence['test_output']}\n" if evidence.get("test_output") else "")
+              + (f"Diff:\n{evidence['diff']}\n" if evidence.get("diff") else "")
+              + "\n")
     return (
         f"Task: {task['title']}\nRole that did it: {task['required_role']} (attempt {attempt})\n"
         f"Instructions given:\n{task['prompt']}\n\n"
         f"Acceptance criteria:\n- " + "\n- ".join(task.get("acceptance_criteria") or ["task completed as instructed"]) + "\n\n"
-        f"Worker output:\n{worker_output}\n\n"
+        f"Worker summary:\n{worker_output}\n\n" + ev +
+        ("Judge the diff and test evidence, not the summary. A task that claims tests pass but shows failed>0 or no test run is not acceptable.\n" if evidence else "") +
         "Review strictly. 'retry' = same role can fix it with your feedback; 'reassign' = this role is not capable; "
         "'escalate' only for the listed reasons.\n"
         f"Answer with ONLY a JSON object of this shape:\n{json.dumps(REVIEW_SCHEMA, indent=1)}"

@@ -159,6 +159,23 @@ class ManagerAgent(BaseAgent):
         obj_id = obj.get("id") or f"obj-{abs(hash(objective)) % 10**8}"
         summary: dict[str, Any] = {"objective_id": obj_id, "tasks": {}, "status": "running"}
 
+        # 0. sandbox: a git worktree of the target repo (or a temp repo) shared by this objective's tasks
+        sandbox = None
+        if obj.get("repo") or obj.get("sandbox_temp"):
+            from mix_agents import settings
+            from mix_agents.tools import Sandbox, SandboxError
+            try:
+                sandbox = (Sandbox.worktree(Path(obj["repo"]), obj_id, settings.STATE_DIR / "worktrees")
+                           if obj.get("repo") else Sandbox.temp())
+            except SandboxError as e:
+                summary.update(status="failed", error=f"sandbox: {e}")
+                yield _ev(ctx, self.name, f"FAILED sandbox: {e}", {"objective_result": summary}, escalate=True); return
+            summary["sandbox"] = str(sandbox.root)
+            summary["branch"] = sandbox.branch
+            context = (context or "") + f"\n\nWorkers operate inside a workspace copy of the repository. Top-level entries: " \
+                      + ", ".join(sorted(p.name + ('/' if p.is_dir() else '') for p in sandbox.root.iterdir() if p.name != '.git')[:40])
+            yield _ev(ctx, self.name, f"SANDBOX {sandbox.root} (branch {sandbox.branch})")
+
         # 1. decompose
         try:
             plan = Plan.parse(await self._manager_call(decompose_prompt(objective, context, self.policy.max_tasks),
@@ -185,8 +202,14 @@ class ManagerAgent(BaseAgent):
                 attempt += 1
                 upstream = {k: outputs[k] for k in (spec.get("depends_on") or []) if k in outputs}
                 task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
-                        "system": ROLE_PROMPTS.get(role), "allowed_tools": spec.get("allowed_tools", []),
+                        "system": ROLE_PROMPTS.get(role), "allowed_tools": spec.get("allowed_tools") or None,
                         "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream)}
+                if sandbox is not None:
+                    task["sandbox"] = str(sandbox.root)
+                    if role in ("technical_ceo",):
+                        task.pop("sandbox")  # the CEO decides; it does not edit
+                else:
+                    task["allowed_tools"] = spec.get("allowed_tools", [])
                 async for ev in self._dispatch(ctx, task):
                     yield ev
                 r = ctx.session.state.get("task_result") or {}
@@ -201,7 +224,9 @@ class ManagerAgent(BaseAgent):
                     verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}")
                 else:
                     try:
-                        verdict = Verdict.parse(await self._manager_call(review_prompt(task, output, attempt),
+                        evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
+                                                          "test_output", "diff")} if sandbox is not None else None
+                        verdict = Verdict.parse(await self._manager_call(review_prompt(task, output, attempt, evidence),
                                                                          task_id=t.id, task_class="review"))
                     except RuntimeLimited as e:
                         st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
@@ -252,4 +277,7 @@ class ManagerAgent(BaseAgent):
 
         summary["status"] = "succeeded"
         summary["outputs"] = outputs
+        if sandbox is not None:
+            summary["files_changed"] = sandbox.changed_files()
+            summary["diff"] = sandbox.diff()
         yield _ev(ctx, self.name, f"OBJECTIVE DONE {obj_id}: {len(outputs)} tasks accepted", {"objective_result": summary})

@@ -136,3 +136,61 @@ class Router:
             self.sink.write(rec.finish("succeeded"))
             return result, rec
         raise NoEligibleCandidate(f"all candidates for {capability!r} failed: {last_err}")
+
+    def complete_with_tools(self, capability: str, messages: list[Message], *, tools: list[dict], tool_executor,
+                            task_id: str, task_class: str, parent_task_id: str | None = None,
+                            max_tokens: int | None = None, max_rounds: int = 12) -> tuple[CompletionResult, ExecutionRecord]:
+        """Agentic loop: call the model, execute requested tools, feed results back, until a final answer.
+
+        Each round is its own budget reservation under the same task_id, so the per-task cap bounds the
+        whole loop. The candidate chosen in round 1 is kept for the rest of the loop (tool-call ids are
+        provider-specific). tool_executor(name, arguments_json) -> str.
+        """
+        convo = list(messages)
+        chosen: Candidate | None = None
+        total = ExecutionRecord(task_id=task_id, parent_task_id=parent_task_id, agent_role=capability, capability=capability,
+                                model="", provider="", task_class=task_class)
+        total.cost_usd = 0.0
+        last: CompletionResult | None = None
+        for round_no in range(max_rounds):
+            if chosen is None:
+                result, rec = self.complete(capability, convo, task_id=task_id, task_class=task_class,
+                                            parent_task_id=parent_task_id, max_tokens=max_tokens, tools=tools)
+                chosen = next(c for c in self.candidates(capability) if c.model == rec.model.split("/", 1)[-1] or c.model == rec.model) \
+                    if any(c.model == rec.model for c in self.candidates(capability)) else self.candidates(capability)[0]
+            else:
+                req = CompletionRequest(model=chosen.model, messages=convo, tools=tools,
+                                        max_tokens=max_tokens or chosen.max_tokens or int(self.cmap.defaults.get("max_tokens", 4096)),
+                                        temperature=chosen.temperature if chosen.temperature is not None else float(self.cmap.defaults.get("temperature", 0.2)),
+                                        reasoning=chosen.reasoning)
+                rid = self.guard.reserve(task_id=task_id, model=chosen.model, input_tokens=req.approx_input_tokens(), max_output_tokens=req.max_tokens)
+                try:
+                    result = self._factory(chosen).complete(req)
+                except ProviderError:
+                    self.guard.release(rid)
+                    raise
+                self.guard.record(rid, task_id=task_id, model=result.model, provider=f"{chosen.provider}/{result.provider}",
+                                  input_tokens=result.input_tokens, cached_tokens=result.cached_tokens, output_tokens=result.output_tokens,
+                                  cost_usd=result.cost_usd, latency_s=result.latency_s, extra={"capability": capability, "task_class": task_class, "round": round_no})
+                rec = ExecutionRecord(task_id=task_id, agent_role=capability, capability=capability, model=result.model,
+                                      provider=f"{chosen.provider}/{result.provider}", task_class=task_class,
+                                      input_tokens=result.input_tokens, cached_tokens=result.cached_tokens, output_tokens=result.output_tokens,
+                                      cost_usd=result.cost_usd, tool_calls=len(result.tool_calls)).finish("succeeded")
+                self.sink.write(rec)
+            last = result
+            total.model, total.provider = rec.model, rec.provider
+            total.input_tokens += rec.input_tokens; total.cached_tokens += rec.cached_tokens; total.output_tokens += rec.output_tokens
+            total.cost_usd = (total.cost_usd or 0.0) + (rec.cost_usd or 0.0)
+            total.cost_source = rec.cost_source
+            if not result.tool_calls:
+                total.retries = round_no
+                return result, total.finish("succeeded")
+            convo.append(Message("assistant", result.content, tool_calls=tuple(result.tool_calls)))
+            for call in result.tool_calls:
+                fn = call.get("function", {})
+                out = tool_executor(fn.get("name", ""), fn.get("arguments", "{}"))
+                total.tool_calls += 1
+                convo.append(Message("tool", out, tool_call_id=call.get("id"), name=fn.get("name")))
+        assert last is not None
+        total.retries = max_rounds
+        return last, total.finish("failed", error=f"tool loop exceeded {max_rounds} rounds")

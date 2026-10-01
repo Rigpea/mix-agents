@@ -1,0 +1,101 @@
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from mix_agents.providers import CompletionResult, Message
+from mix_agents.routing import Router
+from mix_agents.tools import Sandbox, SandboxError, ToolRunner
+from tests.conftest import FakeClient, ok_result
+
+
+@pytest.fixture
+def sb():
+    s = Sandbox.temp()
+    yield s
+    s.remove()
+
+
+def test_sandbox_confines_paths(sb):
+    assert sb.resolve("a/b.py") == sb.root / "a" / "b.py"
+    for bad in ["/etc/passwd", "../x", "a/../../x", ".env", "sub/.env", "keys/id_rsa", "x.pem", "~/x"]:
+        with pytest.raises(SandboxError):
+            sb.resolve(bad)
+
+
+def test_tools_write_read_list_and_track_changes(sb):
+    tr = ToolRunner(sb)
+    assert tr.call("write_file", json.dumps({"path": "pkg/mod.py", "content": "X = 1\n"})).startswith("wrote")
+    assert tr.call("read_file", json.dumps({"path": "pkg/mod.py"})) == "X = 1\n"
+    assert "pkg/mod.py" in tr.call("list_files", json.dumps({"path": "."}))
+    assert tr.call("read_file", json.dumps({"path": "../../etc/passwd"})).startswith("ERROR")
+    assert tr.stats.tool_calls == 4 and tr.stats.errors == 1
+    assert sb.changed_files() == ["pkg/mod.py"] and "X = 1" in sb.diff()
+
+
+def test_run_command_allowlist_and_pytest_parsing(sb):
+    tr = ToolRunner(sb)
+    tr.call("write_file", json.dumps({"path": "test_x.py", "content": "def test_a(): assert 1\ndef test_b(): assert 0\n"}))
+    out = tr.call("run_command", json.dumps({"command": "python -m pytest -q -p no:cacheprovider"}))
+    assert out.startswith("exit=1")
+    assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (2, 1, 1)
+    assert tr.call("run_command", json.dumps({"command": "rm -rf ."})).startswith("ERROR")
+    assert tr.call("run_command", json.dumps({"command": "cat /etc/passwd"})).startswith("ERROR")
+    assert tr.call("run_command", json.dumps({"command": "python -c 'print(1)' && ls"})).startswith("ERROR")
+
+
+def test_run_command_has_clean_env(sb, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_KEY_CODING", "sk-or-v1-" + "z" * 40)
+    tr = ToolRunner(sb)
+    out = tr.call("run_command", json.dumps({"command": "python -c 'import os; print(sorted(k for k in os.environ if \"KEY\" in k))'"}))
+    assert "[]" in out
+
+
+def test_worktree_sandbox_from_repo(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+    (repo / "README.md").write_text("hi\n")
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+    sb = Sandbox.worktree(repo, "obj-1", tmp_path / "wt")
+    assert (sb.root / "README.md").read_text() == "hi\n" and sb.branch == "mix/obj-1"
+    ToolRunner(sb).call("write_file", json.dumps({"path": "new.py", "content": "pass\n"}))
+    assert sb.changed_files() == ["new.py"]
+    assert not (repo / "new.py").exists()  # main checkout untouched
+    sb.remove()
+    assert not sb.root.exists()
+
+
+def tool_call(cid, name, args):
+    return {"id": cid, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def test_router_tool_loop_executes_tools_and_aggregates(cmap, guard, sink, sb):
+    tr = ToolRunner(sb)
+    first = ok_result(content=None, cost=0.001)
+    first.tool_calls = [tool_call("c1", "write_file", {"path": "a.py", "content": "A=1\n"}), tool_call("c2", "read_file", {"path": "a.py"})]
+    second = ok_result(content="done", cost=0.002)
+    clients = {"cheap/model": FakeClient([first, second]), "pricey/model": FakeClient([])}
+    router = Router(cmap, guard, sink, client_factory=lambda c: clients[c.model], has_key=lambda k: True)
+    res, rec = router.complete_with_tools("coding_worker", [Message("user", "make a.py")], tools=tr.specs(), tool_executor=tr.call,
+                                          task_id="t1", task_class="x")
+    assert res.content == "done" and rec.tool_calls == 2 and rec.retries == 1
+    assert rec.cost_usd == pytest.approx(0.003)
+    # second request carried the assistant tool_calls and the tool results
+    msgs = clients["cheap/model"].requests[1].messages
+    assert msgs[1].role == "assistant" and msgs[1].tool_calls and msgs[2].role == "tool" and msgs[2].tool_call_id == "c1"
+    assert (sb.root / "a.py").read_text() == "A=1\n"
+    assert guard.status()["spent_usd"] == pytest.approx(0.003)
+
+
+def test_router_tool_loop_stops_at_max_rounds(cmap, guard, sink, sb):
+    tr = ToolRunner(sb)
+    looping = ok_result(content=None)
+    looping.tool_calls = [tool_call("c", "list_files", {"path": "."})]
+    clients = {"cheap/model": FakeClient([looping] * 5), "pricey/model": FakeClient([])}
+    router = Router(cmap, guard, sink, client_factory=lambda c: clients[c.model], has_key=lambda k: True)
+    _, rec = router.complete_with_tools("coding_worker", [Message("user", "x")], tools=tr.specs(), tool_executor=tr.call,
+                                        task_id="t1", task_class="x", max_rounds=3)
+    assert rec.final_status == "failed" and "exceeded" in rec.error and rec.tool_calls == 3

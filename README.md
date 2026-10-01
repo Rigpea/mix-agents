@@ -49,13 +49,20 @@ Or hand the Manager an objective and let it decompose, dispatch, review,
 retry, reassign and escalate per `config/policies.yaml`:
 
 ```json
-{"objective": "Add is_palindrome(s) with tests", "context": "optional repo notes"}
+{"objective": "Add is_palindrome(s) with tests", "context": "optional repo notes",
+ "repo": "/abs/path/to/target/repo"}
 ```
 
-Status: Phases 1-4 done (OpenRouter, provider abstraction + budget guard,
-ADK control plane, agent roles + Manager loop). Next: Phase 5, worker
-routing with scoped tool permissions (real file edits and test runs in a
-sandboxed working directory).
+With `repo`, work happens in a git worktree on branch `mix/<objective-id>`
+under `state/local/worktrees/`; workers only get path-confined tools
+(list/read/write files, allow-listed commands) and the reviewer sees the
+diff and pytest results. Use `"sandbox_temp": true` instead of `repo` for a
+throwaway workspace.
+
+Status: Phases 1-5 done (OpenRouter, provider abstraction + budget guard,
+ADK control plane, agent roles + Manager loop, sandboxed tools with real
+edits and test runs). Next: Phase 6/7 hardening (retry policies on provider
+errors, scheduler that resumes `waiting_runtime` tasks at the reset time).
 
 ## Layout
 
@@ -76,6 +83,7 @@ mix-agents/
     state/         SQLite TaskStore + RuntimeAvailability (service-supplied reset timestamps)
     providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
     agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate)
+    tools/         Sandbox (git worktree, path confinement) + confined worker tools
     dashboard/     (later)
   config/          capabilities.yaml, prices_openrouter.json
   scripts/         secret store, OpenRouter admin, price refresh, checks

@@ -8,7 +8,20 @@ from typing import Any
 @dataclass(frozen=True)
 class Message:
     role: str  # system | user | assistant | tool
-    content: str
+    content: str | None
+    tool_calls: tuple | None = None      # assistant messages that requested tools (provider-format dicts)
+    tool_call_id: str | None = None      # tool messages: which call this answers
+    name: str | None = None              # tool messages: tool name
+
+    def to_openai(self) -> dict[str, Any]:
+        d: dict[str, Any] = {"role": self.role, "content": self.content if self.content is not None else ""}
+        if self.tool_calls:
+            d["tool_calls"] = list(self.tool_calls)
+        if self.tool_call_id:
+            d["tool_call_id"] = self.tool_call_id
+        if self.name:
+            d["name"] = self.name
+        return d
 
 
 @dataclass
@@ -23,7 +36,7 @@ class CompletionRequest:
 
     def approx_input_tokens(self) -> int:
         """Conservative pre-flight estimate (~4 chars/token, +10%)."""
-        chars = sum(len(m.content) for m in self.messages)
+        chars = sum(len(m.content or "") + len(str(m.tool_calls or "")) for m in self.messages)
         if self.tools:
             chars += len(str(self.tools))
         return int(chars / 4 * 1.1) + 16

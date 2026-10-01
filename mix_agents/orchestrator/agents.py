@@ -21,6 +21,7 @@ import json
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from google.adk.agents import BaseAgent
@@ -76,11 +77,28 @@ class WorkerAgent(BaseAgent):
         messages = [Message("system", task.get("system", "You are a careful software engineer. Be concise."))]
         messages.append(Message("user", task["prompt"]))
         loop = asyncio.get_running_loop()
+        runner = None
+        sandbox_path = task.get("sandbox")
+        if sandbox_path:
+            from mix_agents.tools import Sandbox, ToolRunner
+            sb = Sandbox(root=Path(sandbox_path))
+            runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
+            messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
+                                  "commands inside a workspace. Make the changes in the workspace files and run the tests; "
+                                  "when done, reply with a short summary of what you changed and the test result.")
         try:
-            result, rec = await loop.run_in_executor(
-                None, lambda: self.fleet.router.complete(
-                    self.capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
-                    parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
+            if runner is not None:
+                result, rec = await loop.run_in_executor(
+                    None, lambda: self.fleet.router.complete_with_tools(
+                        self.capability, messages, tools=runner.specs(), tool_executor=runner.call,
+                        task_id=task["id"], task_class=task.get("task_class", "unspecified"),
+                        parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens"),
+                        max_rounds=int(task.get("max_rounds", 12))))
+            else:
+                result, rec = await loop.run_in_executor(
+                    None, lambda: self.fleet.router.complete(
+                        self.capability, messages, task_id=task["id"], task_class=task.get("task_class", "unspecified"),
+                        parent_task_id=task.get("parent_id"), max_tokens=task.get("max_tokens")))
         except (BudgetExceeded, ProviderCreditExhausted) as e:
             yield _event(ctx, self.name, f"BUDGET STOP: {e}", {"task_result": {"status": "budget_blocked", "error": str(e)}}, escalate=True)
             return
@@ -88,11 +106,18 @@ class WorkerAgent(BaseAgent):
             yield _event(ctx, self.name, f"FAILED: {e}", {"task_result": {"status": "failed", "error": str(e)}}, escalate=True)
             return
         payload = {
-            "status": "succeeded", "capability": self.capability, "model": rec.model, "provider": rec.provider,
-            "content": result.content, "tool_calls": result.tool_calls, "input_tokens": rec.input_tokens,
+            "status": "succeeded" if rec.final_status == "succeeded" else "failed", "capability": self.capability,
+            "model": rec.model, "provider": rec.provider, "content": result.content, "input_tokens": rec.input_tokens,
             "cached_tokens": rec.cached_tokens, "output_tokens": rec.output_tokens, "cost_usd": rec.cost_usd,
-            "latency_s": rec.latency_s,
+            "latency_s": rec.latency_s, "tool_calls": rec.tool_calls, "rounds": rec.retries, "error": rec.error,
         }
+        if runner is not None:
+            st = runner.stats
+            payload.update(files_changed=sorted(st.files_changed | set(runner.sb.changed_files())),
+                           tests_executed=st.tests_executed, tests_passed=st.tests_passed, tests_failed=st.tests_failed,
+                           test_output=st.last_test_output, diff=runner.sb.diff(), tool_errors=st.errors)
+            rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = payload["files_changed"], st.tests_executed, st.tests_passed, st.tests_failed
+            self.fleet.telemetry.write(rec)
         yield _event(ctx, self.name, result.content or "", {"task_result": payload})
 
 
@@ -118,8 +143,17 @@ class ClaudeRoleAgent(BaseAgent):
                                           "resets_at": status.unavailable_until, "message": status.human()}}, escalate=True)
             return
         try:
-            res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"),
-                                          allowed_tools=task.get("allowed_tools"))
+            kw: dict = {}
+            if task.get("sandbox"):
+                from mix_agents.providers.claude_runtime import ClaudeRuntime as _CR
+                runtime = _CR(runtime.role, model=runtime.model, cwd=Path(task["sandbox"]), query_fn=runtime._query,
+                              allow_api_fallback=runtime.allow_api_fallback, permission_mode="acceptEdits",
+                              max_turns=runtime.max_turns)
+                kw["allowed_tools"] = task.get("claude_tools") or ["Read", "Edit", "Write", "Glob", "Grep",
+                                                                   "Bash(python -m pytest*)", "Bash(pytest*)", "Bash(uv run pytest*)"]
+            else:
+                kw["allowed_tools"] = task.get("allowed_tools")
+            res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"), **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
             self.fleet.telemetry.write(rec.finish("escalated", error=status.human()))

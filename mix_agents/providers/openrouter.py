@@ -69,7 +69,7 @@ class OpenRouterClient:
     def build_body(self, req: CompletionRequest) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": req.model,
-            "messages": [{"role": m.role, "content": m.content} for m in req.messages],
+            "messages": [m.to_openai() for m in req.messages],
             "max_tokens": req.max_tokens,
             "temperature": req.temperature,
         }
