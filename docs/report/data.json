@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-10-01 04:32:21",
+ "generated_at": "2026-10-01 04:46:23",
  "bench": {
   "summary": {
-   "runs": 254,
+   "runs": 264,
    "excluded_runs": 14,
    "suites": [
     "improve-20261001-0232",
@@ -10,6 +10,7 @@
     "improve-20261001-0355",
     "improve-20261001-0410",
     "improve-20261001-0423",
+    "improve-20261001-0432",
     "night1",
     "night1-fix",
     "night2-levers",
@@ -31,17 +32,17 @@
      }
     },
     "coding|fleet": {
-     "runs": 26,
+     "runs": 27,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00739,
-     "avg_nominal_usd": 0.139,
-     "avg_frontier_tokens": 10265,
-     "avg_cheap_tokens": 98394,
-     "avg_latency_s": 140.1,
+     "avg_api_usd": 0.00719,
+     "avg_nominal_usd": 0.137,
+     "avg_frontier_tokens": 10155,
+     "avg_cheap_tokens": 96034,
+     "avg_latency_s": 137.5,
      "statuses": {
       "failed": 1,
-      "succeeded": 25
+      "succeeded": 26
      }
     },
     "coding|opus_direct": {
@@ -58,18 +59,18 @@
      }
     },
     "coding|worker_direct": {
-     "runs": 17,
-     "pass_rate": 0.941,
-     "avg_score": 0.941,
-     "avg_api_usd": 0.00304,
+     "runs": 18,
+     "pass_rate": 0.944,
+     "avg_score": 0.944,
+     "avg_api_usd": 0.00315,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 38431,
-     "avg_latency_s": 37.7,
+     "avg_cheap_tokens": 39668,
+     "avg_latency_s": 38.8,
      "statuses": {
       "failed": 4,
       "rounds_exhausted": 1,
-      "succeeded": 12
+      "succeeded": 13
      }
     },
     "debugging|fable_direct": {
@@ -86,17 +87,17 @@
      }
     },
     "debugging|fleet": {
-     "runs": 9,
-     "pass_rate": 0.889,
-     "avg_score": 0.889,
-     "avg_api_usd": 0.01104,
-     "avg_nominal_usd": 0.1696,
-     "avg_frontier_tokens": 11200,
-     "avg_cheap_tokens": 153595,
-     "avg_latency_s": 347.5,
+     "runs": 10,
+     "pass_rate": 0.9,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.01074,
+     "avg_nominal_usd": 0.162,
+     "avg_frontier_tokens": 10869,
+     "avg_cheap_tokens": 150080,
+     "avg_latency_s": 341.8,
      "statuses": {
       "failed": 1,
-      "succeeded": 8
+      "succeeded": 9
      }
     },
     "debugging|opus_direct": {
@@ -113,18 +114,18 @@
      }
     },
     "debugging|worker_direct": {
-     "runs": 7,
-     "pass_rate": 0.714,
-     "avg_score": 0.952,
-     "avg_api_usd": 0.00371,
+     "runs": 8,
+     "pass_rate": 0.625,
+     "avg_score": 0.937,
+     "avg_api_usd": 0.00343,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 53886,
-     "avg_latency_s": 93.2,
+     "avg_cheap_tokens": 49631,
+     "avg_latency_s": 99.8,
      "statuses": {
       "failed": 1,
       "rounds_exhausted": 4,
-      "succeeded": 2
+      "succeeded": 3
      }
     },
     "design|fable_direct": {
@@ -141,16 +142,16 @@
      }
     },
     "design|fleet": {
-     "runs": 15,
-     "pass_rate": 0.533,
-     "avg_score": 0.747,
+     "runs": 16,
+     "pass_rate": 0.562,
+     "avg_score": 0.762,
      "avg_api_usd": 0.00066,
-     "avg_nominal_usd": 0.0242,
-     "avg_frontier_tokens": 2035,
-     "avg_cheap_tokens": 4973,
-     "avg_latency_s": 72.2,
+     "avg_nominal_usd": 0.0227,
+     "avg_frontier_tokens": 1908,
+     "avg_cheap_tokens": 5055,
+     "avg_latency_s": 71.7,
      "statuses": {
-      "succeeded": 15
+      "succeeded": 16
      }
     },
     "design|opus_direct": {
@@ -167,16 +168,16 @@
      }
     },
     "design|worker_direct": {
-     "runs": 15,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00116,
+     "runs": 16,
+     "pass_rate": 0.812,
+     "avg_score": 0.812,
+     "avg_api_usd": 0.00118,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 1949,
-     "avg_latency_s": 39.0,
+     "avg_cheap_tokens": 1991,
+     "avg_latency_s": 39.4,
      "statuses": {
-      "succeeded": 15
+      "succeeded": 16
      }
     },
     "explanation|fable_direct": {
@@ -193,16 +194,16 @@
      }
     },
     "explanation|fleet": {
-     "runs": 18,
-     "pass_rate": 0.778,
-     "avg_score": 0.811,
-     "avg_api_usd": 0.00051,
-     "avg_nominal_usd": 0.002,
-     "avg_frontier_tokens": 171,
-     "avg_cheap_tokens": 3471,
-     "avg_latency_s": 40.2,
+     "runs": 19,
+     "pass_rate": 0.737,
+     "avg_score": 0.789,
+     "avg_api_usd": 0.00055,
+     "avg_nominal_usd": 0.0019,
+     "avg_frontier_tokens": 162,
+     "avg_cheap_tokens": 3504,
+     "avg_latency_s": 40.9,
      "statuses": {
-      "succeeded": 18
+      "succeeded": 19
      }
     },
     "explanation|opus_direct": {
@@ -219,16 +220,16 @@
      }
     },
     "explanation|worker_direct": {
-     "runs": 18,
-     "pass_rate": 0.889,
-     "avg_score": 0.867,
+     "runs": 19,
+     "pass_rate": 0.895,
+     "avg_score": 0.874,
      "avg_api_usd": 0.00091,
      "avg_nominal_usd": 0.0009,
-     "avg_frontier_tokens": 151,
-     "avg_cheap_tokens": 1325,
+     "avg_frontier_tokens": 143,
+     "avg_cheap_tokens": 1346,
      "avg_latency_s": 24.1,
      "statuses": {
-      "succeeded": 18
+      "succeeded": 19
      }
     },
     "maths|fable_direct": {
@@ -245,16 +246,16 @@
      }
     },
     "maths|fleet": {
-     "runs": 20,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.0035,
+     "runs": 21,
+     "pass_rate": 0.81,
+     "avg_score": 0.81,
+     "avg_api_usd": 0.00337,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 6092,
-     "avg_latency_s": 43.0,
+     "avg_cheap_tokens": 5898,
+     "avg_latency_s": 41.9,
      "statuses": {
-      "succeeded": 20
+      "succeeded": 21
      }
     },
     "maths|opus_direct": {
@@ -271,16 +272,16 @@
      }
     },
     "maths|worker_direct": {
-     "runs": 20,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00446,
+     "runs": 21,
+     "pass_rate": 0.81,
+     "avg_score": 0.81,
+     "avg_api_usd": 0.00437,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 7195,
-     "avg_latency_s": 49.3,
+     "avg_cheap_tokens": 7054,
+     "avg_latency_s": 48.5,
      "statuses": {
-      "succeeded": 20
+      "succeeded": 21
      }
     }
    },
@@ -299,17 +300,17 @@
      }
     },
     "bug_diagnosis|fleet": {
-     "runs": 9,
-     "pass_rate": 0.889,
-     "avg_score": 0.889,
-     "avg_api_usd": 0.01104,
-     "avg_nominal_usd": 0.1696,
-     "avg_frontier_tokens": 11200,
-     "avg_cheap_tokens": 153595,
-     "avg_latency_s": 347.5,
+     "runs": 10,
+     "pass_rate": 0.9,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.01074,
+     "avg_nominal_usd": 0.162,
+     "avg_frontier_tokens": 10869,
+     "avg_cheap_tokens": 150080,
+     "avg_latency_s": 341.8,
      "statuses": {
       "failed": 1,
-      "succeeded": 8
+      "succeeded": 9
      }
     },
     "bug_diagnosis|opus_direct": {
@@ -326,18 +327,18 @@
      }
     },
     "bug_diagnosis|worker_direct": {
-     "runs": 7,
-     "pass_rate": 0.714,
-     "avg_score": 0.952,
-     "avg_api_usd": 0.00371,
+     "runs": 8,
+     "pass_rate": 0.625,
+     "avg_score": 0.937,
+     "avg_api_usd": 0.00343,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 53886,
-     "avg_latency_s": 93.2,
+     "avg_cheap_tokens": 49631,
+     "avg_latency_s": 99.8,
      "statuses": {
       "failed": 1,
       "rounds_exhausted": 4,
-      "succeeded": 2
+      "succeeded": 3
      }
     },
     "design|fable_direct": {
@@ -354,16 +355,29 @@
      }
     },
     "design|fleet": {
-     "runs": 15,
-     "pass_rate": 0.533,
-     "avg_score": 0.747,
+     "runs": 16,
+     "pass_rate": 0.562,
+     "avg_score": 0.762,
      "avg_api_usd": 0.00066,
-     "avg_nominal_usd": 0.0242,
-     "avg_frontier_tokens": 2035,
-     "avg_cheap_tokens": 4973,
-     "avg_latency_s": 72.2,
+     "avg_nominal_usd": 0.0227,
+     "avg_frontier_tokens": 1908,
+     "avg_cheap_tokens": 5055,
+     "avg_latency_s": 71.7,
      "statuses": {
-      "succeeded": 15
+      "succeeded": 16
+     }
+    },
+    "design|fleet_cheap": {
+     "runs": 12,
+     "pass_rate": 0.417,
+     "avg_score": 0.683,
+     "avg_api_usd": 0.00088,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 6740,
+     "avg_latency_s": 76.0,
+     "statuses": {
+      "succeeded": 12
      }
     },
     "design|opus_direct": {
@@ -380,16 +394,16 @@
      }
     },
     "design|worker_direct": {
-     "runs": 15,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00116,
+     "runs": 16,
+     "pass_rate": 0.812,
+     "avg_score": 0.812,
+     "avg_api_usd": 0.00118,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 1949,
-     "avg_latency_s": 39.0,
+     "avg_cheap_tokens": 1991,
+     "avg_latency_s": 39.4,
      "statuses": {
-      "succeeded": 15
+      "succeeded": 16
      }
     },
     "explanation|fable_direct": {
@@ -406,14 +420,27 @@
      }
     },
     "explanation|fleet": {
+     "runs": 19,
+     "pass_rate": 0.737,
+     "avg_score": 0.789,
+     "avg_api_usd": 0.00055,
+     "avg_nominal_usd": 0.0019,
+     "avg_frontier_tokens": 162,
+     "avg_cheap_tokens": 3504,
+     "avg_latency_s": 40.9,
+     "statuses": {
+      "succeeded": 19
+     }
+    },
+    "explanation|fleet_cheap": {
      "runs": 18,
      "pass_rate": 0.778,
-     "avg_score": 0.811,
-     "avg_api_usd": 0.00051,
-     "avg_nominal_usd": 0.002,
-     "avg_frontier_tokens": 171,
-     "avg_cheap_tokens": 3471,
-     "avg_latency_s": 40.2,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.00056,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 3418,
+     "avg_latency_s": 40.0,
      "statuses": {
       "succeeded": 18
      }
@@ -432,16 +459,16 @@
      }
     },
     "explanation|worker_direct": {
-     "runs": 18,
-     "pass_rate": 0.889,
-     "avg_score": 0.867,
+     "runs": 19,
+     "pass_rate": 0.895,
+     "avg_score": 0.874,
      "avg_api_usd": 0.00091,
      "avg_nominal_usd": 0.0009,
-     "avg_frontier_tokens": 151,
-     "avg_cheap_tokens": 1325,
+     "avg_frontier_tokens": 143,
+     "avg_cheap_tokens": 1346,
      "avg_latency_s": 24.1,
      "statuses": {
-      "succeeded": 18
+      "succeeded": 19
      }
     },
     "feature_coding|fable_direct": {
@@ -458,17 +485,17 @@
      }
     },
     "feature_coding|fleet": {
-     "runs": 26,
+     "runs": 27,
      "pass_rate": 1.0,
      "avg_score": 1.0,
-     "avg_api_usd": 0.00739,
-     "avg_nominal_usd": 0.139,
-     "avg_frontier_tokens": 10265,
-     "avg_cheap_tokens": 98394,
-     "avg_latency_s": 140.1,
+     "avg_api_usd": 0.00719,
+     "avg_nominal_usd": 0.137,
+     "avg_frontier_tokens": 10155,
+     "avg_cheap_tokens": 96034,
+     "avg_latency_s": 137.5,
      "statuses": {
       "failed": 1,
-      "succeeded": 25
+      "succeeded": 26
      }
     },
     "feature_coding|opus_direct": {
@@ -485,18 +512,18 @@
      }
     },
     "feature_coding|worker_direct": {
-     "runs": 17,
-     "pass_rate": 0.941,
-     "avg_score": 0.941,
-     "avg_api_usd": 0.00304,
+     "runs": 18,
+     "pass_rate": 0.944,
+     "avg_score": 0.944,
+     "avg_api_usd": 0.00315,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 38431,
-     "avg_latency_s": 37.7,
+     "avg_cheap_tokens": 39668,
+     "avg_latency_s": 38.8,
      "statuses": {
       "failed": 4,
       "rounds_exhausted": 1,
-      "succeeded": 12
+      "succeeded": 13
      }
     },
     "maths_reasoning|fable_direct": {
@@ -513,16 +540,29 @@
      }
     },
     "maths_reasoning|fleet": {
-     "runs": 20,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.0035,
+     "runs": 21,
+     "pass_rate": 0.81,
+     "avg_score": 0.81,
+     "avg_api_usd": 0.00337,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 6092,
-     "avg_latency_s": 43.0,
+     "avg_cheap_tokens": 5898,
+     "avg_latency_s": 41.9,
      "statuses": {
-      "succeeded": 20
+      "succeeded": 21
+     }
+    },
+    "maths_reasoning|fleet_cheap": {
+     "runs": 21,
+     "pass_rate": 0.81,
+     "avg_score": 0.81,
+     "avg_api_usd": 0.00337,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 5898,
+     "avg_latency_s": 41.9,
+     "statuses": {
+      "succeeded": 21
      }
     },
     "maths_reasoning|opus_direct": {
@@ -539,20 +579,20 @@
      }
     },
     "maths_reasoning|worker_direct": {
-     "runs": 20,
-     "pass_rate": 0.8,
-     "avg_score": 0.8,
-     "avg_api_usd": 0.00446,
+     "runs": 21,
+     "pass_rate": 0.81,
+     "avg_score": 0.81,
+     "avg_api_usd": 0.00437,
      "avg_nominal_usd": 0.0,
      "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 7195,
-     "avg_latency_s": 49.3,
+     "avg_cheap_tokens": 7054,
+     "avg_latency_s": 48.5,
      "statuses": {
-      "succeeded": 20
+      "succeeded": 21
      }
     }
    },
-   "learning_runs": 240
+   "learning_runs": 250
   },
   "runs": [
    {
@@ -4618,6 +4658,166 @@
     "tokens_cheap": 381,
     "detail": "got '1334961' expected '1334961'",
     "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 71.3,
+    "api_cost_usd": 0.001989,
+    "nominal_subscription_usd": 0.0849,
+    "tokens_frontier": 7303,
+    "tokens_cheap": 34672,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 57.6,
+    "api_cost_usd": 0.005018,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 60695,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 291.2,
+    "api_cost_usd": 0.007995,
+    "nominal_subscription_usd": 0.0934,
+    "tokens_frontier": 7891,
+    "tokens_cheap": 118448,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "worker_direct",
+    "score": 0.833,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 145.4,
+    "api_cost_usd": 0.001412,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 19850,
+    "detail": "hidden 5/6 failing=['test_last']",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 64.5,
+    "api_cost_usd": 0.000678,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 6281,
+    "detail": "[1, 1, 1, 1, 1] minor=5 Covers all rubric items well. It doesn't address clock skew from timestamps set by the gateway. There are several minor inaccurate side claims.",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 45.3,
+    "api_cost_usd": 0.001536,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2619,
+    "detail": "[1, 1, 1, 1, 1] minor=4 Covers every rubric item: sliding-window counter with justification, Redis Lua atomicity, batched reservation, fail-open with local fallback, and metrics. Only small technical inaccuracies.",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.4,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 53.0,
+    "api_cost_usd": 0.001294,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 4099,
+    "detail": "[1, 1, 1, 1, 0] material=2: Says ECDSA P-256 verification is ~10x cheaper than RSA-2048; RSA verification is faster.; Says server CPU is dominated by signature verifica minor=5 Strong, thorough answer that covers every rubric concept. It fails item 5 because of the ECDSA/RSA performance claim and the reversed TLS 1.2 cipher-suite statement.",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 23.9,
+    "api_cost_usd": 0.001012,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 1720,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Accurate and thorough. Covers the CA chain, ECDHE, symmetric keys, forward secrecy and TLS 1.3. The key-derivation wording is slightly loose but doesn't change anything an engineer would build.",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "math_collatz",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 18.2,
+    "api_cost_usd": 0.000794,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2002,
+    "detail": "got '6171' expected '6171'",
+    "note": null
+   },
+   {
+    "suite": "improve-20261001-0432",
+    "task_id": "math_collatz",
+    "category": "maths",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 31.3,
+    "api_cost_usd": 0.002493,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 4245,
+    "detail": "got '6171' expected '6171'",
+    "note": null
    }
   ],
   "by_suite": {
@@ -5281,6 +5481,138 @@
      }
     }
    },
+   "improve-20261001-0432": {
+    "coding|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00199,
+     "avg_nominal_usd": 0.0849,
+     "avg_frontier_tokens": 7303,
+     "avg_cheap_tokens": 34672,
+     "avg_latency_s": 71.3,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "coding|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00502,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 60695,
+     "avg_latency_s": 57.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "debugging|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.008,
+     "avg_nominal_usd": 0.0934,
+     "avg_frontier_tokens": 7891,
+     "avg_cheap_tokens": 118448,
+     "avg_latency_s": 291.2,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "debugging|worker_direct": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.833,
+     "avg_api_usd": 0.00141,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 19850,
+     "avg_latency_s": 145.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "design|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00068,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 6281,
+     "avg_latency_s": 64.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "design|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00154,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 2619,
+     "avg_latency_s": 45.3,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "explanation|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.4,
+     "avg_api_usd": 0.00129,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 4099,
+     "avg_latency_s": 53.0,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "explanation|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00101,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1720,
+     "avg_latency_s": 23.9,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00079,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 2002,
+     "avg_latency_s": 18.2,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "maths|worker_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00249,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 4245,
+     "avg_latency_s": 31.3,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
    "night1": {
     "coding|fable_direct": {
      "runs": 10,
@@ -5817,34 +6149,38 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-01T08:32:16Z",
+  "generated_at": "2026-10-01T08:46:20Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
   "task_classes": {
    "bug_diagnosis": {
     "fleet_pass_rate": 1.0,
-    "worker_direct_pass_rate": 0.714,
+    "worker_direct_pass_rate": 0.625,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 19
+    "evidence_runs": 21
    },
    "design": {
-    "fleet_pass_rate": 0.571,
-    "worker_direct_pass_rate": 0.857,
+    "fleet_pass_rate": 0.6,
+    "worker_direct_pass_rate": 0.867,
     "fable_direct_pass_rate": 0.8,
     "opus_direct_pass_rate": 0.8,
-    "evidence_runs": 48,
-    "answer_tier": "cheap",
-    "gap_vs_best_frontier": 0.229
+    "evidence_runs": 50,
+    "answer_tier": "frontier",
+    "cheap_path_runs": 11,
+    "cheap_path_pass_rate": 0.455,
+    "gap_vs_best_frontier": 0.345
    },
    "explanation": {
-    "fleet_pass_rate": 0.824,
-    "worker_direct_pass_rate": 0.882,
+    "fleet_pass_rate": 0.778,
+    "worker_direct_pass_rate": 0.889,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 58,
+    "evidence_runs": 60,
     "answer_tier": "cheap",
+    "cheap_path_runs": 17,
+    "cheap_path_pass_rate": 0.824,
     "gap_vs_best_frontier": 0.176
    },
    "feature_coding": {
@@ -5852,17 +6188,19 @@
     "worker_direct_pass_rate": 1.0,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 62,
+    "evidence_runs": 64,
     "gap_vs_best_frontier": 0.0
    },
    "maths_reasoning": {
-    "fleet_pass_rate": 0.941,
+    "fleet_pass_rate": 0.944,
     "worker_direct_pass_rate": 1.0,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 53,
+    "evidence_runs": 55,
     "answer_tier": "cheap",
-    "gap_vs_best_frontier": 0.059
+    "cheap_path_runs": 18,
+    "cheap_path_pass_rate": 0.944,
+    "gap_vs_best_frontier": 0.056
    }
   }
  },
@@ -5870,14 +6208,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 141,
-   "succeeded": 141,
+   "runs": 145,
+   "succeeded": 145,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 14.037,
-   "input_tokens": 342,
-   "output_tokens": 150438,
+   "avg_latency_s": 14.066,
+   "input_tokens": 350,
+   "output_tokens": 155530,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -5886,30 +6224,30 @@
   {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 120,
-   "succeeded": 109,
-   "success_rate": 0.908,
-   "cost_usd": 0.282694,
-   "avg_cost_usd": 0.002356,
-   "avg_latency_s": 31.645,
-   "input_tokens": 796788,
-   "output_tokens": 396797,
-   "tool_calls": 342,
-   "tests_passed": 4551,
-   "tests_failed": 8,
-   "avg_manager_score": 0.8588095238095238
+   "runs": 126,
+   "succeeded": 115,
+   "success_rate": 0.913,
+   "cost_usd": 0.293461,
+   "avg_cost_usd": 0.002329,
+   "avg_latency_s": 31.873,
+   "input_tokens": 850340,
+   "output_tokens": 412333,
+   "tool_calls": 365,
+   "tests_passed": 4561,
+   "tests_failed": 9,
+   "avg_manager_score": 0.8648888888888889
   },
   {
    "capability": "judge",
    "model": "claude-opus-5-5",
-   "runs": 110,
-   "succeeded": 110,
+   "runs": 114,
+   "succeeded": 114,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 8.64,
-   "input_tokens": 220,
-   "output_tokens": 55983,
+   "avg_latency_s": 8.76,
+   "input_tokens": 228,
+   "output_tokens": 59777,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -5918,14 +6256,14 @@
   {
    "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 85,
-   "succeeded": 85,
+   "runs": 93,
+   "succeeded": 93,
    "success_rate": 1.0,
-   "cost_usd": 0.01305,
-   "avg_cost_usd": 0.000154,
-   "avg_latency_s": 2.702,
-   "input_tokens": 187373,
-   "output_tokens": 8419,
+   "cost_usd": 0.013851,
+   "avg_cost_usd": 0.000149,
+   "avg_latency_s": 2.706,
+   "input_tokens": 202548,
+   "output_tokens": 9070,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -5950,18 +6288,18 @@
   {
    "capability": "coding_worker",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 53,
-   "succeeded": 51,
-   "success_rate": 0.962,
-   "cost_usd": 0.077157,
-   "avg_cost_usd": 0.001456,
-   "avg_latency_s": 21.427,
-   "input_tokens": 710975,
-   "output_tokens": 78736,
-   "tool_calls": 251,
+   "runs": 54,
+   "succeeded": 52,
+   "success_rate": 0.963,
+   "cost_usd": 0.077882,
+   "avg_cost_usd": 0.001442,
+   "avg_latency_s": 21.266,
+   "input_tokens": 717159,
+   "output_tokens": 79666,
+   "tool_calls": 254,
    "tests_passed": 272,
    "tests_failed": 1,
-   "avg_manager_score": 0.8823404255319148
+   "avg_manager_score": 0.88375
   },
   {
    "capability": "direct:technical_manager",
@@ -5998,15 +6336,15 @@
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-next",
-   "runs": 31,
-   "succeeded": 25,
-   "success_rate": 0.806,
-   "cost_usd": 0.079911,
-   "avg_cost_usd": 0.002578,
-   "avg_latency_s": 38.047,
-   "input_tokens": 564841,
-   "output_tokens": 39507,
-   "tool_calls": 192,
+   "runs": 33,
+   "succeeded": 26,
+   "success_rate": 0.788,
+   "cost_usd": 0.086341,
+   "avg_cost_usd": 0.002616,
+   "avg_latency_s": 41.855,
+   "input_tokens": 612745,
+   "output_tokens": 42228,
+   "tool_calls": 210,
    "tests_passed": 158,
    "tests_failed": 0,
    "avg_manager_score": 0.7145454545454546
@@ -6014,14 +6352,14 @@
   {
    "capability": "front_desk",
    "model": "qwen/qwen3.7-flash",
-   "runs": 26,
-   "succeeded": 26,
+   "runs": 27,
+   "succeeded": 27,
    "success_rate": 1.0,
-   "cost_usd": 0.009574,
-   "avg_cost_usd": 0.000368,
-   "avg_latency_s": 37.183,
-   "input_tokens": 5956,
-   "output_tokens": 72273,
+   "cost_usd": 0.010097,
+   "avg_cost_usd": 0.000374,
+   "avg_latency_s": 37.615,
+   "input_tokens": 6024,
+   "output_tokens": 76277,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -6030,14 +6368,14 @@
   {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-next",
-   "runs": 12,
-   "succeeded": 11,
-   "success_rate": 0.917,
-   "cost_usd": 0.025163,
-   "avg_cost_usd": 0.002097,
-   "avg_latency_s": 27.231,
-   "input_tokens": 147727,
-   "output_tokens": 15891,
+   "runs": 13,
+   "succeeded": 12,
+   "success_rate": 0.923,
+   "cost_usd": 0.025888,
+   "avg_cost_usd": 0.001991,
+   "avg_latency_s": 26.285,
+   "input_tokens": 147840,
+   "output_tokens": 16780,
    "tool_calls": 44,
    "tests_passed": 24,
    "tests_failed": 1,
@@ -6060,6 +6398,22 @@
    "avg_manager_score": 0.8
   },
   {
+   "capability": "front_desk",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 9,
+   "succeeded": 9,
+   "success_rate": 1.0,
+   "cost_usd": 0.004735,
+   "avg_cost_usd": 0.000526,
+   "avg_latency_s": 18.05,
+   "input_tokens": 516,
+   "output_tokens": 7949,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "technical_ceo",
    "model": "claude-fable-5-1",
    "runs": 9,
@@ -6074,22 +6428,6 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.03571428571428571
-  },
-  {
-   "capability": "front_desk",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 8,
-   "succeeded": 8,
-   "success_rate": 1.0,
-   "cost_usd": 0.003614,
-   "avg_cost_usd": 0.000452,
-   "avg_latency_s": 16.398,
-   "input_tokens": 486,
-   "output_tokens": 6083,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
   },
   {
    "capability": "senior_engineer",
@@ -6109,6 +6447,22 @@
   },
   {
    "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 7,
+   "succeeded": 5,
+   "success_rate": 0.714,
+   "cost_usd": 0.039729,
+   "avg_cost_usd": 0.005676,
+   "avg_latency_s": 37.199,
+   "input_tokens": 206503,
+   "output_tokens": 17920,
+   "tool_calls": 50,
+   "tests_passed": 32,
+   "tests_failed": 1,
+   "avg_manager_score": 0.7
+  },
+  {
+   "capability": "coding_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "runs": 6,
    "succeeded": 1,
@@ -6122,22 +6476,6 @@
    "tests_passed": 0,
    "tests_failed": 10,
    "avg_manager_score": 0.0
-  },
-  {
-   "capability": "coding_worker",
-   "model": "qwen/qwen3-coder-flash",
-   "runs": 6,
-   "succeeded": 4,
-   "success_rate": 0.667,
-   "cost_usd": 0.036598,
-   "avg_cost_usd": 0.0061,
-   "avg_latency_s": 40.432,
-   "input_tokens": 186494,
-   "output_tokens": 17113,
-   "tool_calls": 44,
-   "tests_passed": 30,
-   "tests_failed": 1,
-   "avg_manager_score": 0.625
   },
   {
    "capability": "debug_worker",
@@ -6173,6 +6511,20 @@
   }
  ],
  "by_objective": [
+  {
+   "objective_id": "bench-debug_binary_search-1f519d",
+   "runs": 11,
+   "cost_usd": 0.008679,
+   "succeeded": 11,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-coding_ratelimit-8d35d6",
+   "runs": 8,
+   "cost_usd": 0.002394,
+   "succeeded": 8,
+   "subscription_calls": 2
+  },
   {
    "objective_id": "bench-debug_cache_bug-c422ad",
    "runs": 12,
@@ -6242,39 +6594,25 @@
    "cost_usd": 0.003311,
    "succeeded": 7,
    "subscription_calls": 1
-  },
-  {
-   "objective_id": "bench-debug_cache_bug-55cfa4",
-   "runs": 12,
-   "cost_usd": 0.006195,
-   "succeeded": 12,
-   "subscription_calls": 3
-  },
-  {
-   "objective_id": "bench-debug_binary_search-5f432e",
-   "runs": 11,
-   "cost_usd": 0.020589,
-   "succeeded": 11,
-   "subscription_calls": 2
   }
  ],
  "provider_health": [
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 420,
-   "avg_latency_s": 4.17,
+   "n": 442,
+   "avg_latency_s": 4.47,
    "max_latency_s": 162.6,
-   "avg_cost_usd": 0.000587,
+   "avg_cost_usd": 0.000588,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 54,
-   "avg_latency_s": 5.0,
+   "n": 62,
+   "avg_latency_s": 4.68,
    "max_latency_s": 70.6,
-   "avg_cost_usd": 0.001355,
+   "avg_cost_usd": 0.001282,
    "ignored": false
   },
   {
@@ -6316,10 +6654,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 628,
-   "avg_latency_s": 7.75,
+   "n": 664,
+   "avg_latency_s": 7.77,
    "max_latency_s": 136.8,
-   "avg_cost_usd": 0.000721,
+   "avg_cost_usd": 0.000712,
    "ignored": false
   },
   {
@@ -6370,10 +6708,10 @@
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 105,
-   "avg_latency_s": 17.9,
+   "n": 106,
+   "avg_latency_s": 18.19,
    "max_latency_s": 60.7,
-   "avg_cost_usd": 0.00023,
+   "avg_cost_usd": 0.000232,
    "ignored": false
   }
  ],
@@ -6508,6 +6846,16 @@
   }
  ],
  "commits": [
+  {
+   "hash": "dba58b9",
+   "date": "2026-10-01",
+   "subject": "learn: answer tier from the cheap path's own record (frontier-routed fleet passes no longer flip policy back) with hysteresis; fleet Q&A runs tagged with tier"
+  },
+  {
+   "hash": "b80460a",
+   "date": "2026-10-01",
+   "subject": "improve cycle 5 outputs (5/5 pipeline, reliability 10/10)"
+  },
   {
    "hash": "3163788",
    "date": "2026-10-01",
@@ -6809,7 +7157,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 126,
+ "test_count": 127,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }
