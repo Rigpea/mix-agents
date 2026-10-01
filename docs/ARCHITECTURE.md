@@ -541,4 +541,10 @@ machine-read configuration.
   pass 90% -> 100%; nominal subscription per objective $0.116 ->
   $0.077; frontier tokens 14639 -> 5674; cheap tokens
   139459 -> 82961; latency 243 s -> 99 s. Kept.
+- **2026-10-01** **Exploration made rare once a leader is qualified.** The
+  ranker's 10% exploration put a coding model on a maths question (cycle 7,
+  wrong) and on an explanation (cycle 14, 0.6) while a qualified leader with
+  p >= 0.87 was available. `adaptive_routing.explore_rate_when_qualified`
+  (0.03) now applies whenever a qualified candidate exists; the full
+  `explore_rate` applies only when nobody is qualified yet.
 
