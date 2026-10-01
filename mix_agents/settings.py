@@ -1,0 +1,64 @@
+"""Project paths and a strict .env loader.
+
+Secrets are read here and nowhere else. Agents receive capability names,
+never key material (see docs/ARCHITECTURE.md, trust boundaries).
+"""
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG_DIR = ROOT / "config"
+STATE_DIR = ROOT / "state" / "local"
+LEDGER_PATH = STATE_DIR / "spend_ledger.jsonl"
+TELEMETRY_PATH = STATE_DIR / "telemetry.jsonl"
+
+
+def parse_dotenv(text: str) -> dict[str, str]:
+    """KEY=VALUE lines only. Never shells out; never evaluates values."""
+    out: dict[str, str] = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        if " #" in v and not v.startswith(("'", '"')):
+            v = v.split(" #", 1)[0].rstrip()
+        out[k] = v
+    return out
+
+
+@lru_cache(maxsize=1)
+def env() -> dict[str, str]:
+    """Merged view: .env values, overridden by the process environment."""
+    merged: dict[str, str] = {}
+    p = ROOT / ".env"
+    if p.exists():
+        merged.update(parse_dotenv(p.read_text()))
+    merged.update(os.environ)
+    return merged
+
+
+def secret(name: str) -> str | None:
+    v = env().get(name)
+    return v or None
+
+
+def flag(name: str, default: bool = False) -> bool:
+    v = env().get(name)
+    if v is None:
+        return default
+    return v.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def number(name: str, default: float) -> float:
+    v = env().get(name)
+    try:
+        return float(v) if v not in (None, "") else default
+    except ValueError:
+        return default

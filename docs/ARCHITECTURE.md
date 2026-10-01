@@ -75,8 +75,9 @@ stored; only measured ones.
 
 ## 6. Repository layout
 
-See README. Deviations from the requested layout: added `scripts/` (one-off
-checks) and `docs/` (this record + provider facts) so `config/` holds only
+See README. Deviations from the requested layout: code is one package
+`mix_agents/` with the requested names as subpackages (importable without
+path hacks); `scripts/` and `docs/` added so `config/` holds only
 machine-read configuration.
 
 ## 7. Decision log
@@ -129,3 +130,12 @@ machine-read configuration.
   `scripts/openrouter_admin.py`; agents never see it. Every response's
   `usage.cost` feeds telemetry. Default routing prefs: `data_collection:
   deny`, `sort: price`; adaptive routing will override per task class.
+- **2026-09-30** **Phase 2 done.** `providers/` (vendor-neutral types,
+  OpenRouter adapter with injectable transport, 402/429/5xx mapping,
+  secret redaction), `budgets/` (worst-case pre-flight reservation,
+  project + per-task caps, fail-closed on unknown price, ledger is source
+  of truth), `telemetry/` (ExecutionRecord with the required fields),
+  `routing/` (static capability map, fall-through on provider errors,
+  hard stop on budget errors). 22 unit tests on a fake transport; live
+  smoke through the real router passed for all three worker capabilities.
+  DeepSeek reasoning works with max_tokens ≥ 64; capability map sets 8192.

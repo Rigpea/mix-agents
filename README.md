@@ -20,26 +20,39 @@ facts and verified model availability.
 - Never paste keys into chat, commits, logs or issues.
 - Worker agents never receive `.env`; only the provider layer reads it.
 
-## Quick check
+## Quick start
 
 ```bash
-uv run scripts/check_qwen.py      # one minimal Qwen connectivity call
+uv sync --extra dev
+uv run pytest                                   # unit tests, no network, no spend
+MIX_LIVE=1 uv run pytest tests/test_live_smoke.py -s   # one tiny call per capability (< $0.001)
+uv run python scripts/refresh_prices.py          # refresh config/prices_openrouter.json
+uv run python scripts/openrouter_admin.py list   # per-role key caps and usage
 ```
 
-## Layout (target; created incrementally)
+Status: Phase 1 (OpenRouter) and Phase 2 (provider abstraction, budget guard,
+telemetry schema, static routing) are done. Next: Phase 3, Google ADK control
+plane.
+
+## Layout
+
+Code lives in one importable package, `mix_agents/`, with the requested
+module names as subpackages (so `from mix_agents.routing import Router`
+works without path hacks). Machine-read config stays at top level.
 
 ```
 mix-agents/
-  agents/        role definitions (ceo, manager, senior, workers)
-  orchestrator/  ADK control plane: workflows, delegation, approval gates
-  providers/     vendor adapters (qwen, deepseek, gemini, claude_code, codex)
-  routing/       capability -> model mapping, adaptive routing
-  budgets/       local hard-stop budget guard (provider-independent)
-  telemetry/     structured per-execution records
-  state/         task queue, runtime availability, reset timestamps
-  dashboard/     command center (later)
-  config/        capability maps, routing policy, budget policy
-  scripts/       one-off checks and maintenance
-  docs/          ARCHITECTURE.md, PROVIDERS.md
-  tests/
+  mix_agents/
+    settings.py    paths + strict .env loader (only place secrets are read)
+    fleet.py       composition root: build_router()
+    providers/     vendor-neutral types + openrouter adapter
+    budgets/       local hard-stop guard + price table (fail-closed)
+    routing/       capability map + static router with fall-through
+    telemetry/     ExecutionRecord schema + JSONL sink
+    agents/ orchestrator/ state/ dashboard/   (later phases)
+  config/          capabilities.yaml, prices_openrouter.json
+  scripts/         secret store, OpenRouter admin, price refresh, checks
+  docs/            ARCHITECTURE.md (decisions), PROVIDERS.md (verified facts)
+  tests/           unit tests (fake transport) + opt-in live smoke
+  state/local/     ledger + telemetry JSONL (git-ignored)
 ```

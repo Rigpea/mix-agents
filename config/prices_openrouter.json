@@ -1,0 +1,52 @@
+{
+  "_source": "https://openrouter.ai/api/v1/models",
+  "_fetched_at": "2026-10-01T00:32:12Z",
+  "_note": "USD per 1M tokens, listed price (actual charge may be lower via caching/discounts). Guard uses these as worst-case.",
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "input_per_1m": 0.0198,
+      "output_per_1m": 0.396,
+      "context_length": 1048576
+    },
+    "google/gemini-3.8-flash": {
+      "input_per_1m": 0.75,
+      "output_per_1m": 3.75,
+      "context_length": 1048576
+    },
+    "z-ai/glm-5.3-flash": {
+      "input_per_1m": 0.15,
+      "output_per_1m": 0.5,
+      "context_length": 1048576
+    },
+    "google/gemini-3.1-flash-lite": {
+      "input_per_1m": 0.25,
+      "output_per_1m": 1.5,
+      "context_length": 1048576
+    },
+    "deepseek/deepseek-v4-pro": {
+      "input_per_1m": 0.783,
+      "output_per_1m": 1.566,
+      "context_length": 1048576
+    },
+    "minimax/minimax-m2.7": {
+      "input_per_1m": 0.21,
+      "output_per_1m": 0.84,
+      "context_length": 204800
+    },
+    "qwen/qwen3-coder-next": {
+      "input_per_1m": 0.12,
+      "output_per_1m": 0.8,
+      "context_length": 262144
+    },
+    "qwen/qwen3-coder-flash": {
+      "input_per_1m": 0.195,
+      "output_per_1m": 0.975,
+      "context_length": 1000000
+    },
+    "qwen/qwen3-coder-30b-a3b-instruct": {
+      "input_per_1m": 0.07,
+      "output_per_1m": 0.28,
+      "context_length": 262144
+    }
+  }
+}

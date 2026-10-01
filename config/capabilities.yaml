@@ -1,0 +1,83 @@
+# Capability -> ordered model candidates. The orchestrator asks for a
+# capability (e.g. coding_worker); routing picks the first eligible candidate
+# and falls through on provider errors. Order here is the *static* default;
+# Phase 11 (adaptive routing) will reorder from measured success/cost.
+#
+# Every candidate names the env var holding its key so spend is attributed to
+# the right per-role cap. All API workers go through OpenRouter for now.
+#
+# Verified prices (USD per 1M tokens) live in config/prices_openrouter.json,
+# refreshed by scripts/refresh_prices.py. The budget guard refuses any model
+# that has no price entry (fail-closed).
+
+defaults:
+  provider: openrouter
+  routing:
+    data_collection: deny     # never route to hosts that train on prompts
+    sort: price               # cheapest eligible host first
+  max_tokens: 4096
+  temperature: 0.2
+
+capabilities:
+  coding_worker:
+    description: repository-level implementation, tests, refactors, migrations, routine fixes
+    candidates:
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+      - model: qwen/qwen3-coder-flash
+        key_env: OPENROUTER_KEY_CODING
+      - model: qwen/qwen3-coder-30b-a3b-instruct
+        key_env: OPENROUTER_KEY_CODING
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: false
+
+  debug_worker:
+    description: debugging, root-cause analysis, logs and stack traces, algorithmic reasoning, independent verification
+    candidates:
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: true
+        max_tokens: 8192
+      - model: deepseek/deepseek-v4-pro
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: true
+        max_tokens: 8192
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+
+  visual_worker:
+    description: UI/frontend work, screenshots, multimodal and browser/visual verification
+    candidates:
+      - model: google/gemini-3.1-flash-lite
+        key_env: OPENROUTER_KEY_VISUAL
+      - model: google/gemini-3.8-flash
+        key_env: OPENROUTER_KEY_VISUAL
+
+  eval_worker:
+    description: benchmark harness; any model, charged to the eval key
+    candidates:
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_EVAL
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_EVAL
+        reasoning: false
+      - model: google/gemini-3.1-flash-lite
+        key_env: OPENROUTER_KEY_EVAL
+      - model: z-ai/glm-5.3-flash
+        key_env: OPENROUTER_KEY_EVAL
+      - model: minimax/minimax-m2.7
+        key_env: OPENROUTER_KEY_EVAL
+
+# Subscription runtimes are NOT candidates here. They are invoked as local
+# processes by the orchestrator (Phase 3+) and never billed per token.
+runtimes:
+  technical_ceo:
+    runtime: claude_code
+    model: claude-fable-5-1
+  technical_manager:
+    runtime: claude_code
+    model: claude-opus-5-5
+  senior_engineer:
+    runtime: claude_code
+    model: claude-sonnet-5-5

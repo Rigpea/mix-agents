@@ -39,3 +39,6 @@ logs/
 .idea/
 .vscode/
 *.swp
+
+# ---- uv ----
+.venv/
