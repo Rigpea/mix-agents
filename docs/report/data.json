@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-01 08:42:01",
+ "generated_at": "2026-10-01 08:42:37",
  "bench": {
   "summary": {
    "runs": 464,
@@ -12689,6 +12689,13 @@
    "title": "Cycles 22-24: full-answer prompt for cheap Q&A; 110/120 pipeline passes over 24 cycles",
    "text": "Across 24 scheduled cycles the pipeline arm has passed 110/120 sampled tasks and a lone cheap worker 98/120. Cycle 22 showed the same cheap model scoring 1.0 as a plain 'precise expert' but 0.6 behind the pipeline's terse front-desk persona on the float explanation (omissions, not errors). Cycles 23-24 with the full-answer prompt: pipeline 10/10, explanation cheap path 2/2. The lone worker's recurring misses are unchanged: the binary-search last-element case (now 7 of 8 tries), the eventbus ordering requirement (3 of 4), and material errors on designs.",
    "changed": "ANSWER_SYSTEM drives the answering call for explanation/design on the cheap tier in both chat and the benchmark; the verification revision no longer asks for concision. OpenRouter spend under normal caps: about $1.25."
+  },
+  {
+   "date": "2026-10-01",
+   "suite": "improve-cycles-25-26",
+   "title": "Cycles 25-26: four clean cycles in a row on the pipeline arm",
+   "text": "Across 26 scheduled cycles the pipeline arm has passed 120/130 sampled tasks and a lone cheap worker 107/130. Since the full-answer prompt (cycle 23) the explanation cheap path is 4/4, including the float explanation that had missed twice. Cycles 23-26 were 20/20 on the pipeline arm; the lone worker's misses are the same recurring ones (binary-search last element, eventbus ordering, material errors on designs). Reliability 10/10 in every cycle; OpenRouter spend under normal caps $1.27 of $5.",
+   "changed": "Nothing: this is the loop confirming the earlier changes hold across more tasks."
   }
  ],
  "lessons": [
@@ -12778,6 +12785,11 @@
   }
  ],
  "commits": [
+  {
+   "hash": "c9fcb9d",
+   "date": "2026-10-01",
+   "subject": "improve cycle 26 outputs (5/5 pipeline, reliability 10/10)"
+  },
   {
    "hash": "35bb3b5",
    "date": "2026-10-01",

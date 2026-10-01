@@ -174,3 +174,12 @@ findings:
   changed: 'ANSWER_SYSTEM drives the answering call for explanation/design on the cheap tier in both chat and the
     benchmark; the verification revision no longer asks for concision. OpenRouter spend under normal caps: about
     $1.25.'
+- date: '2026-10-01'
+  suite: improve-cycles-25-26
+  title: 'Cycles 25-26: four clean cycles in a row on the pipeline arm'
+  text: Across 26 scheduled cycles the pipeline arm has passed 120/130 sampled tasks and a lone cheap worker 107/130.
+    Since the full-answer prompt (cycle 23) the explanation cheap path is 4/4, including the float explanation that
+    had missed twice. Cycles 23-26 were 20/20 on the pipeline arm; the lone worker's misses are the same recurring
+    ones (binary-search last element, eventbus ordering, material errors on designs). Reliability 10/10 in every
+    cycle; OpenRouter spend under normal caps $1.27 of $5.
+  changed: 'Nothing: this is the loop confirming the earlier changes hold across more tasks.'
