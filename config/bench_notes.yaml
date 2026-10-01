@@ -62,3 +62,27 @@ notes:
   exclude_from_learning: true
   note: 'Harness defect, not a capability gap: the task''s starting files were written after the sandbox''s base commit, so the evidence diff showed them as new files and a diagnose-only task with a ''no
     files modified'' criterion was rejected 4 times (each attempt re-ran the hanging test for 120 s). Fixed: setup files are now committed as the baseline. Re-run in the next improve cycle.'
+- suite: improve-20261001-0232
+  task_id: design_ratelimiter
+  arm: fleet
+  exclude_from_learning: true
+  note: Scored by rubric judge v2 (every listed error cost 0.2, uncapped; the process predates the scorer tag), which the judge's own notes showed over-penalised minor inaccuracies. Superseded by judge
+    v3 (material errors only, capped). Not comparable with other suites.
+- suite: improve-20261001-0232
+  task_id: design_ratelimiter
+  arm: worker_direct
+  exclude_from_learning: true
+  note: Scored by rubric judge v2 (every listed error cost 0.2, uncapped; the process predates the scorer tag), which the judge's own notes showed over-penalised minor inaccuracies. Superseded by judge
+    v3 (material errors only, capped). Not comparable with other suites.
+- suite: improve-20261001-0232
+  task_id: explain_gil
+  arm: fleet
+  exclude_from_learning: true
+  note: Scored by rubric judge v2 (every listed error cost 0.2, uncapped; the process predates the scorer tag), which the judge's own notes showed over-penalised minor inaccuracies. Superseded by judge
+    v3 (material errors only, capped). Not comparable with other suites.
+- suite: improve-20261001-0232
+  task_id: explain_gil
+  arm: worker_direct
+  exclude_from_learning: true
+  note: Scored by rubric judge v2 (every listed error cost 0.2, uncapped; the process predates the scorer tag), which the judge's own notes showed over-penalised minor inaccuracies. Superseded by judge
+    v3 (material errors only, capped). Not comparable with other suites.
