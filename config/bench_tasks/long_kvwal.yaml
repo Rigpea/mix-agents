@@ -1,0 +1,189 @@
+id: long_kvwal
+category: long
+capability: coding_worker
+task_class: long_coding
+prompt: 'Build a durable key-value store with a write-ahead log, snapshots and TTLs, as a Python package named `kvwal` in
+  this (currently empty) repository. Python 3.12, standard library only. Put a short README.md at the root. Write your own
+  tests under tests/ and run `python -m pytest -q -p no:cacheprovider` before finishing. Every public name below is part of
+  the contract and will be exercised by hidden tests; keep names, signatures and behaviours exact. Correctness under crash,
+  reopen, compaction and expiry is the point of this task.
+
+
+  Package layout (all required): `kvwal/__init__.py` exposing KVStore, WriteAheadLog, CorruptLogError, write_snapshot, read_snapshot,
+  is_expired; modules `kvwal/errors.py`, `kvwal/ttl.py`, `kvwal/log.py`, `kvwal/snapshot.py`, `kvwal/store.py`, `kvwal/cli.py`.
+
+
+  1. kvwal/errors.py
+
+  - `class CorruptLogError(Exception)`.
+
+
+  2. kvwal/ttl.py
+
+  - `is_expired(expires_at: float | None, now: float) -> bool`: False when `expires_at is None`; otherwise `now >= expires_at`.
+
+
+  3. kvwal/log.py (append-only JSON Lines file)
+
+  - `class WriteAheadLog(path)`: creates the file if missing.
+
+  - Record shape: `{"seq": int, "op": "set" | "del", "key": str, "value": <JSON> (set only), "expires_at": float | None (set
+  only)}`.
+
+  - `append(record: dict) -> None`: writes `json.dumps(record) + "\n"`, then flushes and `os.fsync`s so the record survives
+  a process crash.
+
+  - `replay() -> list[dict]`: returns the records in file order. A trailing line that is incomplete or not valid JSON (a torn
+  write from a crash) is ignored. An invalid line that is NOT the last line raises CorruptLogError. Blank lines are ignored.
+
+  - `repair() -> bool`: if the file ends with a torn (incomplete or invalid) last line, truncates the file to the end of the
+  last valid record and returns True; otherwise returns False. Without this, a record appended after a torn tail would be
+  glued to the garbage and lost.
+
+  - `truncate() -> None`: empties the file (fsync). `close()`.
+
+
+  4. kvwal/snapshot.py
+
+  - `write_snapshot(path, seq: int, entries: dict) -> None`: writes `{"seq": seq, "entries": entries}` as JSON atomically:
+  write to `str(path) + ".tmp"`, fsync, then `os.replace` onto `path`, so a crash never leaves a partial snapshot and no `.tmp`
+  file remains afterwards. `entries` maps key -> `{"value": <JSON>, "expires_at": float | None}`.
+
+  - `read_snapshot(path) -> tuple[int, dict]`: returns `(seq, entries)`; a missing file returns `(0, {})`.
+
+
+  5. kvwal/store.py
+
+  - `class KVStore(dir_path, *, clock=time.time)`: `dir_path` is a directory (created if missing) containing `wal.log` and
+  `snapshot.json`. Context manager and `close()`.
+
+  - Open sequence: load the snapshot (seq S, entries), call `repair()` on the WAL so a torn tail from a crash is removed,
+  then replay the WAL and apply every record with `seq > S` in order (records with `seq <= S` are already in the snapshot
+  and are skipped). The next sequence number is max(S, last WAL seq) + 1. Sequence numbers are strictly increasing across
+  reopen.
+
+  - `set(key: str, value, ttl: float | None = None) -> None`: value is any JSON-serialisable object; `expires_at = clock()
+  + ttl` when ttl is given else None; appends a "set" record then applies it in memory.
+
+  - `get(key: str, default=None)`: returns the value, or `default` when missing or expired (`is_expired(expires_at, clock())`).
+
+  - `delete(key: str) -> bool`: appends a "del" record; returns True if the key was present and not expired, else False. Deleting
+  a missing key still appends the record.
+
+  - `keys(prefix: str = "") -> list[str]`: sorted live (present and not expired) keys starting with prefix.
+
+  - `items(prefix: str = "") -> list[tuple[str, object]]`: (key, value) pairs in the same order.
+
+  - `compact() -> None`: writes a snapshot of the live entries (expired entries dropped) with `seq = ` the last applied sequence
+  number, then truncates the WAL. After compaction and reopen, all live data is present and expired keys are gone.
+
+  - `stats() -> dict`: `{"keys": <live key count>, "wal_records": <records currently in the WAL file>, "snapshot_seq": <seq
+  stored in the snapshot, 0 if none>, "last_seq": <last applied seq, 0 if none>}`.
+
+
+  6. kvwal/cli.py
+
+  - `main(argv: list[str] | None = None) -> int` (argparse; `python -m kvwal.cli` works). Every subcommand takes `--dir DIR`.
+  A value argument is parsed with `json.loads`; if that fails it is used as a plain string.
+
+  - `set --dir D KEY VALUE [--ttl SECONDS]`: returns 0, prints nothing.
+
+  - `get --dir D KEY`: prints `json.dumps(value)` and returns 0; missing or expired prints `(nil)` and returns 1.
+
+  - `del --dir D KEY`: prints `1` if deleted (was live) else `0`; returns 0.
+
+  - `keys --dir D [--prefix P]`: one key per line, sorted; returns 0.
+
+  - `compact --dir D`: returns 0.
+
+  - `stats --dir D`: prints `json.dumps(stats, sort_keys=True)`; returns 0.
+
+  - No arguments or an unknown subcommand returns 2 (catch SystemExit inside main).
+
+  '
+hidden_tests: "import json\nimport os\n\nimport pytest\n\nfrom kvwal import CorruptLogError, KVStore, WriteAheadLog, is_expired,\
+  \ read_snapshot, write_snapshot\n\n\nclass Clock:\n    def __init__(self, t=1000.0): self.t = t\n    def __call__(self):\
+  \ return self.t\n\n\n# ---- ttl / log / snapshot ----------------------------------------------------------------------------------------\n\
+  def test_is_expired():\n    assert not is_expired(None, 5.0) and not is_expired(10.0, 9.99) and is_expired(10.0, 10.0) and\
+  \ is_expired(10.0, 11.0)\n\n\ndef test_wal_append_replay_and_torn_tail(tmp_path):\n    p = tmp_path / \"wal.log\"\n    w\
+  \ = WriteAheadLog(p)\n    w.append({\"seq\": 1, \"op\": \"set\", \"key\": \"a\", \"value\": {\"x\": [1, \"é\"]}, \"expires_at\"\
+  : None})\n    w.append({\"seq\": 2, \"op\": \"del\", \"key\": \"a\"})\n    w.close()\n    assert [r[\"seq\"] for r in WriteAheadLog(p).replay()]\
+  \ == [1, 2]\n    assert WriteAheadLog(p).replay()[0][\"value\"] == {\"x\": [1, \"é\"]}\n    with open(p, \"a\") as f:\n\
+  \        f.write('{\"seq\": 3, \"op\": \"set\", \"key\": \"b\", \"val')      # torn write, no newline\n    assert [r[\"\
+  seq\"] for r in WriteAheadLog(p).replay()] == [1, 2]\n    with open(p, \"a\") as f:\n        f.write('\\n{\"seq\": 4, \"\
+  op\": \"del\", \"key\": \"b\"}\\n')      # now the garbage is in the middle\n    with pytest.raises(CorruptLogError):\n\
+  \        WriteAheadLog(p).replay()\n\n\ndef test_wal_repair_removes_only_a_torn_tail(tmp_path):\n    p = tmp_path / \"wal.log\"\
+  \n    w = WriteAheadLog(p); w.append({\"seq\": 1, \"op\": \"del\", \"key\": \"k\"}); w.close()\n    assert WriteAheadLog(p).repair()\
+  \ is False\n    with open(p, \"a\") as f:\n        f.write('{\"seq\": 2, \"op\": \"set\", \"k')\n    w = WriteAheadLog(p)\n\
+  \    assert w.repair() is True and w.repair() is False\n    assert p.read_text() == '{\"seq\": 1, \"op\": \"del\", \"key\"\
+  : \"k\"}\\n'\n    w.append({\"seq\": 2, \"op\": \"del\", \"key\": \"k\"}); w.close()\n    assert [r[\"seq\"] for r in WriteAheadLog(p).replay()]\
+  \ == [1, 2]\n\n\ndef test_wal_truncate_and_blank_lines(tmp_path):\n    p = tmp_path / \"wal.log\"\n    w = WriteAheadLog(p);\
+  \ w.append({\"seq\": 1, \"op\": \"del\", \"key\": \"k\"}); w.truncate()\n    assert w.replay() == []\n    with open(p, \"\
+  a\") as f:\n        f.write('\\n{\"seq\": 2, \"op\": \"del\", \"key\": \"k\"}\\n\\n')\n    assert [r[\"seq\"] for r in WriteAheadLog(p).replay()]\
+  \ == [2]\n\n\ndef test_snapshot_roundtrip_atomic_and_missing(tmp_path):\n    p = tmp_path / \"snapshot.json\"\n    assert\
+  \ read_snapshot(p) == (0, {})\n    write_snapshot(p, 7, {\"a\": {\"value\": 1, \"expires_at\": None}})\n    assert read_snapshot(p)\
+  \ == (7, {\"a\": {\"value\": 1, \"expires_at\": None}})\n    assert not os.path.exists(str(p) + \".tmp\")\n    assert json.loads(p.read_text())[\"\
+  seq\"] == 7\n\n\n# ---- store basics ------------------------------------------------------------------------------------------------\n\
+  def test_set_get_delete_keys_items(tmp_path):\n    with KVStore(tmp_path / \"db\", clock=Clock()) as s:\n        s.set(\"\
+  user:1\", {\"n\": \"a\"}); s.set(\"user:2\", [1, 2]); s.set(\"cfg\", \"v\")\n        assert s.get(\"user:1\") == {\"n\"\
+  : \"a\"} and s.get(\"nope\") is None and s.get(\"nope\", 5) == 5\n        assert s.keys() == [\"cfg\", \"user:1\", \"user:2\"\
+  ] and s.keys(\"user:\") == [\"user:1\", \"user:2\"]\n        assert s.items(\"user:\") == [(\"user:1\", {\"n\": \"a\"}),\
+  \ (\"user:2\", [1, 2])]\n        assert s.delete(\"user:1\") is True and s.delete(\"user:1\") is False and s.delete(\"ghost\"\
+  ) is False\n        assert s.keys() == [\"cfg\", \"user:2\"]\n        assert s.stats()[\"keys\"] == 2 and s.stats()[\"last_seq\"\
+  ] == 6 and s.stats()[\"wal_records\"] == 6\n\n\ndef test_ttl_expiry_with_injected_clock(tmp_path):\n    clk = Clock(100.0)\n\
+  \    with KVStore(tmp_path / \"db\", clock=clk) as s:\n        s.set(\"short\", 1, ttl=10.0); s.set(\"long\", 2, ttl=1000.0);\
+  \ s.set(\"forever\", 3)\n        clk.t = 109.9\n        assert s.get(\"short\") == 1 and s.keys() == [\"forever\", \"long\"\
+  , \"short\"]\n        clk.t = 110.0\n        assert s.get(\"short\") is None and s.get(\"short\", \"d\") == \"d\" and s.keys()\
+  \ == [\"forever\", \"long\"]\n        assert s.delete(\"short\") is False                      # expired counts as absent\n\
+  \        assert s.stats()[\"keys\"] == 2\n\n\n# ---- durability ----------------------------------------------------------------------------------------------------\n\
+  def test_persistence_and_seq_continue_across_reopen(tmp_path):\n    d = tmp_path / \"db\"\n    s = KVStore(d, clock=Clock());\
+  \ s.set(\"a\", 1); s.set(\"b\", 2); s.delete(\"a\"); s.set(\"c\", {\"deep\": [None, True]}); s.close()\n    s2 = KVStore(d,\
+  \ clock=Clock())\n    assert s2.get(\"a\") is None and s2.get(\"b\") == 2 and s2.get(\"c\") == {\"deep\": [None, True]}\n\
+  \    assert s2.stats()[\"last_seq\"] == 4\n    s2.set(\"d\", 4)\n    assert s2.stats()[\"last_seq\"] == 5\n    s2.close()\n\
+  \    assert [r[\"seq\"] for r in WriteAheadLog(d / \"wal.log\").replay()] == [1, 2, 3, 4, 5]\n\n\ndef test_crash_without_close_keeps_data_and_torn_tail_is_ignored(tmp_path):\n\
+  \    d = tmp_path / \"db\"\n    s = KVStore(d, clock=Clock()); s.set(\"a\", 1); s.set(\"b\", 2)      # no close(): simulate\
+  \ a crash\n    with open(d / \"wal.log\", \"a\") as f:\n        f.write('{\"seq\": 3, \"op\": \"set\", \"key\": \"c\", \"\
+  valu')          # torn record at the tail\n    s2 = KVStore(d, clock=Clock())\n    assert s2.get(\"a\") == 1 and s2.get(\"\
+  b\") == 2 and s2.get(\"c\") is None and s2.stats()[\"last_seq\"] == 2\n    s2.set(\"c\", 3)\n    assert s2.stats()[\"last_seq\"\
+  ] == 3\n    s2.close()\n    s3 = KVStore(d, clock=Clock())\n    assert s3.get(\"c\") == 3 and s3.stats()[\"last_seq\"] ==\
+  \ 3\n\n\ndef test_compact_drops_expired_truncates_wal_and_survives_reopen(tmp_path):\n    d = tmp_path / \"db\"; clk = Clock(100.0)\n\
+  \    s = KVStore(d, clock=clk)\n    s.set(\"keep\", 1); s.set(\"tmp\", 2, ttl=5.0); s.set(\"gone\", 3); s.delete(\"gone\"\
+  ); s.set(\"keep\", 10)\n    clk.t = 200.0\n    s.compact()\n    st = s.stats()\n    assert st == {\"keys\": 1, \"wal_records\"\
+  : 0, \"snapshot_seq\": 5, \"last_seq\": 5}\n    seq, entries = read_snapshot(d / \"snapshot.json\")\n    assert seq == 5\
+  \ and entries == {\"keep\": {\"value\": 10, \"expires_at\": None}}\n    s.set(\"after\", 4)\n    assert s.stats()[\"wal_records\"\
+  ] == 1 and s.stats()[\"last_seq\"] == 6\n    s.close()\n    s2 = KVStore(d, clock=clk)\n    assert s2.get(\"keep\") == 10\
+  \ and s2.get(\"after\") == 4 and s2.get(\"tmp\") is None and s2.get(\"gone\") is None\n    assert s2.stats() == {\"keys\"\
+  : 2, \"wal_records\": 1, \"snapshot_seq\": 5, \"last_seq\": 6}\n    s2.close()\n\n\ndef test_snapshot_plus_old_wal_records_are_not_reapplied(tmp_path):\n\
+  \    d = tmp_path / \"db\"\n    s = KVStore(d, clock=Clock()); s.set(\"a\", 1); s.set(\"a\", 2); s.compact(); s.close()\n\
+  \    # simulate an old WAL that still holds records up to the snapshot seq plus one newer record\n    w = WriteAheadLog(d\
+  \ / \"wal.log\")\n    w.append({\"seq\": 1, \"op\": \"set\", \"key\": \"a\", \"value\": 1, \"expires_at\": None})\n    w.append({\"\
+  seq\": 2, \"op\": \"set\", \"key\": \"a\", \"value\": 2, \"expires_at\": None})\n    w.append({\"seq\": 3, \"op\": \"set\"\
+  , \"key\": \"b\", \"value\": 3, \"expires_at\": None})\n    w.close()\n    s2 = KVStore(d, clock=Clock())\n    assert s2.get(\"\
+  a\") == 2 and s2.get(\"b\") == 3 and s2.stats()[\"last_seq\"] == 3\n    s2.close()\n\n\ndef test_expired_key_can_be_set_again_and_del_of_expired_appends_record(tmp_path):\n\
+  \    d = tmp_path / \"db\"; clk = Clock(0.0)\n    with KVStore(d, clock=clk) as s:\n        s.set(\"k\", 1, ttl=1.0)\n \
+  \       clk.t = 5.0\n        assert s.delete(\"k\") is False\n        s.set(\"k\", 2)\n        assert s.get(\"k\") == 2\
+  \ and s.stats()[\"wal_records\"] == 3\n\n\n# ---- cli -------------------------------------------------------------------------------------------------------------\n\
+  def test_cli_set_get_del_keys_stats_compact(tmp_path, capsys):\n    from kvwal.cli import main\n    d = str(tmp_path / \"\
+  db\")\n    assert main([\"set\", \"--dir\", d, \"a\", '{\"x\": 1}']) == 0 and capsys.readouterr().out == \"\"\n    assert\
+  \ main([\"set\", \"--dir\", d, \"b\", \"plain text\"]) == 0\n    assert main([\"set\", \"--dir\", d, \"n\", \"42\"]) ==\
+  \ 0\n    assert main([\"get\", \"--dir\", d, \"a\"]) == 0 and json.loads(capsys.readouterr().out) == {\"x\": 1}\n    assert\
+  \ main([\"get\", \"--dir\", d, \"b\"]) == 0 and json.loads(capsys.readouterr().out) == \"plain text\"\n    assert main([\"\
+  get\", \"--dir\", d, \"n\"]) == 0 and json.loads(capsys.readouterr().out) == 42\n    assert main([\"get\", \"--dir\", d,\
+  \ \"zzz\"]) == 1 and capsys.readouterr().out.strip() == \"(nil)\"\n    assert main([\"keys\", \"--dir\", d]) == 0 and capsys.readouterr().out.split()\
+  \ == [\"a\", \"b\", \"n\"]\n    assert main([\"keys\", \"--dir\", d, \"--prefix\", \"a\"]) == 0 and capsys.readouterr().out.split()\
+  \ == [\"a\"]\n    assert main([\"del\", \"--dir\", d, \"b\"]) == 0 and capsys.readouterr().out.strip() == \"1\"\n    assert\
+  \ main([\"del\", \"--dir\", d, \"b\"]) == 0 and capsys.readouterr().out.strip() == \"0\"\n    assert main([\"stats\", \"\
+  --dir\", d]) == 0\n    st = json.loads(capsys.readouterr().out)\n    assert st[\"keys\"] == 2 and st[\"wal_records\"] ==\
+  \ 5 and st[\"snapshot_seq\"] == 0 and st[\"last_seq\"] == 5\n    assert main([\"compact\", \"--dir\", d]) == 0\n    assert\
+  \ main([\"stats\", \"--dir\", d]) == 0 and json.loads(capsys.readouterr().out) == {\"keys\": 2, \"last_seq\": 5, \"snapshot_seq\"\
+  : 5, \"wal_records\": 0}\n    assert main([\"get\", \"--dir\", d, \"a\"]) == 0 and json.loads(capsys.readouterr().out) ==\
+  \ {\"x\": 1}\n\n\ndef test_cli_ttl_and_bad_usage(tmp_path, capsys):\n    from kvwal.cli import main\n    d = str(tmp_path\
+  \ / \"db\")\n    assert main([\"set\", \"--dir\", d, \"t\", \"1\", \"--ttl\", \"0\"]) == 0        # expires immediately\
+  \ (now >= expires_at)\n    assert main([\"get\", \"--dir\", d, \"t\"]) == 1\n    assert main([]) == 2 and main([\"frobnicate\"\
+  , \"--dir\", d]) == 2\n"
+scoring: hidden_tests
+setup_files: {}
+max_rounds: 60
+test_timeout_s: 120
+profile: large
+direct_max_turns: 200
