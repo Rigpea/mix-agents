@@ -1,0 +1,36 @@
+# Third-party design skill texts and the DESIGN.md catalogue vendored into this department. All MIT. Pinned to the
+# commits read on 2026-10-02; bump a sha and re-run scripts/vendor_design_assets.py to refresh. Vendored files are
+# never edited in place: our own distillations live in rubrics/checklists/.
+sources:
+  taste_skill_leonxlnx:
+    repo: Leonxlnx/taste-skill
+    sha: ce26fc25c0e5e8cab638f883de62d9a86ee5e45b
+    dest: rubrics/vendor/taste-skill
+    keep_paths: true
+    files:
+      - skills/gpt-tasteskill/SKILL.md
+      - skills/image-to-code-skill/SKILL.md
+      - skills/redesign-skill/SKILL.md
+      - skills/output-skill/SKILL.md
+      - skills/minimalist-skill/SKILL.md
+      - skills/brutalist-skill/SKILL.md
+      - skills/soft-skill/SKILL.md
+  web_interface_guidelines_vercel:
+    repo: vercel-labs/web-interface-guidelines
+    sha: e3d624baaf29dc1fc645aff3e38f03e564d2d6b1
+    dest: rubrics/vendor/web-interface-guidelines
+    files: [command.md]           # the auditor fetches the live file first and falls back to this pinned copy
+  taste_url_senlindesign:
+    repo: senlindesign/taste-skill
+    sha: 6dce223f2f5665d3636ca9a44ec3a7aa1322a9b8
+    dest: rubrics/vendor/taste-url
+    license: README.md            # the repo declares MIT in its README badge but ships no LICENSE file (checked 2026-10-02)
+    keep_paths: true
+    files: [SKILL.md, references/step1-measure.md, references/step2-pattern.md, references/step3-taste.md,
+            references/step4-observer.md, references/export-formats.md, references/extract.js]
+  awesome_design_md:
+    repo: VoltAgent/awesome-design-md
+    sha: f6961238d5cddcf8042a74a70fc400ec67181abb
+    dest: catalogue
+    tree_prefix: design-md/
+    pick: DESIGN.md               # the repo no longer ships preview.html; previews are rendered locally from the tokens

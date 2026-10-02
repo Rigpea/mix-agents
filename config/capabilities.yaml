@@ -96,6 +96,42 @@ capabilities:
 
 # Subscription runtimes are NOT candidates here. They are invoked as local
 # processes by the orchestrator (Phase 3+) and never billed per token.
+
+  # ---- design department (department-prefixed capabilities; see mix_agents/departments/design) ----
+  design.extractor:
+    description: design extraction worker; screenshots, captured DOM and images -> tokens, layout and Taste DNA (vision)
+    candidates:
+      - model: google/gemini-3.8-flash
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 8192
+      - model: google/gemini-3.1-flash-lite
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 8192
+
+  design.frontend:
+    description: frontend design worker; builds pages and components strictly from DESIGN.md and design/brief.json
+    candidates:
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 8192
+      - model: qwen/qwen3-coder-flash
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 8192
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: false
+        max_tokens: 8192
+
+  design.auditor:
+    description: design auditor; guidelines check (file:line), DESIGN.md token adherence, 3-viewport screenshot review (vision)
+    candidates:
+      - model: google/gemini-3.1-flash-lite
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 4096
+      - model: google/gemini-3.8-flash
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 4096
+
 runtimes:
   technical_ceo:
     runtime: claude_code

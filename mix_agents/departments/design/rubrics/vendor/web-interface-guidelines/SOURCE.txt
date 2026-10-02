@@ -1,0 +1,4 @@
+web_interface_guidelines_vercel
+repo: https://github.com/vercel-labs/web-interface-guidelines
+commit: e3d624baaf29dc1fc645aff3e38f03e564d2d6b1
+licence: see LICENSE in this directory

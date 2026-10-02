@@ -1,0 +1,4 @@
+taste_skill_leonxlnx
+repo: https://github.com/Leonxlnx/taste-skill
+commit: ce26fc25c0e5e8cab638f883de62d9a86ee5e45b
+licence: see LICENSE in this directory

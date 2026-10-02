@@ -27,6 +27,7 @@ from google.adk.events import Event, EventActions
 from google.genai import types
 
 from mix_agents.agents.lessons import lessons_block, record_rejection
+from mix_agents.departments import Department, load_department
 from mix_agents.agents.prompts import (ceo_integration_prompt, ceo_plan_review_prompt,
     ROLE_PROMPTS, SCREENER_SYSTEM, decompose_prompt, replan_prompt, review_prompt, worker_prompt_with_feedback,
 )
@@ -38,7 +39,7 @@ from mix_agents.routing import NoEligibleCandidate
 from mix_agents.state import Task
 
 _JSON_RE = re.compile(r"\{.*\}", re.S)
-PLAN_ROLES = ("coding_worker", "debug_worker", "visual_worker", "senior_engineer")
+PLAN_ROLES = load_department("engineering").plan_roles   # default; the Manager validates against its department
 
 
 def parse_json_block(text: str) -> dict:
@@ -119,7 +120,8 @@ def _learned_role(task_class: str | None) -> str | None:
         return None
 
 
-def _validate_tasks(tasks: list[dict], existing_keys: set[str]) -> tuple[list[dict], list[str]]:
+def _validate_tasks(tasks: list[dict], existing_keys: set[str], dept: Department | None = None) -> tuple[list[dict], list[str]]:
+    dept = dept or load_department("engineering")
     coerced: list[str] = []
     keys = existing_keys | {t.get("key") for t in tasks}
     for t in tasks:
@@ -127,14 +129,14 @@ def _validate_tasks(tasks: list[dict], existing_keys: set[str]) -> tuple[list[di
             if not t.get(req):
                 raise ValueError(f"task missing {req}: {t}")
         learned = _learned_role(t.get("task_class"))
-        if learned in PLAN_ROLES and t["required_role"] in ("coding_worker", "debug_worker", "visual_worker") and learned == "senior_engineer":
+        if learned in dept.plan_roles and t["required_role"] in dept.escalation_roles and learned == "senior_engineer":
             coerced.append(f"{t['key']}:{t['required_role']}->senior_engineer (learned)")
             t["required_role"] = learned
-        if t["required_role"] not in PLAN_ROLES:
+        if t["required_role"] not in dept.plan_roles:
             # The Manager may never assign frontier roles (CEO/Manager) or unknown roles in a plan.
             # Escalation to the CEO happens only through the gated review path.
-            coerced.append(f"{t['key']}:{t['required_role']}->coding_worker")
-            t["required_role"] = "coding_worker"
+            coerced.append(f"{t['key']}:{t['required_role']}->{dept.default_worker_role}")
+            t["required_role"] = dept.default_worker_role
         for dep in t.get("depends_on") or []:
             if dep not in keys:
                 raise ValueError(f"task {t['key']} depends on unknown {dep}")
@@ -148,14 +150,14 @@ class Plan:
     coerced: list[str] = field(default_factory=list)   # keys whose role was outside PLAN_ROLES
 
     @classmethod
-    def parse(cls, text: str, max_tasks: int) -> "Plan":
+    def parse(cls, text: str, max_tasks: int, dept: Department | None = None) -> "Plan":
         d = parse_json_block(text)
         tasks = d.get("tasks") or []
         if not tasks:
             raise ValueError("plan has no tasks")
         if len(tasks) > max_tasks:
             raise ValueError(f"plan has {len(tasks)} tasks > max {max_tasks}")
-        tasks, coerced = _validate_tasks(tasks, set())
+        tasks, coerced = _validate_tasks(tasks, set(), dept)
         return cls(tasks=tasks, notes=d.get("notes", ""), coerced=coerced)
 
     def ordered(self) -> list[dict]:
@@ -171,7 +173,7 @@ class Plan:
                 raise ValueError("dependency cycle in plan")
         return out
 
-    def add(self, new_tasks: list[dict], max_total: int) -> list[dict]:
+    def add(self, new_tasks: list[dict], max_total: int, dept: Department | None = None) -> list[dict]:
         """Append validated follow-up tasks (deduplicated by key), respecting the task ceiling."""
         existing = {t["key"] for t in self.tasks}
         fresh = [t for t in (new_tasks or []) if t.get("key") and t["key"] not in existing]
@@ -179,7 +181,7 @@ class Plan:
         fresh = fresh[:room]
         if not fresh:
             return []
-        fresh, _ = _validate_tasks(fresh, existing)
+        fresh, _ = _validate_tasks(fresh, existing, dept)
         self.tasks.extend(fresh)
         return fresh
 
@@ -240,6 +242,11 @@ class ManagerAgent(BaseAgent):
     model_config = {"arbitrary_types_allowed": True}
     fleet: Any      # FleetContext
     policy: Any     # Policy
+    department: Any = None   # Department pack; None = engineering (the pre-department behaviour, unchanged)
+
+    @property
+    def dept(self) -> Department:
+        return self.department or load_department("engineering")
 
     # ---- runtimes ------------------------------------------------------------------------------------
     async def _manager_call(self, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
@@ -265,7 +272,7 @@ class ManagerAgent(BaseAgent):
             self.fleet.telemetry.write(rec.finish("escalated", error=st.human()))
             raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
         try:
-            res = await rt.run_async(prompt, system_prompt=ROLE_PROMPTS[role], allowed_tools=[])
+            res = await rt.run_async(prompt, system_prompt=self.dept.prompt(role) or ROLE_PROMPTS.get(role, ''), allowed_tools=[])
         except RuntimeLimited as e:
             self.fleet.telemetry.write(rec.finish("escalated", error=str(e)))
             if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="waiting_runtime", detail=str(e)[:120])
@@ -376,7 +383,7 @@ class ManagerAgent(BaseAgent):
             else:
                 try:
                     plan = Plan.parse(await self._manager_call(decompose_prompt(objective, context, profile.max_tasks),
-                                                               task_id=obj_id, task_class="decompose", objective_id=obj_id), profile.max_tasks)
+                                                               task_id=obj_id, task_class="decompose", objective_id=obj_id), profile.max_tasks, self.dept)
                 except RuntimeLimited as e:
                     raise self._limited(e)
                 except ValueError as e:
@@ -398,7 +405,7 @@ class ManagerAgent(BaseAgent):
                     approve = d.get("approve") in (True, "true", "True")
                     if not approve and d.get("tasks"):
                         try:
-                            revised = Plan.parse(json.dumps({"tasks": d["tasks"]}), profile.max_tasks)
+                            revised = Plan.parse(json.dumps({"tasks": d["tasks"]}), profile.max_tasks, self.dept)
                             plan = revised
                             yield _ev(ctx, self.name, f"CEO PLAN REVIEW: revised to {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered()),
                                       {"plan": plan.tasks})
@@ -442,7 +449,7 @@ class ManagerAgent(BaseAgent):
                                 raise self._limited(e)
                             except ValueError as e:
                                 raise _Stop("failed", f"replan: {e}")
-                            added = plan.add(d.get("tasks") or [], profile.max_tasks)
+                            added = plan.add(d.get("tasks") or [], profile.max_tasks, self.dept)
                             if not added:
                                 raise _Stop("failed", "integration failed and the replan produced no new tasks", integration=summary["integration"])
                             save("running", plan.tasks, sandbox)
@@ -494,7 +501,7 @@ class ManagerAgent(BaseAgent):
     def _task_dict(self, spec, t, obj_id, role, attempt, feedback, prior, done, sandbox, wmap, profile) -> dict:
         upstream = {k: done[k] for k in (spec.get("depends_on") or []) if k in done}
         task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
-                "system": (ROLE_PROMPTS.get(role) or "") + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
+                "system": self.dept.prompt(role) + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
                 "allowed_tools": spec.get("allowed_tools") or None, "max_rounds": profile.max_rounds,
                 "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream, wmap)}
         if sandbox is not None:
@@ -554,7 +561,7 @@ class ManagerAgent(BaseAgent):
     async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
                         task_row=None) -> AsyncGenerator[Event, None]:
         role, attempt, feedback, prior = spec["required_role"], 0, None, None
-        chain = list(self.policy.reassign_chain.get(role, []))
+        chain = self.dept.chain(role, self.policy.reassign_chain)
         retries_left = self.policy.max_retries
         t = task_row or self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
                                                   required_role=role, spec=spec, parent_id=obj_id))
@@ -603,7 +610,7 @@ class ManagerAgent(BaseAgent):
             yield _ev(ctx, self.name, f"REVIEW[{verdict.tier}] {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
 
             if verdict.new_tasks:
-                added = plan.add(verdict.new_tasks, profile.max_tasks)
+                added = plan.add(verdict.new_tasks, profile.max_tasks, self.dept)
                 for a in added:
                     deps = a.setdefault("depends_on", [])
                     if spec["key"] not in deps:

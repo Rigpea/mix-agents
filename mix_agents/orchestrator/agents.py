@@ -37,8 +37,7 @@ from mix_agents.routing import NoEligibleCandidate, Router
 from mix_agents.state import RuntimeAvailability, Task, TaskStore
 from mix_agents.telemetry import ExecutionRecord, TelemetrySink
 
-WORKER_ROLES = ("coding_worker", "debug_worker", "visual_worker", "eval_worker")
-CLAUDE_ROLES = ("technical_ceo", "technical_manager", "senior_engineer")
+from mix_agents.departments.engineering import CLAUDE_ROLES, WORKER_ROLES  # noqa: E402  (engineering pack owns the role lists)
 
 
 @dataclass
@@ -106,7 +105,7 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
         sb = Sandbox(root=Path(sandbox_path))
         _checkpoint_before_task(sb, task)
         runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
-        messages[0] = Message("system", messages[0].content + "\n\nYou have tools to list, read and write files and run "
+        messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files and run "
                               "commands inside a workspace. Make the changes in the workspace files and run the tests; "
                               "when done, reply with a short summary of what you changed and the test result.")
     act = getattr(fleet.telemetry, "set_activity", None)

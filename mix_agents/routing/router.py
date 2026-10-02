@@ -64,8 +64,8 @@ def elide_old_tool_outputs(convo: list, tool_rounds: dict[int, int], current_rou
     for idx, rnd in tool_rounds.items():
         if rnd < current_round - policy.keep_recent_rounds:
             m = convo[idx]
-            if m.role == "tool" and m.content and len(m.content) > policy.elide_min_chars and not m.content.startswith("[earlier output elided"):
-                convo[idx] = Message("tool", f"[earlier output elided ({len(m.content)} chars); run the tool again if you need it]",
+            if m.role == "tool" and m.text and len(m.text) > policy.elide_min_chars and not m.text.startswith("[earlier output elided"):
+                convo[idx] = Message("tool", f"[earlier output elided ({len(m.text)} chars); run the tool again if you need it]",
                                      tool_call_id=m.tool_call_id, name=m.name)
                 n += 1
     return n

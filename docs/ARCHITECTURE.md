@@ -80,6 +80,17 @@ See README. Deviations from the requested layout: code is one package
 path hacks); `scripts/` and `docs/` added so `config/` holds only
 machine-read configuration.
 
+Departments (2026-10-02): the pipeline is generic machinery; a department
+pack (`mix_agents/departments/<name>/`) describes the function it performs:
+roles and their prompts, plan roles, worker and Claude roles, reassign
+chains, what counts as evidence, vendored rubrics and (design) the DESIGN.md
+catalogue. `load_department("engineering")` is the pre-department fleet
+exactly; `design` adds `design.extractor` / `design.frontend` /
+`design.auditor`. Shared infrastructure (budget guard, router, telemetry,
+sandbox, parallel waves, CTO escalation, receipts) is department-agnostic.
+`mix_agents/agents/prompts.py` is a shim over the engineering pack.
+Design plan: `docs/design-department/PROPOSAL.md`.
+
 ## 7. Decision log
 
 - **2026-09-30** `mix-agents` initialised as its own git repo. Reason: the
@@ -660,4 +671,17 @@ machine-read configuration.
   first-try, so no guidance calls. Cost mode had been $0.237 / 12.7k; Opus
   alone $0.80 / 174k. Oversight is the default by the owner's decision;
   cost mode remains a configuration.
-
+- **2026-10-02** **Design department, Phase A (owner decisions: refactor now,
+  samples in a browser page, plain HTML/CSS first, vendor skills verbatim +
+  distilled checklists, no image generation, URL capture via headless
+  Chrome):** department registry with engineering moved at zero behaviour
+  change (prompt-dict equality tested; suite green throughout); design pack
+  (roles, prompts, three checklists distilled from taste-skill, Vercel Web
+  Interface Guidelines and the senlindesign taste method; vendored MIT texts
+  and 74 DESIGN.md files pinned by commit in `VENDORED.yaml`); image content
+  parts in the provider layer with a 2,000-token worst-case reservation per
+  image; `tools/screenshot.py` (throw-away Chrome profile, three viewports,
+  DOM dump, local files only under allowed roots). Proof: screenshot ->
+  Gemini 3.8 Flash measured the sample correctly, $0.0054, 1,748 in / 1,101
+  out. Finding: upstream previews no longer ship, so Phase B renders them
+  locally from the tokens.

@@ -1,0 +1,20 @@
+## Audit checklist (distilled from Vercel Web Interface Guidelines `command.md`, pinned copy in rubrics/vendor/web-interface-guidelines; MIT)
+
+Report each violation as `path:line - rule` grouped by file; `✓ pass` for clean files; no preamble. Then the DESIGN.md adherence block and the screenshot block.
+
+Accessibility: icon-only buttons need `aria-label`; form controls need a label; `<button>` for actions and `<a>` for navigation (never `div onClick`); images need `alt` (or `alt=""` when decorative); decorative icons `aria-hidden`; live regions for async updates; heading levels in order; skip link present.
+Focus: visible `:focus-visible` on every interactive element; never `outline: none` without a replacement; sticky bars must not cover the focused element.
+Forms: `autocomplete`, correct `type`/`inputmode`, clickable labels, inline errors with first error focused, paste never blocked, submit enabled until the request starts.
+Animation: `prefers-reduced-motion` honoured; animate only `transform`/`opacity`; never `transition: all`; autoplaying motion over 5s has a pause control.
+Typography: `…` not `...`; curly quotes; `tabular-nums` for numeric columns; `text-wrap: balance` on headings; non-breaking spaces in `10 MB`, `⌘ K`.
+Content: long text truncates or wraps (`min-width: 0` on flex children); empty states handled.
+Images and performance: explicit `width`/`height`; `loading="lazy"` below the fold; preconnect/preload for fonts with `font-display: swap`; no layout reads in render; large lists virtualised.
+Navigation and touch: URL reflects state; destructive actions confirmable; `touch-action: manipulation`; `overscroll-behavior: contain` in sheets; no `user-scalable=no`.
+Dark mode: `color-scheme` on `<html>`; `theme-color` meta matches the background.
+Copy: active voice, specific button labels, numerals for counts, errors state the fix.
+
+DESIGN.md adherence (computed, not judged): list every hex colour, font-family and border-radius found in the files that is not declared in DESIGN.md. Zero is the target; each extra value is a material finding unless the brief allows it.
+
+Screenshots (mobile 390, tablet 834, desktop 1440): overflow or horizontal scroll, text under 14px body or unreadable contrast, hero headline over 3 lines, broken grid cells, missing states visible in the frame, mismatch with the brief's chosen direction. Name the viewport in each finding.
+
+End with `VERDICT: PASS` or `VERDICT: FAIL`, then `material: N, minor: M`.

@@ -5,13 +5,55 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+IMAGE_TOKENS_WORST_CASE = 2000   # pre-flight reservation per image part (Gemini bills ~258 tokens per 768px tile; 2000 covers a
+                                 # full 1440px screenshot with margin). The guard reserves worst case; the ledger records the real cost.
+
+
+def image_part(data: bytes, mime: str = "image/png", detail: str | None = None) -> dict[str, Any]:
+    """OpenAI-format image content part (what OpenRouter forwards to vision models) from raw bytes, as a data URL."""
+    import base64
+    url = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+    part: dict[str, Any] = {"type": "image_url", "image_url": {"url": url}}
+    if detail:
+        part["image_url"]["detail"] = detail
+    return part
+
+
+def image_part_from_file(path, detail: str | None = None) -> dict[str, Any]:
+    from pathlib import Path
+    p = Path(path)
+    mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}.get(p.suffix.lower())
+    if not mime:
+        raise ValueError(f"unsupported image type {p.suffix!r}")
+    return image_part(p.read_bytes(), mime, detail)
+
+
+def text_part(text: str) -> dict[str, Any]:
+    return {"type": "text", "text": text}
+
+
 @dataclass(frozen=True)
 class Message:
     role: str  # system | user | assistant | tool
-    content: str | None
+    content: str | list | None           # str, or a list of OpenAI-format parts ({"type": "text"|"image_url", ...}) for vision
     tool_calls: tuple | None = None      # assistant messages that requested tools (provider-format dicts)
     tool_call_id: str | None = None      # tool messages: which call this answers
     name: str | None = None              # tool messages: tool name
+
+    @property
+    def text(self) -> str:
+        """Text content only (image parts contribute nothing). Use this wherever a str is assumed."""
+        if self.content is None:
+            return ""
+        if isinstance(self.content, str):
+            return self.content
+        return "\n".join(p.get("text", "") for p in self.content if isinstance(p, dict) and p.get("type") == "text")
+
+    @property
+    def image_count(self) -> int:
+        if isinstance(self.content, list):
+            return sum(1 for p in self.content if isinstance(p, dict) and p.get("type") == "image_url")
+        return 0
 
     def to_openai(self) -> dict[str, Any]:
         d: dict[str, Any] = {"role": self.role, "content": self.content if self.content is not None else ""}
@@ -36,10 +78,11 @@ class CompletionRequest:
 
     def approx_input_tokens(self) -> int:
         """Conservative pre-flight estimate (~4 chars/token, +10%)."""
-        chars = sum(len(m.content or "") + len(str(m.tool_calls or "")) for m in self.messages)
+        chars = sum(len(m.text) + len(str(m.tool_calls or "")) for m in self.messages)
         if self.tools:
             chars += len(str(self.tools))
-        return int(chars / 4 * 1.1) + 16
+        images = sum(m.image_count for m in self.messages)
+        return int(chars / 4 * 1.1) + 16 + images * IMAGE_TOKENS_WORST_CASE
 
 
 @dataclass

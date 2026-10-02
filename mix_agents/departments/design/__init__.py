@@ -1,0 +1,44 @@
+"""Design department pack (Phase A: roles, prompts, rubrics, catalogue; interview and build loop come in Phases B-C)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from mix_agents.departments import Department, register
+from mix_agents.departments.design import prompts as P
+from mix_agents.departments.engineering import prompts as ENG
+
+HERE = Path(__file__).resolve().parent
+RUBRICS_DIR = HERE / "rubrics"
+CATALOGUE_DIR = HERE / "catalogue"
+
+
+def role_prompts() -> dict[str, str]:
+    """Design roles plus the shared Claude roles; each worker prompt carries its distilled checklist when vendored."""
+    out = {k: ENG.ROLE_PROMPTS[k] for k in ("technical_ceo", "technical_manager", "senior_engineer")}
+    for role, text in P.ROLE_PROMPTS.items():
+        extra = []
+        for name in P.RUBRICS_BY_ROLE.get(role, ()):
+            p = RUBRICS_DIR / name
+            if p.exists():
+                extra.append(p.read_text(encoding="utf-8").strip())
+        out[role] = text + ("\n\n" + "\n\n".join(extra) if extra else "")
+    return out
+
+
+def build() -> Department:
+    cfg = yaml.safe_load((HERE / "roles.yaml").read_text(encoding="utf-8"))
+    return Department(
+        name="design", lead_role=cfg["lead_role"], oversight_role=cfg["oversight_role"], role_prompts=role_prompts(),
+        plan_roles=tuple(cfg["plan_roles"]), worker_roles=tuple(cfg["worker_roles"]), claude_roles=tuple(cfg["claude_roles"]),
+        reassign_chain={k: list(v or []) for k, v in cfg["reassign_chain"].items()}, evidence=cfg["evidence"],
+        default_worker_role=cfg["default_worker_role"], escalation_roles=tuple(cfg["worker_roles"]),
+        rubrics_dir=RUBRICS_DIR, catalogue_dir=CATALOGUE_DIR,
+        prompt_fns={"decompose": ENG.decompose_prompt, "review": ENG.review_prompt, "replan": ENG.replan_prompt,
+                    "worker": ENG.worker_prompt_with_feedback, "plan_review": ENG.ceo_plan_review_prompt,
+                    "integration": ENG.ceo_integration_prompt},   # Phase C replaces these with design-specific builders
+    )
+
+
+register("design", build)

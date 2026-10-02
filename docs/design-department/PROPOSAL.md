@@ -150,3 +150,20 @@ Decisions needed:
 4. Vendor the skill texts verbatim (with MIT notices) or distil them into our own rubric files? Recommendation: vendor verbatim + a short distilled checklist each, pinned to a commit, with a refresh script.
 5. Image generation (brandkit, imagegen skills, "generate the design image first") needs an image model; nothing is bought or enabled without your say. Recommendation: skip in phases A-D; use catalogue previews and screenshots as the visual source of truth.
 6. URL extraction needs a browser: headless Chrome (already on this machine, used for the PDF) rather than installing Playwright MCP. Recommendation: Chrome.
+
+## 6. Status
+
+- 2026-10-02: owner decisions: refactor now; samples on a browser page; plain HTML/CSS first; vendor skills verbatim plus
+  distilled checklists; no image generation; URL capture with headless Chrome.
+- 2026-10-02: **Phase A done.** `mix_agents/departments/` registry; engineering pack reproduces the old fleet byte for
+  byte (prompt dict equality is tested; the full suite stayed green throughout); design pack with roles, prompts,
+  three distilled checklists, vendored MIT texts (taste-skill x7, Vercel guidelines, senlindesign taste method) and the
+  74-file DESIGN.md catalogue, all pinned by commit in `VENDORED.yaml` (`scripts/vendor_design_assets.py` refreshes);
+  image content parts in the provider layer (worst-case 2,000 tokens reserved per image; the ledger records the real
+  cost); `tools/screenshot.py` (headless Chrome, throw-away profile, three viewports, DOM dump, local files only inside
+  allowed roots); capabilities `design.extractor` / `design.frontend` / `design.auditor`.
+  Proof: `scripts/design_roundtrip.py` screenshot -> Gemini 3.8 Flash measured the sample correctly; receipt 1,748 in /
+  1,101 out tokens, $0.0054, 12 s.
+- Finding: awesome-design-md no longer ships `preview.html` (previews moved to getdesign.md), and 11 of 74 files are the
+  older prose format without token front matter. Phase B therefore renders previews locally from the tokens (and, for
+  prose files, from colours found in the body) rather than relying on upstream previews.
