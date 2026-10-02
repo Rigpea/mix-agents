@@ -46,6 +46,9 @@ ARM_MODELS = {"fable_direct": ("technical_ceo", "claude-fable-5-1"), "opus_direc
 DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
                        "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
 _ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
+SANDBOXED = ("hidden_tests", "design_audit")   # scorings that build in a workspace
+DESIGN_SCORER = "design-audit-v1"              # score = 1 when every required file exists and the audit (probe + adherence + auditor) passes
+MATERIAL_PENALTY = 0.2
 
 
 @dataclass
@@ -65,6 +68,8 @@ class BenchTask:
     test_timeout_s: int = 60
     profile: str = "small"          # pipeline budget profile for hidden-test tasks (small | medium | large)
     direct_max_turns: int = 40      # Claude Code turn budget for the frontier-alone arms on hidden-test tasks
+    department: str = "engineering" # which department pack the pipeline arm runs (design: audit evidence instead of pytest)
+    required_files: list[str] = field(default_factory=list)   # design_audit scoring: files that must exist (else score 0)
 
 
 @dataclass
@@ -197,12 +202,13 @@ def _coding_prompt(task: BenchTask) -> str:
 
 async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     """Pipeline: coding via objective (temp sandbox provided to the Manager by path); Q&A via routed worker + screener retry."""
-    if task.scoring == "hidden_tests":
+    if task.scoring in SANDBOXED:
         from mix_agents.orchestrator.agents import build_fleet_director
         director = build_fleet_director(fleet, policy=policy)
         runner = InMemoryRunner(agent=director, app_name="bench")
         s = await runner.session_service.create_session(app_name="bench", user_id="bench")
-        req = {"objective": task.prompt, "id": f"bench-{task.id}-{uuid.uuid4().hex[:6]}", "profile": task.profile, "sandbox_path": str(sb.root)}
+        req = {"objective": task.prompt, "id": f"bench-{task.id}-{uuid.uuid4().hex[:6]}", "profile": task.profile, "sandbox_path": str(sb.root),
+               "department": task.department}
         async for _ in runner.run_async(user_id="bench", session_id=s.id, new_message=types.Content(role="user", parts=[types.Part(text=json.dumps(req))])):
             pass
         s = await runner.session_service.get_session(app_name="bench", user_id="bench", session_id=s.id)
@@ -248,8 +254,10 @@ async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox
     act = getattr(fleet.telemetry, "set_activity", None)
     if act: act(rec.task_id, role=role, model=model, status="running", detail=f"bench {task.id}")
     try:
-        res = await rt.run_async(task.prompt, system_prompt="You are an expert software engineer. Complete the task fully and carefully.",
-                                 allowed_tools=DIRECT_CODING_TOOLS if sb else [])
+        system = ("You are an expert frontend designer-engineer. Read DESIGN.md first and build strictly from its tokens; complete files, "
+                  "responsive at 390/834/1440, accessible." if task.scoring == "design_audit"
+                  else "You are an expert software engineer. Complete the task fully and carefully.")
+        res = await rt.run_async(task.prompt, system_prompt=system, allowed_tools=DIRECT_CODING_TOOLS if sb else [])
     except RuntimeLimited:
         fleet.telemetry.write(rec.finish("escalated", error="usage limit"))
         if act: act(rec.task_id, role=role, model=model, status="waiting_runtime", detail="usage limit")
@@ -276,10 +284,19 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
                      max_tokens=max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens)
     sys_prompt = ROLE_PROMPTS["coding_worker"] if sb else "You are a precise expert. Answer fully and correctly."
     if sb:
-        tr = ToolRunner(sb)
-        sys_prompt += ("\n\nYou have tools to list, read, search and write files and run commands inside a workspace. "
-                       "Implement the task in the workspace files and run your tests before finishing.")
-        res, rec = fleet.router.complete_with_tools("coding_worker", [Message("system", sys_prompt), Message("user", task.prompt)], tools=tr.specs(),
+        cap = "coding_worker"
+        if task.scoring == "design_audit":
+            from mix_agents.departments import load_department
+            from mix_agents.departments.design.worker_tools import design_tools
+            cap, sys_prompt = "design.frontend", load_department("design").prompt("design.frontend")
+            tr = ToolRunner(sb, extra_tools=design_tools(sb))
+            sys_prompt += ("\n\nYou have tools to list, read, search and write files inside a workspace, plus check_layout and check_tokens. "
+                           "Read DESIGN.md first, write complete files once, run both checks on what you wrote and fix every finding before finishing.")
+        else:
+            tr = ToolRunner(sb)
+            sys_prompt += ("\n\nYou have tools to list, read, search and write files and run commands inside a workspace. "
+                           "Implement the task in the workspace files and run your tests before finishing.")
+        res, rec = fleet.router.complete_with_tools(cap, [Message("system", sys_prompt), Message("user", task.prompt)], tools=tr.specs(),
                                                     tool_executor=tr.call, task_id=f"bench-{task.id}-worker", task_class=task.task_class,
                                                     max_rounds=task.max_rounds, forced=cand, source="eval")
         # complete_with_tools returns the summary row but does not persist it (the fleet's WorkerAgent does that).
@@ -291,6 +308,24 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     res, _ = fleet.router.complete("debug_worker", [Message("system", sys_prompt), Message("user", task.prompt)], task_id=f"bench-{task.id}-worker",
                                    task_class=task.task_class, max_tokens=cand.max_tokens or task.max_tokens, forced=cand, source="eval")
     return "succeeded", res.content or ""
+
+
+def score_design(sb, fleet, task: BenchTask, arm: str) -> tuple[float, str]:
+    """Design-audit score for a workspace: required files present, then the same evidence the Manager uses (layout probe,
+    DESIGN.md adherence, auditor). 1.0 only when the audit passes; each material finding costs MATERIAL_PENALTY."""
+    from mix_agents.departments.design.audit import collect_design_evidence
+    missing = [f for f in task.required_files if not sb.resolve(f).exists()]
+    if missing:
+        return 0.0, f"missing required files: {missing}"
+    ev = collect_design_evidence(sb, {"id": f"bench-{task.id}-{arm}", "parent_id": f"bench-{task.id}"}, fleet, all_pages=True)
+    material = int(ev.get("audit_material") or 0)
+    stray = sum(len(v) for v in (ev.get("stray_colors") or {}).values())
+    lay = len(ev.get("layout_findings") or [])
+    if ev.get("audit_verdict") == "PASS":
+        return 1.0, f"audit PASS (minor {ev.get('audit_minor', 0)}, by {ev.get('tests_run_by')})"
+    score = max(0.0, 1.0 - MATERIAL_PENALTY * max(material, 1))
+    return round(score, 3), (f"audit FAIL material={material} minor={ev.get('audit_minor', 0)} stray_colours={stray} layout={lay} "
+                             f"by {ev.get('tests_run_by')}; " + "; ".join((ev.get("layout_findings") or [])[:2]))[:380]
 
 
 def _retain_failure(sb, suite: str, task_id: str, arm: str) -> None:
@@ -309,7 +344,7 @@ def _retain_failure(sb, suite: str, task_id: str, arm: str) -> None:
 async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge_role: str = "technical_manager") -> BenchResult:
     ts = fleet.telemetry
     since = _last_id(ts)
-    sb = Sandbox.temp(prefix=f"mix-bench-{task.id}-{arm}-") if task.scoring == "hidden_tests" else None
+    sb = Sandbox.temp(prefix=f"mix-bench-{task.id}-{arm}-") if task.scoring in SANDBOXED else None
     t0 = time.monotonic()
     status, out, detail, score = "failed", "", "", 0.0
     try:
@@ -334,7 +369,9 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             score, detail = _score_exact(out, task.answer or "")
         elif task.scoring == "rubric":
             score, detail = await _judge(fleet, task, out, judge_role)
-        if task.scoring != "hidden_tests" and hasattr(ts, "set_score"):
+        elif task.scoring == "design_audit":
+            score, detail = await asyncio.get_running_loop().run_in_executor(None, lambda: score_design(sb, fleet, task, arm))
+        if task.scoring not in SANDBOXED and hasattr(ts, "set_score"):
             # Q&A arms: attach the measured score to the answering model's row so the ranker learns from it
             if arm == "fleet":
                 ts.set_score(f"bench-{task.id}", score, role="debug_worker" if task.category == "maths" else "front_desk")
@@ -352,12 +389,16 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
         status, detail = "waiting_runtime", str(e)
     except (ProviderError, NoEligibleCandidate) as e:
         status, detail = "error", str(e)[:300]
-        if sb is not None and task.scoring == "hidden_tests":
+        if sb is not None:
             # score what was built anyway: an error late in an objective should not hide 90% of the work
             try:
-                passed, failed, fails, output = _run_hidden_tests(sb, task.hidden_tests or "", f"test_hidden_{task.id}.py", task.test_timeout_s)
-                score = passed / (passed + failed) if (passed + failed) else 0.0
-                detail = f"hidden {passed}/{passed + failed} (after error: {str(e)[:120]})"
+                if task.scoring == "hidden_tests":
+                    passed, failed, fails, output = _run_hidden_tests(sb, task.hidden_tests or "", f"test_hidden_{task.id}.py", task.test_timeout_s)
+                    score = passed / (passed + failed) if (passed + failed) else 0.0
+                    detail = f"hidden {passed}/{passed + failed} (after error: {str(e)[:120]})"
+                else:
+                    score, detail = score_design(sb, fleet, task, arm)
+                    detail = f"{detail} (after error: {str(e)[:120]})"
             except Exception:  # noqa: BLE001 - scoring is best effort here
                 pass
     finally:
@@ -367,8 +408,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             sb.remove()
     latency = time.monotonic() - t0
     lines, api, nominal, tf, tc = _account(ts, since)
-    passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer") else (score >= 0.8)
-    scorer = RUBRIC_SCORER if task.scoring == "rubric" else task.scoring
+    passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer", "design_audit") else (score >= 0.8)
+    scorer = RUBRIC_SCORER if task.scoring == "rubric" else DESIGN_SCORER if task.scoring == "design_audit" else task.scoring
     tier_used = _PENDING_TIER.pop(task.id, "") if arm == "fleet" else ""
     return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
                        status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),

@@ -37,10 +37,13 @@ Always answer with ONLY a JSON object:
  "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
  "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
  "size": "small | medium | large  (small = one file / minutes; medium = a feature; large = multi-module work)",
+ "department": "for kind=build: engineering | design  (design = pages, screens, components, styling, layout, visual polish of a web UI; engineering = everything else)",
  "task_class": "for kind=answer: explanation | design | maths_reasoning | status | other",
  "needs_approval": false}
 Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
 Questions, explanations, status checks and advice are kind=answer."""
+DESIGN_NEEDS_BRIEF = ("This is a design build, but the repository has no DESIGN.md yet. Run the design interview first so the workers have a "
+                      "brief to build from:\n  uv run python scripts/fleet.py design --repo {repo}\nthen ask again.")
 
 
 @dataclass
@@ -169,10 +172,12 @@ class ChatSession:
         return d
 
     # ---- objective with live status --------------------------------------------------------------
-    async def _run_objective(self, objective: str, needs_approval: bool, profile: str | None = None) -> dict:
+    async def _run_objective(self, objective: str, needs_approval: bool, profile: str | None = None, department: str | None = None) -> dict:
         req: dict[str, Any] = {"objective": objective}
         if profile in ("small", "medium", "large"):
             req["profile"] = profile
+        if department in ("engineering", "design"):
+            req["department"] = department
         if self.repo:
             req["repo"] = str(self.repo)
         else:
@@ -221,8 +226,13 @@ class ChatSession:
             reply = fd.get("answer", "")
             self.history += [Message("user", prompt), Message("assistant", reply)]
             return reply, self._receipt(prompt, "answer", started, since)
-        self.log(f"  front desk: opening objective -> {fd['objective'][:100]}")
-        result = asyncio.run(self._run_objective(fd["objective"], bool(fd.get("needs_approval")), fd.get("size")))
+        department = fd.get("department") if fd.get("department") in ("engineering", "design") else "engineering"
+        if department == "design" and (not self.repo or not (Path(self.repo) / "DESIGN.md").exists()):
+            reply = DESIGN_NEEDS_BRIEF.format(repo=self.repo or "/path/to/project")
+            self.history += [Message("user", prompt), Message("assistant", reply)]
+            return reply, self._receipt(prompt, "answer", started, since)
+        self.log(f"  front desk: opening {department} objective -> {fd['objective'][:100]}")
+        result = asyncio.run(self._run_objective(fd["objective"], bool(fd.get("needs_approval")), fd.get("size"), department))
         status = result.get("status", "failed")
         parts = [f"{fd.get('answer', '')}".strip(), f"Objective {status}."]
         for k, v in (result.get("tasks") or {}).items():

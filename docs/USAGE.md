@@ -38,6 +38,7 @@ uv run python scripts/fleet.py chat --repo /path/to/your/project
 
 - Questions are answered by the cheap tier, verified for material errors, with maths computed in a scratch sandbox.
   Design questions route to Opus because the benchmark measured the cheap tier as not good enough there.
+- Design build requests (pages, screens, components, styling) go to the design department when the repository has a DESIGN.md; without one the reply points you to `fleet.py design` first.
 - Build requests ("add X with tests", "fix Y", "refactor Z") open an objective: Opus writes a plan, Fable (the CTO)
   reviews it before anyone starts (medium and large), cheap workers implement in a git worktree of your repo (never
   your checkout), the harness runs your tests after every task, a cheap screener filters obvious rejections and Opus
@@ -107,11 +108,14 @@ queues the work, and resumes at that time. It never estimates a reset; if the se
 ```bash
 uv run python scripts/fleet.py bench --suite mysuite                 # 36 tasks x 4 arms (pipeline, Fable, Opus, worker)
 uv run python scripts/fleet.py bench --suite s --categories long     # the three long tasks (about $0.5 nominal each)
+uv run python scripts/fleet.py bench --suite s --categories uidesign # three page builds from a DESIGN.md, scored by the design audit
 uv run python scripts/fleet.py learn                                 # results -> config/learned_policy.yaml
 uv run python scripts/fleet.py improve --sample 1                    # one cycle: sample, bench, learn, reliability, report
 uv run python scripts/fleet.py report-build                          # docs/report/index.html + data.json
 uv run python scripts/fleet.py reliability                           # 10 offline fault scenarios
 ```
+
+Design tasks (`scoring: design_audit`, `department: design`) ship a DESIGN.md in `setup_files` and list `required_files`; the score is 1.0 only when every file exists and the audit passes (layout probe, DESIGN.md adherence, auditor), minus 0.2 per material finding. `scripts/make_uidesign_tasks.py` regenerates them from catalogue entries.
 
 Add a task: a YAML file in `config/bench_tasks/` with `prompt`, `hidden_tests` (or `answer`, or `rubric`), `category`,
 `task_class`; validate the hidden tests against a reference solution first. Results are never edited: a questionable

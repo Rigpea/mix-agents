@@ -278,3 +278,32 @@ def test_layout_probe_real_chrome_sees_true_390(tmp_path):
     assert r["innerWidth"] == 390 and r["scrollWidth"] >= 600 and r["overflow"][0]["sel"] == "div.w"
     assert r["smallText"] == 0   # h1 is not in the small-text selector list
     assert sorted(p.name for p in tmp_path.iterdir()) == ["p.html"]   # wrappers and probe copies are removed
+
+
+# ---- Phase D: design benchmark scoring ---------------------------------------------------------------------------------
+def test_score_design_required_files_then_audit(tmp_path, monkeypatch):
+    from mix_agents.bench.harness import BenchTask, score_design
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr("mix_agents.tools.screenshot.capture", fake_capture)
+    monkeypatch.setattr("mix_agents.tools.screenshot.layout_probe", lambda p, w, **k: {"innerWidth": w, "scrollWidth": w, "overflow": [], "h1Lines": 2, "smallText": 0, "decoratedLists": 0})
+    task = BenchTask(id="ui", category="uidesign", capability="design.frontend", task_class="frontend", prompt="p", scoring="design_audit",
+                     department="design", required_files=["index.html", "style.css"])
+    sb = Sandbox.temp(); (sb.root / "DESIGN.md").write_text(DESIGN_MD)
+    score, detail = score_design(sb, SimpleNamespace(router=FakeRouter([AUDIT_PASS])), task, "fleet")
+    assert score == 0.0 and "missing required files" in detail
+    (sb.root / "index.html").write_text("<!doctype html><html><body><h1>Hi</h1></body></html>")
+    (sb.root / "style.css").write_text(":root{--primary:#2a5bd7}")
+    score, detail = score_design(sb, SimpleNamespace(router=FakeRouter([AUDIT_PASS])), task, "fleet")
+    assert score == 1.0 and detail.startswith("audit PASS")
+    score, detail = score_design(sb, SimpleNamespace(router=FakeRouter(["index.html:1 - x\nVERDICT: FAIL\nmaterial: 3, minor: 0"])), task, "fleet")
+    assert score == 0.4 and "material=3" in detail
+
+
+def test_uidesign_tasks_load_with_design_fixtures():
+    from mix_agents.bench.harness import load_bench_tasks
+    from mix_agents.departments.design.brief import validate_design_md
+    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", {"uidesign"})
+    assert {t.id for t in tasks} == {"uidesign_home", "uidesign_pricing", "uidesign_dashboard"}
+    for t in tasks:
+        assert t.department == "design" and t.scoring == "design_audit" and t.required_files and "DESIGN.md" in t.setup_files
+        assert validate_design_md(t.setup_files["DESIGN.md"]) == []

@@ -320,8 +320,8 @@ def cmd_improve(a: argparse.Namespace) -> int:
     tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", cats)
     by_cat = {}
     for t in tasks:
-        if cats is None and t.category == "long":
-            continue   # long tasks (~10 min, ~$0.5 nominal each) run on demand: pass --categories long to include them
+        if cats is None and t.category in ("long", "uidesign"):
+            continue   # long (~10 min, ~$0.5 nominal) and uidesign (~5 min, Chrome + auditor) tasks run on demand via --categories
         by_cat.setdefault(t.category, []).append(t)
     rng = random.Random()
     # prefer the least-measured tasks in each category (ties random) so cycles widen coverage instead of re-rolling favourites

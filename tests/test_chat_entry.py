@@ -59,7 +59,7 @@ def test_build_request_opens_objective_and_receipt_covers_every_llm(chat):
     assert sub["calls"] == 3 and sub["nominal_usd"] == pytest.approx(0.03)          # decompose + 2 reviews, nominal only
     assert rc.api_cost_usd == pytest.approx(0.0001 + 0.004)
     assert set(rc.models_ran) == {"desk/model", "cheap/model", "claude-opus-5-5"}
-    assert any("opening objective" in l for l in logs) and any("[succeeded" in l for l in logs)
+    assert any("opening engineering objective" in l for l in logs) and any("[succeeded" in l for l in logs)
     rendered = rc.render()
     assert "sub (~$0.0300)" in rendered and "LLMs that ran:" in rendered
 
@@ -71,3 +71,29 @@ def test_explanation_gets_a_full_answer_call_then_verification(chat):
     assert reply == "full expert answer" and rc.kind == "answer"
     assert session.fleet.runtimes["technical_manager"].prompts == []      # still no frontier call
 
+
+
+def test_design_build_without_brief_points_to_the_interview(chat):
+    """A design build on a repo without DESIGN.md never opens an objective: the reply tells the user to run the interview."""
+    session, clients, logs = chat
+    clients["desk/model"].outcomes = [result(content=json.dumps({"kind": "build", "answer": "On it.", "objective": "Build the pricing page",
+                                                                  "department": "design", "size": "small"}), model="desk/model", cost=0.0001)]
+    reply, rc = session.handle("build the pricing page in the brand style")
+    assert "fleet.py design" in reply and rc.kind == "answer"
+    assert session.fleet.runtimes["technical_manager"].prompts == []
+
+
+def test_design_build_with_brief_passes_department_to_the_manager(chat, monkeypatch, tmp_path):
+    session, clients, logs = chat
+    (tmp_path / "DESIGN.md").write_text("---\ncolors: {canvas: '#ffffff'}\n---\n## Overview\n")
+    session.repo = tmp_path
+    seen = {}
+
+    async def fake_run(objective, needs_approval, profile=None, department=None):
+        seen.update(objective=objective, department=department)
+        return {"status": "succeeded", "tasks": {}}
+    monkeypatch.setattr(session, "_run_objective", fake_run)
+    clients["desk/model"].outcomes = [result(content=json.dumps({"kind": "build", "answer": "On it.", "objective": "Build the pricing page",
+                                                                  "department": "design", "size": "small"}), model="desk/model", cost=0.0001)]
+    reply, rc = session.handle("build the pricing page in the brand style")
+    assert seen == {"objective": "Build the pricing page", "department": "design"} and rc.kind == "build"
