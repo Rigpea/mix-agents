@@ -73,6 +73,22 @@ final page to approve. Approval writes `DESIGN.md` (Stitch format: token front m
 sections; its answer is validated (front matter and palette frozen) and rejected rewrites are kept beside the session
 for inspection. The terminal prints the paths and a receipt (extraction calls cost cents; the lead pass is subscription).
 
+## 2c. Design: building from the brief
+
+```bash
+uv run python scripts/fleet.py objective "Build the home page from DESIGN.md: index.html + style.css ..." \
+    --repo /path/to/your/project --profile small --department design
+```
+
+A design objective runs the same loop as engineering with the design pack: Opus decomposes (one task per page or
+component group, every task reads DESIGN.md first), cheap frontend workers build in a worktree, and instead of pytest
+the harness audits every task: three-viewport screenshots, mechanical DESIGN.md adherence (any hex colour, font family
+or radius not in the brief is a material finding), and the cheap vision auditor applying the Web Interface Guidelines
+checklist to the changed files and the screenshots (`file:line` findings, VERDICT, material/minor counts). Opus
+evaluates every accepted task against the audit; a FAIL verdict or a stray colour sends the task back with the findings.
+The final integration pass audits every page. Audits and screenshots are written to
+`state/local/design_evidence/<objective>/<task>/` (never into your branch); the receipt lists them.
+
 ## 3. Watching and operating
 
 ```bash

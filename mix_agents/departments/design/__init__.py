@@ -34,10 +34,10 @@ def build() -> Department:
         plan_roles=tuple(cfg["plan_roles"]), worker_roles=tuple(cfg["worker_roles"]), claude_roles=tuple(cfg["claude_roles"]),
         reassign_chain={k: list(v or []) for k, v in cfg["reassign_chain"].items()}, evidence=cfg["evidence"],
         default_worker_role=cfg["default_worker_role"], escalation_roles=tuple(cfg["worker_roles"]),
-        rubrics_dir=RUBRICS_DIR, catalogue_dir=CATALOGUE_DIR,
-        prompt_fns={"decompose": ENG.decompose_prompt, "review": ENG.review_prompt, "replan": ENG.replan_prompt,
-                    "worker": ENG.worker_prompt_with_feedback, "plan_review": ENG.ceo_plan_review_prompt,
-                    "integration": ENG.ceo_integration_prompt},   # Phase C replaces these with design-specific builders
+        rubrics_dir=RUBRICS_DIR, catalogue_dir=CATALOGUE_DIR, min_rounds=int(cfg.get("min_rounds", 24)),
+        prompt_fns={"decompose": P.decompose_prompt, "review": P.review_prompt, "replan": ENG.replan_prompt,
+                    "worker": P.worker_prompt_with_feedback, "plan_review": ENG.ceo_plan_review_prompt,
+                    "integration": ENG.ceo_integration_prompt},
     )
 
 

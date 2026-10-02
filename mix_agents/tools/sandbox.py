@@ -149,8 +149,8 @@ class Sandbox:
 
     def diff(self, max_chars: int = 20_000) -> str:
         subprocess.run(["git", "add", "-A", "-N"], cwd=self.root, check=False, capture_output=True)  # intent-to-add so new files diff
-        r = subprocess.run(["git", "diff", "--no-color"], cwd=self.root, capture_output=True, text=True)
-        d = r.stdout
+        r = subprocess.run(["git", "diff", "--no-color"], cwd=self.root, capture_output=True)
+        d = r.stdout.decode("utf-8", errors="replace")   # a worker (or the auditor's screenshots) may add binary files
         return d if len(d) <= max_chars else d[:max_chars] + f"\n... [diff truncated, {len(d)} chars]"
 
     def clean_env(self) -> dict[str, str]:

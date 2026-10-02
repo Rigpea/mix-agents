@@ -7,6 +7,8 @@ local files; file:// targets must live under an allowed root (the sandbox worktr
 """
 from __future__ import annotations
 
+import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -59,6 +61,24 @@ class Shot:
     height: int
 
 
+MIN_WINDOW_WIDTH = 500   # headless Chrome clamps --window-size below this; narrower local pages are framed in an iframe wrapper
+
+
+def _wrapper(page: Path, width: int, height: int, *, copy_probe: bool = False) -> Path:
+    """A temporary page beside `page` that frames it at exactly `width` px, so media queries and vw units see the real
+    viewport. With copy_probe the wrapper copies the framed page's probe output into its own DOM for --dump-dom."""
+    script = ""
+    if copy_probe:
+        script = """<script>var f=document.getElementById('f');f.addEventListener('load',function(){var pre=document.createElement('pre');pre.id='__mix_probe';
+try{var t=f.contentDocument.getElementById('__mix_probe');pre.textContent=t?t.textContent:'{"error":"no probe output in frame"}'}catch(e){pre.textContent='{"error":"'+String(e).replace(/"/g,"'")+'"}'}
+document.body.appendChild(pre)});</script>"""
+    html = (f'<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;padding:0;background:#fff;overflow:hidden}}</style></head>'
+            f'<body><iframe id="f" src="{page.name}" style="display:block;width:{width}px;height:{height}px;border:0"></iframe>{script}</body></html>')
+    tmp = page.with_name(f".mixwrap-{os.getpid()}-{width}-{page.stem}.html")
+    tmp.write_text(html, encoding="utf-8")
+    return tmp
+
+
 def _run(chrome: str, args: list[str], timeout: float) -> None:
     with tempfile.TemporaryDirectory(prefix="mix-chrome-") as prof:
         cmd = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
@@ -79,10 +99,35 @@ def capture(target: str | Path, out_png: Path, *, width: int = 1440, height: int
         raise ScreenshotError("no Chrome/Chromium binary found")
     out_png = Path(out_png); out_png.parent.mkdir(parents=True, exist_ok=True)
     url = _target(target, allowed_roots)
-    _run(chrome, [f"--screenshot={out_png}", f"--window-size={width},{height}", url], timeout)
+    wrapper = None
+    try:
+        if width < MIN_WINDOW_WIDTH and url.startswith("file://"):
+            wrapper = _wrapper(Path(urlparse(url).path), width, height)
+            url = wrapper.as_uri()
+            _run(chrome, [f"--screenshot={out_png}", f"--window-size={MIN_WINDOW_WIDTH},{height}", "--allow-file-access-from-files", url], timeout)
+            _crop_png(out_png, width)
+        else:
+            _run(chrome, [f"--screenshot={out_png}", f"--window-size={width},{height}", url], timeout)
+    finally:
+        if wrapper is not None:
+            try:
+                wrapper.unlink()
+            except OSError:
+                pass
     if not out_png.exists() or out_png.stat().st_size == 0:
         raise ScreenshotError("chrome produced no screenshot")
     return Shot(name=out_png.stem, path=out_png, width=width, height=height)
+
+
+def _crop_png(path: Path, width: int) -> None:
+    """Crop a screenshot to `width` px from the left (Pillow when available; otherwise the wider frame is kept)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    with Image.open(path) as im:
+        if im.width > width:
+            im.crop((0, 0, width, im.height)).save(path)
 
 
 def capture_viewports(target: str | Path, out_dir: Path, *, viewports: dict[str, tuple[int, int]] | None = None,
@@ -112,3 +157,67 @@ def dump_dom(target: str | Path, *, allowed_roots: tuple[Path, ...] = (), timeou
     if r.returncode != 0:
         raise ScreenshotError(f"chrome exited {r.returncode}: {r.stderr[-300:]}")
     return r.stdout[:max_chars]
+
+
+# ---- layout probe ------------------------------------------------------------------------------------------------------
+PROBE_JS = r"""
+(function(){function sel(e){var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&typeof e.className==='string'&&e.className.trim())s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');return s}
+var w=window.innerWidth,sw=document.documentElement.scrollWidth,all=[];
+document.querySelectorAll('body *').forEach(function(e){if(e.id==='__mix_probe')return;var r=e.getBoundingClientRect();if(r.width>0&&r.height>0&&r.right>w+1)all.push(e)});
+var leaf=all.filter(function(e){return !all.some(function(x){return x!==e&&e.contains(x)})});
+var o=leaf.slice(0,12).map(function(e){var r=e.getBoundingClientRect();return {sel:sel(e),right:Math.round(r.right),width:Math.round(r.width)}});
+var h1=document.querySelector('h1'),h1l=null;if(h1){var cs=getComputedStyle(h1),lh=parseFloat(cs.lineHeight);if(!isNaN(lh)&&lh>0)h1l=Math.round(h1.getBoundingClientRect().height/lh)}
+var small=0;document.querySelectorAll('p,li,a,span,td,th,label,button,small').forEach(function(e){if(e.textContent.trim()&&e.getBoundingClientRect().width>0&&parseFloat(getComputedStyle(e).fontSize)<12)small++});
+var bullets=0;document.querySelectorAll('ul,ol').forEach(function(l){var st=getComputedStyle(l).listStyleType;if(st!=='none'&&l.querySelector('li')&&l.closest('nav,.card,.feature,.grid,footer,header'))bullets++});
+var pre=document.createElement('pre');pre.id='__mix_probe';pre.textContent=JSON.stringify({innerWidth:w,scrollWidth:sw,overflow:o,h1Lines:h1l,smallText:small,decoratedLists:bullets,docHeight:document.documentElement.scrollHeight});document.body.appendChild(pre)})();
+"""
+
+
+def layout_probe(page: Path, width: int, *, height: int = 1200, allowed_roots: tuple[Path, ...] = (), timeout: float = 60.0,
+                 chrome: str | None = None) -> dict:
+    """Render the page at `width` with a probe script injected into a temporary copy (same directory, so relative assets
+    resolve) and return measured facts: scrollWidth vs innerWidth, the leaf elements that overflow the viewport (by
+    selector), the hero headline's line count, text under 12px, decorated lists inside cards/nav. The copy is deleted."""
+    import html as _html
+    import json
+    chrome = chrome or find_chrome()
+    if not chrome:
+        raise ScreenshotError("no Chrome/Chromium binary found")
+    page = Path(page)
+    src = page.read_text(encoding="utf-8", errors="replace")
+    inject = f"<script>{PROBE_JS}</script>"
+    low = src.lower()
+    i = low.rfind("</body>")
+    probed = (src[:i] + inject + src[i:]) if i >= 0 else src + inject
+    tmp = page.with_name(f".mixprobe-{os.getpid()}-{page.stem}.html")
+    wrapper = None
+    try:
+        tmp.write_text(probed, encoding="utf-8")
+        extra: list[str] = []
+        win = width
+        if width < MIN_WINDOW_WIDTH:
+            wrapper = _wrapper(tmp, width, height, copy_probe=True)
+            url = _target(wrapper, allowed_roots)
+            extra, win = ["--allow-file-access-from-files"], MIN_WINDOW_WIDTH
+        else:
+            url = _target(tmp, allowed_roots)
+        with tempfile.TemporaryDirectory(prefix="mix-chrome-") as prof:
+            cmd = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-sync", "--incognito",
+                   "--hide-scrollbars", f"--user-data-dir={prof}", f"--window-size={win},{height}", "--virtual-time-budget=4000", *extra, "--dump-dom", url]
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired as e:
+                raise ScreenshotError(f"chrome timed out after {timeout}s") from e
+        if r.returncode != 0:
+            raise ScreenshotError(f"chrome exited {r.returncode}: {r.stderr[-300:]}")
+        m = re.search(r'<pre id="__mix_probe">(.*?)</pre>', r.stdout, flags=re.S)
+        if not m:
+            raise ScreenshotError("probe produced no output (script blocked?)")
+        return json.loads(_html.unescape(m.group(1)))
+    finally:
+        for f in (tmp, wrapper):
+            if f is not None:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass

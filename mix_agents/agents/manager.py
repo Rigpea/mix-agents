@@ -220,10 +220,19 @@ class _Stop(Exception):
         self.status, self.message, self.extra = status, message, extra
 
 
+ROUNDS_BOOST_FACTOR, ROUNDS_CEILING = 1.5, 60
+
+
+def boosted_rounds(current: int) -> int:
+    """Next attempt's tool-round budget after an attempt died on the round cap (measured 2026-10-02: a design page build
+    hit a 12-round cap on 8 consecutive attempts; the CTO diagnosed it each time but could not change the cap)."""
+    return min(ROUNDS_CEILING, max(int(current * ROUNDS_BOOST_FACTOR), current + 4))
+
+
 def evidence_green(evidence: dict | None) -> bool:
     """Harness ran tests, at least one executed, none failed. Enough to judge a round-exhausted attempt on evidence
     (a verification task legitimately changes no files); NOT enough to skip the Opus confirmation."""
-    if not evidence or evidence.get("tests_run_by", "harness") != "harness":
+    if not evidence or evidence.get("tests_run_by", "harness") not in ("harness", "auditor"):
         return False
     return int(evidence.get("tests_executed") or 0) > 0 and int(evidence.get("tests_failed") or 0) == 0
 
@@ -231,7 +240,7 @@ def evidence_green(evidence: dict | None) -> bool:
 def evidence_backed(evidence: dict | None) -> bool:
     """True only when the harness itself ran tests in the workspace, at least one executed, none failed, and files changed.
     Tasks without tests (e.g. tests are a separate task) never qualify, so Opus still judges those diffs."""
-    if not evidence or evidence.get("tests_run_by", "harness") != "harness":
+    if not evidence or evidence.get("tests_run_by", "harness") not in ("harness", "auditor"):
         return False
     return bool(evidence.get("files_changed")) and int(evidence.get("tests_executed") or 0) > 0 and int(evidence.get("tests_failed") or 0) == 0
 
@@ -247,6 +256,14 @@ class ManagerAgent(BaseAgent):
     @property
     def dept(self) -> Department:
         return self.department or load_department("engineering")
+
+    def _collect(self, sandbox, task_id: str, *, all_pages: bool = False) -> dict:
+        """Evidence by department: pytest for engineering, the design audit (screenshots + adherence + auditor) for design."""
+        if self.dept.evidence == "audit":
+            from mix_agents.departments.design.audit import collect_design_evidence
+            return collect_design_evidence(sandbox, {"id": task_id}, self.fleet, all_pages=all_pages)
+        from mix_agents.tools import collect_evidence
+        return collect_evidence(sandbox)
 
     # ---- runtimes ------------------------------------------------------------------------------------
     async def _manager_call(self, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
@@ -296,7 +313,7 @@ class ManagerAgent(BaseAgent):
         """Cheap first-pass review. None if the screener is unavailable (then the final reviewer judges directly)."""
         if self.policy.review_first_pass != "cheap":
             return None
-        msgs = [Message("system", SCREENER_SYSTEM), Message("user", review_prompt(task, output, attempt, evidence))]
+        msgs = [Message("system", SCREENER_SYSTEM), Message("user", self.dept.prompt_fns["review"](task, output, attempt, evidence))]
         try:
             res, _ = self.fleet.router.complete(self.policy.screener_capability, msgs, task_id=task_id, task_class="screen",
                                                 parent_task_id=obj_id)
@@ -315,7 +332,7 @@ class ManagerAgent(BaseAgent):
         if screened is not None and self.policy.review_auto_accept == "evidence" and evidence_backed(evidence):
             screened.tier = "evidence"                # facts the harness measured agree with the screener: Opus not needed
             return screened
-        text = await self._manager_call(review_prompt(task, output, attempt, evidence), task_id=task_id, task_class="review", objective_id=obj_id)
+        text = await self._manager_call(self.dept.prompt_fns["review"](task, output, attempt, evidence), task_id=task_id, task_class="review", objective_id=obj_id)
         v = Verdict.parse(text, tier="final")
         if screened is not None and screened.new_tasks and not v.new_tasks:
             v.new_tasks = screened.new_tasks
@@ -323,7 +340,8 @@ class ManagerAgent(BaseAgent):
 
     # ---- dispatch ---------------------------------------------------------------------------------------
     async def _dispatch(self, ctx: InvocationContext, task: dict) -> AsyncGenerator[Event, None]:
-        sub = next(a for a in self.sub_agents if a.name == task["required_role"])
+        from mix_agents.orchestrator.agents import agent_name
+        sub = next(a for a in self.sub_agents if a.name == agent_name(task["required_role"]))
         yield _ev(ctx, self.name, f"DISPATCH {task['id']} ({task['key']}) -> {task['required_role']} attempt {task['attempt']}",
                   {"task": task})
         async for ev in sub.run_async(ctx):
@@ -332,6 +350,8 @@ class ManagerAgent(BaseAgent):
     # ---- main loop ----------------------------------------------------------------------------------------
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         obj = ctx.session.state.get("objective") or {}
+        if obj.get("department"):
+            self.department = load_department(obj["department"])   # the pack for this objective; engineering when absent
         objective, context = obj.get("objective", ""), obj.get("context")
         obj_id = obj.get("id") or f"obj-{abs(hash(objective)) % 10**8}"
         profile = self.policy.profile(obj.get("profile"))
@@ -382,7 +402,7 @@ class ManagerAgent(BaseAgent):
                 yield _ev(ctx, self.name, f"RESUME {obj_id}: {len(done)}/{len(plan.tasks)} tasks already accepted", {"plan": plan.tasks})
             else:
                 try:
-                    plan = Plan.parse(await self._manager_call(decompose_prompt(objective, context, profile.max_tasks),
+                    plan = Plan.parse(await self._manager_call(self.dept.prompt_fns["decompose"](objective, context, profile.max_tasks),
                                                                task_id=obj_id, task_class="decompose", objective_id=obj_id), profile.max_tasks, self.dept)
                 except RuntimeLimited as e:
                     raise self._limited(e)
@@ -424,9 +444,9 @@ class ManagerAgent(BaseAgent):
                 if not pending:
                     # 3. integration: run the whole workspace test suite ourselves; replan if it fails
                     if sandbox is not None:
-                        from mix_agents.tools import collect_evidence
-                        ev = collect_evidence(sandbox)
-                        summary["integration"] = {k: ev.get(k) for k in ("tests_executed", "tests_passed", "tests_failed", "tests_run_by")}
+                        ev = self._collect(sandbox, f"{obj_id}-integration{replans + 1}", all_pages=True)
+                        summary["integration"] = {k: ev.get(k) for k in ("tests_executed", "tests_passed", "tests_failed", "tests_run_by",
+                                                                          "audit_verdict", "audit_material", "audit_path")}
                         if ev.get("tests_failed", 0) > 0:
                             if replans >= profile.max_replans:
                                 raise _Stop("failed", f"integration failed after {replans} replans: {ev.get('tests_failed')} failing tests",
@@ -502,8 +522,9 @@ class ManagerAgent(BaseAgent):
         upstream = {k: done[k] for k in (spec.get("depends_on") or []) if k in done}
         task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
                 "system": self.dept.prompt(role) + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
-                "allowed_tools": spec.get("allowed_tools") or None, "max_rounds": profile.max_rounds,
-                "prompt": worker_prompt_with_feedback(spec, feedback, prior, upstream, wmap)}
+                "allowed_tools": spec.get("allowed_tools") or None,
+                "max_rounds": max(profile.max_rounds, self.dept.min_rounds, int(spec.get("_rounds_boost") or 0)),
+                "prompt": self.dept.prompt_fns["worker"](spec, feedback, prior, upstream, wmap), "evidence_kind": self.dept.evidence}
         if sandbox is not None:
             task["sandbox"] = str(sandbox.root)
         else:
@@ -544,7 +565,6 @@ class ManagerAgent(BaseAgent):
         """Apply one wave task's patch to the shared sandbox from a checkpoint and re-collect evidence on the merged
         state. Returns the payload to review, or None when the patch does not apply (the task then runs sequentially)."""
         from mix_agents.orchestrator.agents import _checkpoint_before_task
-        from mix_agents.tools import collect_evidence
         payload = fr.get("payload")
         if payload is None:
             return None
@@ -553,9 +573,10 @@ class ManagerAgent(BaseAgent):
         _checkpoint_before_task(sandbox, {"id": fr["task"].id})
         if not sandbox.apply_patch(fr.get("patch") or ""):
             return None
-        ev = collect_evidence(sandbox)
+        ev = self._collect(sandbox, fr["task"].id)
         payload = dict(payload)
         payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
+        payload.update({k: ev[k] for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors", "stray_fonts", "stray_radii", "audit_path") if k in ev})
         return payload
 
     async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
@@ -584,11 +605,20 @@ class ManagerAgent(BaseAgent):
             output = r.get("content") or ""
             evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
                                               "test_output", "diff", "tests_run_by")} if sandbox is not None else None
+            if evidence is not None and r.get("evidence_kind") == "audit":
+                evidence.update({k: r.get(k) for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors",
+                                                       "stray_fonts", "stray_radii", "audit_path", "layout_findings")})
             exhausted = r.get("status") == "failed" and "rounds" in str(r.get("error") or "")
+            if exhausted:
+                boosted = boosted_rounds(int(task.get("max_rounds") or profile.max_rounds))
+                if boosted > int(task.get("max_rounds") or 0):
+                    spec["_rounds_boost"] = boosted      # the next attempt gets more rounds; the cap is the harness's, not the worker's
+                    yield _ev(ctx, self.name, f"ROUNDS {t.id}: attempt {attempt} hit the {task.get('max_rounds')}-round cap; next attempt gets {boosted}")
             if r.get("status") != "succeeded" and not (exhausted and evidence_green(evidence)):
                 # A worker that ran out of tool rounds with harness-verified passing tests and changed files has done the
                 # work; it is reviewed on that evidence (measured: blind retries cost 28 rounds / 218k tokens on one task).
-                hint = " You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary." if exhausted else ""
+                finish = "run the tests once, then finish" if self.dept.evidence == "tests" else "write each file once with write_file, then finish"
+                hint = f" You ran out of tool rounds: do the work in fewer steps, {finish} with a summary." if exhausted else ""
                 verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}.{hint}")
             else:
                 if exhausted:
@@ -642,6 +672,8 @@ class ManagerAgent(BaseAgent):
                     prior, retries_left = output, self.policy.max_retries
                     continue
             feedback, prior = verdict.feedback, output
+            if self.dept.evidence == "audit" and evidence and evidence.get("test_output"):
+                feedback += "\n\nHarness audit of your attempt (fix every material finding; run check_layout/check_tokens before finishing):\n" + evidence["test_output"]
             if attempt >= self.policy.max_attempts:
                 t.status, t.error = "failed", f"attempt cap {self.policy.max_attempts} reached; last feedback: {feedback}"
                 final = {"status": "failed", "role": role, "attempts": attempt, "feedback": t.error, "task_id": t.id}

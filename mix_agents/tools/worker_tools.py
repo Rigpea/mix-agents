@@ -52,14 +52,16 @@ class ToolStats:
 
 
 class ToolRunner:
-    def __init__(self, sandbox: Sandbox, allowed: set[str] | None = None, default_timeout: int = 120):
+    def __init__(self, sandbox: Sandbox, allowed: set[str] | None = None, default_timeout: int = 120,
+                 extra_tools: dict[str, tuple[dict, Any]] | None = None):
         self.sb = sandbox
-        self.allowed = allowed or {t["function"]["name"] for t in WORKER_TOOL_SPECS}
+        self.extra = dict(extra_tools or {})      # name -> (spec, callable(**args) -> str); department-specific checks
+        self.allowed = (allowed or {t["function"]["name"] for t in WORKER_TOOL_SPECS}) | set(self.extra)
         self.stats = ToolStats()
         self.default_timeout = default_timeout
 
     def specs(self) -> list[dict[str, Any]]:
-        return [t for t in WORKER_TOOL_SPECS if t["function"]["name"] in self.allowed]
+        return [t for t in WORKER_TOOL_SPECS if t["function"]["name"] in self.allowed] + [spec for spec, _ in self.extra.values()]
 
     # ---- dispatch ------------------------------------------------------------------
     def call(self, name: str, arguments: str | dict) -> str:
@@ -68,6 +70,8 @@ class ToolRunner:
             args = json.loads(arguments) if isinstance(arguments, str) else (arguments or {})
             if name not in self.allowed:
                 raise SandboxError(f"tool {name!r} not allowed for this task")
+            if name in self.extra:
+                return self.extra[name][1](**args)
             fn = getattr(self, f"_t_{name}")
             return fn(**args)
         except (SandboxError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as e:

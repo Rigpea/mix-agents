@@ -125,10 +125,10 @@ capabilities:
   design.auditor:
     description: design auditor; guidelines check (file:line), DESIGN.md token adherence, 3-viewport screenshot review (vision)
     candidates:
-      - model: google/gemini-3.1-flash-lite
+      - model: google/gemini-3.8-flash        # flash-lite measured 2026-10-02: best-practice nitpicks reported as material, loop never converged
         key_env: OPENROUTER_KEY_VISUAL
         max_tokens: 4096
-      - model: google/gemini-3.8-flash
+      - model: google/gemini-3.1-flash-lite
         key_env: OPENROUTER_KEY_VISUAL
         max_tokens: 4096
 

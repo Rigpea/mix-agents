@@ -37,7 +37,23 @@ from mix_agents.routing import NoEligibleCandidate, Router
 from mix_agents.state import RuntimeAvailability, Task, TaskStore
 from mix_agents.telemetry import ExecutionRecord, TelemetrySink
 
+from mix_agents.departments import department_names, load_department  # noqa: E402
 from mix_agents.departments.engineering import CLAUDE_ROLES, WORKER_ROLES  # noqa: E402  (engineering pack owns the role lists)
+
+
+def agent_name(capability: str) -> str:
+    """ADK agent names must be Python identifiers; department-prefixed capabilities ("design.frontend") are mapped."""
+    return capability.replace(".", "__")
+
+
+def all_worker_roles() -> tuple[str, ...]:
+    """Worker capabilities across every department pack (engineering first, unchanged order)."""
+    out = list(WORKER_ROLES)
+    for name in department_names():
+        for r in load_department(name).worker_roles:
+            if r not in out:
+                out.append(r)
+    return tuple(out)
 
 
 @dataclass
@@ -104,10 +120,25 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
         from mix_agents.tools import Sandbox, ToolRunner
         sb = Sandbox(root=Path(sandbox_path))
         _checkpoint_before_task(sb, task)
-        runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None)
-        messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files and run "
-                              "commands inside a workspace. Make the changes in the workspace files and run the tests; "
-                              "when done, reply with a short summary of what you changed and the test result.")
+        extra = None
+        if task.get("evidence_kind") == "audit":
+            from mix_agents.departments.design.worker_tools import design_tools
+            extra = design_tools(sb)
+        runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None, extra_tools=extra)
+        if task.get("evidence_kind") == "audit":
+            messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files inside a "
+                                  "workspace, plus check_layout (renders a page at 390/834/1440 and measures overflow, headline lines, tiny "
+                                  "text, decorated lists) and check_tokens (values outside DESIGN.md). Read DESIGN.md and design/brief.json "
+                                  "first, write each file ONCE with write_file as a complete file (no placeholders; do not build a file up "
+                                  "with many edit_file calls), then run check_layout on every page and check_tokens on every file you wrote "
+                                  "and fix every finding (overflow: the listed selectors need max-width:100%, min-width:0, flex-wrap or "
+                                  "smaller clamp(); bullets: list-style:none). You may not finish while either check fails. The harness "
+                                  "re-runs the same checks plus an auditor. When done, reply with a short summary of the files you wrote "
+                                  "and the check results.")
+        else:
+            messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files and run "
+                                  "commands inside a workspace. Make the changes in the workspace files and run the tests; "
+                                  "when done, reply with a short summary of what you changed and the test result.")
     act = getattr(fleet.telemetry, "set_activity", None)
     if act:
         act(task["id"], role=capability, model=None, status="running", detail=task.get("title") or task["prompt"][:80],
@@ -149,7 +180,11 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
         # tests pass, were rejected repeatedly and escalated). Non-test edits since the pre-task checkpoint are discarded
         # BEFORE the tests run, so the evidence reflects the original code; failing tests then expose the bug.
         pre = await loop.run_in_executor(None, lambda: _guard_test_writing(runner.sb, task, {}))
-        ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
+        if task.get("evidence_kind") == "audit":
+            from mix_agents.departments.design.audit import collect_design_evidence
+            ev = await loop.run_in_executor(None, lambda: collect_design_evidence(runner.sb, task, fleet))
+        else:
+            ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
         ev = _guard_test_writing(runner.sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
         payload.update(ev, tool_errors=runner.stats.errors)
         rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]
@@ -280,7 +315,7 @@ class FleetDirector(BaseAgent):
                 yield ev
             return
         role = req.get("required_role", "coding_worker")
-        if role not in WORKER_ROLES + CLAUDE_ROLES:
+        if role not in all_worker_roles() + CLAUDE_ROLES:
             yield _event(ctx, self.name, f"REJECTED: unknown required_role {role!r}")
             return
         task = Task(title=req.get("title", "untitled"), task_class=req.get("task_class", "unspecified"),
@@ -304,7 +339,7 @@ class FleetDirector(BaseAgent):
         state_task = {**req, "id": task.id, "parent_id": task.parent_id, "task_class": task.task_class}
         yield _event(ctx, self.name, f"DISPATCH {task.id} -> {role}", {"task": state_task})
 
-        sub = next(a for a in self.sub_agents if a.name == role)
+        sub = next(a for a in self.sub_agents if a.name == agent_name(role))
         async for ev in sub.run_async(ctx):
             yield ev
 
@@ -319,7 +354,7 @@ class FleetDirector(BaseAgent):
 
 def _executor_agents(fleet: FleetContext) -> list[BaseAgent]:
     """Fresh instances each call: ADK allows one parent per agent instance."""
-    subs: list[BaseAgent] = [WorkerAgent(name=r, capability=r, fleet=fleet, description=f"API worker: {r}") for r in WORKER_ROLES]
+    subs: list[BaseAgent] = [WorkerAgent(name=agent_name(r), capability=r, fleet=fleet, description=f"API worker: {r}") for r in all_worker_roles()]
     subs += [ClaudeRoleAgent(name=r, role=r, fleet=fleet, description=f"Claude Code subscription runtime: {r}")
              for r in CLAUDE_ROLES if r in fleet.runtimes]
     return subs

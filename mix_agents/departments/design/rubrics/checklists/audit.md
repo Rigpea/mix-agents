@@ -17,4 +17,13 @@ DESIGN.md adherence (computed, not judged): list every hex colour, font-family a
 
 Screenshots (mobile 390, tablet 834, desktop 1440): overflow or horizontal scroll, text under 14px body or unreadable contrast, hero headline over 3 lines, broken grid cells, missing states visible in the frame, mismatch with the brief's chosen direction. Name the viewport in each finding.
 
+What counts as MATERIAL (the only findings that fail a verdict): a keyboard or screen-reader blocker (no focus visible on a
+control, an icon button without a name, a `div` acting as a button, a form control without a label, `outline: none`
+without replacement); a colour, font family or radius outside DESIGN.md; a visible break in a screenshot (overflow or
+horizontal scroll, overlapping or clipped text, unreadable contrast, a broken grid cell); a brief violation (hero
+headline over 3 lines at 1440px, a required section missing, wrong structure). Everything else is MINOR: best-practice
+suggestions, `loading="lazy"`, link targets, copy style, "consider", "ensure". Never report content below a screenshot's
+frame as missing, never infer a defect from the source alone when the screenshot shows it rendered correctly, and never
+count the same defect twice across files. VERDICT: FAIL only when material ≥ 1.
+
 End with `VERDICT: PASS` or `VERDICT: FAIL`, then `material: N, minor: M`.

@@ -32,6 +32,7 @@ class Department:
     rubrics_dir: Path | None = None                 # vendored skill texts (MIT) for this department
     catalogue_dir: Path | None = None               # design: DESIGN.md catalogue
     prompt_fns: dict[str, Callable] = field(default_factory=dict)   # decompose/review/replan/... builders
+    min_rounds: int = 0                             # tool-loop rounds a worker task gets at least (design pages need more than small code tasks)
 
     def prompt(self, role: str) -> str:
         return self.role_prompts.get(role) or ""

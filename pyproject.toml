@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "claude-agent-sdk>=0.2",
     "google-adk[db]>=2.10",
+    "pillow>=12.3.0",
     "pyyaml>=6.0",
 ]
 

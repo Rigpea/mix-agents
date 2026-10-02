@@ -1,7 +1,7 @@
 # Design department roles. Capabilities are department-prefixed in config/capabilities.yaml.
 lead_role: technical_manager          # Opus: interview, DESIGN.md brief, plan, evaluation of every accepted task
 oversight_role: technical_ceo         # Fable: reviews brief + plan, guides struggling tasks, arbitrates lead vs auditor
-plan_roles: [design.extractor, design.frontend, design.auditor, senior_engineer]
+plan_roles: [design.extractor, design.frontend, senior_engineer]   # the auditor is evidence, never a planned task
 worker_roles: [design.extractor, design.frontend, design.auditor]
 claude_roles: [technical_ceo, technical_manager, senior_engineer]
 default_worker_role: design.frontend
@@ -11,3 +11,4 @@ reassign_chain:
   design.auditor: [design.frontend]
   senior_engineer: []
 evidence: audit                        # design/audits/<task>.md + design/shots/<task>/*.png instead of pytest
+min_rounds: 24                         # a page build reads DESIGN.md + brief and writes 2-3 whole files; 12 (small profile) measured as too few

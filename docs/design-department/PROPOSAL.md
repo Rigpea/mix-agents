@@ -178,3 +178,16 @@ Decisions needed:
   the validator now allows; rejected rewrites are kept as `DESIGN.lead-rejected.md` in the session folder.
   Fixed on the way: fenced front matter from the extractor, concurrent session loads racing on the state file
   (atomic writes, no save on load), the Analyse button advancing the step, previews shown at mobile width in cards.
+- 2026-10-02: **Phase C done.** Design objectives run through the unchanged Manager loop with the design pack
+  (`fleet.py objective ... --department design`): design prompts, audit evidence instead of pytest (DESIGN.md adherence,
+  browser layout probe at 390/834/1440, screenshots, Gemini auditor with a strict definition of "material"), worker tools
+  `check_layout` / `check_tokens` (the design analogue of running the tests), round-cap self-heal (an attempt that dies on
+  the cap gives the next one 1.5x rounds), audit findings verbatim in retry feedback, evidence kept per attempt outside the
+  worktree. Measured on the Northwind home page from the Phase B brief, small profile:
+  run 1 (12-round cap, no probe): failed at 8 attempts, $0.23 API + $0.62 nominal CTO/Opus;
+  run 2 (24-round floor, no probe): failed at 8 attempts, $0.36 API + $0.63 nominal;
+  run 3 (probe + worker checks + true 390px frames + audit feedback): accepted on attempt 2, see receipt in ARCHITECTURE.md.
+  Findings: headless Chrome clamps windows to 500px, so "390px" screenshots were cropped 500px layouts (fixed with an
+  iframe wrapper + Pillow crop); flash-lite as auditor reported best-practice nitpicks as material (3.8 Flash first now);
+  text-only workers cannot fix what they cannot see, so a mechanical probe with exact selectors is what makes the loop
+  converge, exactly as pytest does for engineering.

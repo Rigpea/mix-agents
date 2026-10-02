@@ -97,6 +97,8 @@ def cmd_objective(a: argparse.Namespace) -> int:
         req["profile"] = a.profile
     if a.resume:
         req["id"] = a.resume
+    if getattr(a, "department", None):
+        req["department"] = a.department
     r = asyncio.run(_submit(req))
     print("status:", r.get("status"), "| tasks:", {k: (v.get("status"), v.get("role"), v.get("attempts")) for k, v in (r.get("tasks") or {}).items()})
     if r.get("files_changed"):
@@ -438,7 +440,8 @@ def main() -> int:
     sub.add_parser("status").set_defaults(fn=cmd_status)
     t = sub.add_parser("task"); t.add_argument("json"); t.set_defaults(fn=cmd_task)
     o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true")
-    o.add_argument("--profile", choices=["small", "medium", "large"]); o.add_argument("--resume", help="objective id to resume"); o.set_defaults(fn=cmd_objective)
+    o.add_argument("--profile", choices=["small", "medium", "large"]); o.add_argument("--resume", help="objective id to resume")
+    o.add_argument("--department", choices=["engineering", "design"], help="which department pack runs this objective (default engineering)"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)
     rp = sub.add_parser("report"); rp.add_argument("--task-class"); rp.set_defaults(fn=cmd_report)
     ev = sub.add_parser("eval"); ev.add_argument("--capability", default="coding_worker"); ev.add_argument("--models"); ev.add_argument("--tasks"); ev.set_defaults(fn=cmd_eval)
