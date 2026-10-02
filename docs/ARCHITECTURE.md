@@ -694,3 +694,15 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   unchanged and no colour outside the palette appears in a rule (colours named
   in prohibitions and in quoted reference facts are allowed). First real run:
   linear.app -> brief in one sitting; extraction $0.03, lead pass ~$0.14 nominal.
+- **2026-10-02** **Design department, Phase C (build loop) measured:** the
+  Northwind home page from the Phase B brief, small profile, three runs.
+  Run 1 (12-round cap): 8 failed attempts, $0.23 API + $0.62 nominal. Run 2
+  (24-round floor): 8 failed attempts, $0.36 + $0.63. Run 3 (browser layout
+  probe with exact selectors, check_layout/check_tokens worker tools, true
+  390px frames, audit findings in retry feedback): accepted on attempt 2;
+  $0.14 API (worker $0.075, auditor $0.065), $0.23 nominal Opus, no CTO
+  consult needed. Decisions: a mechanical probe is the design analogue of
+  pytest and is what makes the loop converge; the auditor is Gemini 3.8
+  Flash with a strict "material" definition; evidence is kept per attempt
+  under state/local/design_evidence, never in the branch; an attempt that
+  dies on the round cap gives the next attempt 1.5x rounds (ceiling 60).
