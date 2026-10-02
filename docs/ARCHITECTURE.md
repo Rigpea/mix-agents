@@ -685,3 +685,12 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   Gemini 3.8 Flash measured the sample correctly, $0.0054, 1,748 in / 1,101
   out. Finding: upstream previews no longer ship, so Phase B renders them
   locally from the tokens.
+- **2026-10-02** **Design department, Phase B (interview):** the decision tree
+  runs in the browser (`fleet.py design`), every step shows a sample rendered
+  locally from tokens (no model, no network), references are measured by the
+  cheap vision tier, and approval writes DESIGN.md + brief.json + preview.html.
+  The DESIGN.md is composed deterministically; the design lead (Opus) may only
+  rewrite prose, and its answer is accepted only if the front matter is
+  unchanged and no colour outside the palette appears in a rule (colours named
+  in prohibitions and in quoted reference facts are allowed). First real run:
+  linear.app -> brief in one sitting; extraction $0.03, lead pass ~$0.14 nominal.

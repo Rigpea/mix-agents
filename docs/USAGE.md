@@ -56,6 +56,23 @@ uv run python scripts/fleet.py objective --resume obj-12345678 --repo PATH      
 Profiles bound the work: `small` (4 tasks, $0.50), `medium` (8 tasks, $2.00, 2 tasks in parallel), `large` (16 tasks,
 $6.00, 3 in parallel). The objective cap is always the lower of the profile and your `.env`.
 
+## 2b. Design: the interview that produces DESIGN.md
+
+```bash
+uv run python scripts/fleet.py design --repo /path/to/your/project        # opens http://127.0.0.1:8765/design/<id>
+uv run python scripts/fleet.py design --resume dsn-xxxxxxxx                 # continue a session later
+```
+
+The browser page walks a decision tree and shows a rendered sample before every question: what you are designing
+(marketing page, app, mobile, redesign), references (URLs captured with headless Chrome, screenshots you upload, or the
+code already in the repo; a cheap vision model turns each into tokens and a "Taste DNA"), a style direction (catalogue
+of 74 real design languages rendered live, your own reference first), three dials with low/high samples (variance,
+density, motion) plus theme, constraints (stack, fonts, brand colours, accessibility, viewports, no-go list), and a
+final page to approve. Approval writes `DESIGN.md` (Stitch format: token front matter plus the sections workers read),
+`design/brief.json` and `design/preview.html` into the repo. Optionally the design lead (Opus) rewrites the prose
+sections; its answer is validated (front matter and palette frozen) and rejected rewrites are kept beside the session
+for inspection. The terminal prints the paths and a receipt (extraction calls cost cents; the lead pass is subscription).
+
 ## 3. Watching and operating
 
 ```bash

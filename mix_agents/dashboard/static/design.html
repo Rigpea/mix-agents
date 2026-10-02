@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design interview</title>
+<meta name="description" content="Mix-Agents design interview: walk the decision tree, see a sample at every step, approve a DESIGN.md brief.">
+<style>
+:root{--surface:#fcfcfb;--surface-2:#f3f3f0;--line:#e2e1dc;--text:#0b0b0b;--text-2:#52514e;--muted:#8a8984;--accent:#2a78d6;--good:#008300;--warn:#c98500;--bad:#e34948;--radius:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface:#1a1a19;--surface-2:#232322;--line:#34332f;--text:#fff;--text-2:#c3c2b7;--muted:#8f8e88;--accent:#6da7ec}}
+:root[data-theme="dark"]{--surface:#1a1a19;--surface-2:#232322;--line:#34332f;--text:#fff;--text-2:#c3c2b7;--muted:#8f8e88;--accent:#6da7ec}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:650}header .meta{color:var(--muted);font-size:13px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}.steps span{padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px}
+.steps span.cur{background:var(--text);color:var(--surface);border-color:var(--text)}.steps span.done{color:var(--text-2);border-color:var(--text-2)}
+main{max-width:1280px;margin:0 auto;padding:24px 16px 80px}
+h2{font-size:22px;margin:0 0 6px;letter-spacing:-0.01em}.lead{color:var(--text-2);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.opt{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);padding:14px;cursor:pointer;display:grid;gap:8px}
+.opt:hover{border-color:var(--text-2)}.opt.sel{outline:2px solid var(--accent);outline-offset:2px}
+.opt b{font-size:15px}.opt small{color:var(--muted)}.opt .sw{display:flex;gap:6px}.opt .sw i{width:18px;height:18px;border-radius:5px;border:1px solid var(--line);display:inline-block}
+.frame{position:relative;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
+.frame iframe{position:absolute;inset:0;width:400%;height:400%;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none}
+.pair .frame iframe{width:200%;height:200%;transform:scale(.5)}
+iframe.tall{width:100%;height:640px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+label{display:grid;gap:4px;font-size:13px;color:var(--text-2)}input[type=text],input[type=url],textarea,select{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-width:260px}
+textarea{min-height:80px;min-width:340px}input[type=range]{width:220px}
+button{font:inherit;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+button.primary{background:var(--text);color:var(--surface);border-color:var(--text)}button:disabled{opacity:.5;cursor:default}
+.dial{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:16px}.dial .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dial .pair div{display:grid;gap:6px}.dial .pair small{color:var(--muted)}
+.note{color:var(--muted);font-size:13px}.ok{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:420px;font-size:12px}
+.foot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;justify-content:space-between;margin-top:24px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--text-2)}
+</style>
+</head>
+<body>
+<header><div><h1>Design interview</h1><div class="meta" id="meta">loading…</div></div><div class="steps" id="steps"></div></header>
+<main id="main"></main>
+<script>
+const sid = location.pathname.split('/').filter(Boolean)[1];
+let S = null, draft = {};
+const api = (p, opt) => fetch(`/api/design/${sid}${p}`, opt).then(r => r.json());
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const previewUrl = (q) => `/api/design/${sid}/preview?` + new URLSearchParams(Object.fromEntries(Object.entries(q).filter(([k,v]) => v !== undefined && v !== null && v !== ''))).toString();
+const STEP_TITLES = {kind:'What are we designing?', references:'Do you have references?', direction:'Pick a style direction', dials:'Set the dials', constraints:'Constraints', confirm:'Approve the brief', done:'Brief approved'};
+
+async function load(){ S = await api('/state'); render(); }
+async function answer(step, value){ const r = await api('/answer', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({step, value})}); if (r.error) { alert(r.error); return; } S = r; draft = {}; render(); }
+
+function header(){
+  const b = S.brief; document.getElementById('meta').textContent = `${b.product} · ${b.kind} · ${b.repo || 'no repository (files go to the session folder)'} · session ${b.id}`;
+  const st = document.getElementById('steps'); st.innerHTML = '';
+  const done = (b.extraction && b.extraction._answered) || [];
+  for (const s of S.steps) st.appendChild(el(`<span class="${S.step===s?'cur':done.includes(s)?'done':''}">${s}</span>`));
+}
+
+function foot(main, {back, next, nextLabel, nextDisabled}){
+  const f = el(`<div class="foot"><div></div><div></div></div>`);
+  if (back) { const bb = el(`<button>← Back</button>`); bb.onclick = () => answer('back', {to: back}); f.firstChild.appendChild(bb); }
+  if (next) { const nb = el(`<button class="primary">${nextLabel || 'Continue →'}</button>`); nb.disabled = !!nextDisabled; nb.onclick = next; f.lastChild.appendChild(nb); }
+  main.appendChild(f);
+}
+
+function render(){
+  header();
+  const m = document.getElementById('main'); m.innerHTML = '';
+  const b = S.brief, step = S.step;
+  m.appendChild(el(`<h2>${STEP_TITLES[step] || step}</h2>`));
+  ({kind: rKind, references: rRefs, direction: rDirection, dials: rDials, constraints: rConstraints, confirm: rConfirm, done: rDone})[step](m, b);
+}
+
+function rKind(m, b){
+  m.appendChild(el(`<p class="lead">The kind decides which sample you see at every later step: a marketing page or an application shell. A redesign also scans the existing code as a reference.</p>`));
+  const row = el(`<div class="row"><label>Product name<input type="text" id="product" value="${esc(b.product)}"></label></div>`); m.appendChild(row);
+  const g = el(`<div class="grid"></div>`); draft.kind = b.kind;
+  for (const [k, label] of Object.entries(S.kinds)) {
+    const o = el(`<div class="opt ${draft.kind===k?'sel':''}" data-k="${k}"><b>${esc(label)}</b><div class="frame"><iframe loading="lazy" title="${esc(label)} sample" src="${previewUrl({kind: k==='marketing'||k==='mobile'?'marketing':'app', slug: b.base_slug || 'stripe'})}"></iframe></div></div>`);
+    o.onclick = () => { draft.kind = k; [...g.children].forEach(c => c.classList.toggle('sel', c.dataset.k===k)); };
+    g.appendChild(o);
+  }
+  m.appendChild(g);
+  foot(m, {next: () => answer('kind', {kind: draft.kind, product: document.getElementById('product').value})});
+}
+
+function rRefs(m, b){
+  m.appendChild(el(`<p class="lead">Give the fleet something concrete to measure: live sites (captured with headless Chrome), screenshots, or the code already in the repository. The extractor turns each into tokens and a Taste DNA. Leave everything empty to choose from the catalogue instead.</p>`));
+  const r = b.references || {};
+  const box = el(`<div>
+    <div class="row"><label>Reference URLs (one per line, up to 5)<textarea id="urls">${esc((r.urls||[]).join('\n'))}</textarea></label>
+    <label>Screenshots or images (png, jpg, webp)<input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp"><span class="note" id="uplist">${(r.images||[]).map(esc).join(', ')}</span></label></div>
+    <div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="code" ${r.code?'checked':''} ${b.repo?'':'disabled'}> Use the existing code in the repository as a reference${b.repo?'':' (no repository attached)'}</label></div>
+    <div class="row"><button id="analyse">Analyse references</button><span class="note" id="status"></span></div>
+    <div id="results"></div></div>`);
+  m.appendChild(box);
+  const images = [...(r.images||[])];
+  box.querySelector('#files').onchange = async (ev) => {
+    for (const f of ev.target.files) { const res = await fetch(`/api/design/${sid}/upload?name=${encodeURIComponent(f.name)}`, {method:'PUT', body: f}).then(x=>x.json()); if (res.name) images.push(res.name); else alert(res.error); }
+    box.querySelector('#uplist').textContent = images.join(', ');
+  };
+  const collect = () => ({urls: box.querySelector('#urls').value.split('\n').map(s=>s.trim()).filter(Boolean), images, code: box.querySelector('#code').checked});
+  const showResults = () => { const res = box.querySelector('#results'); res.innerHTML = ''; for (const [k, v] of Object.entries(S.extraction_summaries||{})) res.appendChild(el(`<div class="opt" style="cursor:default"><b>${esc(k)}</b><small>${esc(v||'(no Taste DNA returned)')}</small></div>`)); };
+  showResults();
+  box.querySelector('#analyse').onclick = async (ev) => {
+    const v = collect(); ev.target.disabled = true;
+    const saved = await api('/answer', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({step:'references', value: {...v, analyse_only: true}})});
+    if (saved.error) { alert(saved.error); ev.target.disabled = false; return; }
+    const st = box.querySelector('#status'); const refs = [...v.urls.map(u=>['url',u]), ...v.images.map(i=>['image',i]), ...(v.code?[['code','repository']]:[])];
+    if (!refs.length) { st.textContent = 'Nothing to analyse.'; ev.target.disabled = false; return; }
+    for (const [kind, ref] of refs) { st.textContent = `Analysing ${ref}… (screenshot + vision model, 10-40 s)`; const out = await api('/extract', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({kind, ref})}); st.textContent = out.ok ? `Done: ${ref} (${out.model}, $${(out.cost_usd||0).toFixed(4)})` : `Failed: ${out.error}`; S = await api('/state'); showResults(); }
+    ev.target.disabled = false;
+  };
+  foot(m, {back: 'kind', next: async () => { await answer('references', collect()); }});
+}
+
+function rDirection(m, b){
+  m.appendChild(el(`<p class="lead">Each candidate is a real catalogue design language rendered as the kind of page you chose. Pick one; optionally take the typography from another. Your own reference, when analysed, appears first.</p>`));
+  const g = el(`<div class="grid"></div>`); draft.base = b.base_slug || (S.candidates[0] && S.candidates[0].slug); draft.mix = {...(b.mix||{})};
+  for (const c of S.candidates) {
+    const o = el(`<div class="opt ${draft.base===c.slug?'sel':''}" data-k="${c.slug}"><b>${esc(c.name)}</b><small>${esc(c.summary)}</small>
+      <div class="sw"><i style="background:${c.canvas}"></i><i style="background:${c.primary}"></i><span class="note">${esc(c.font)} · ${c.is_dark?'dark':'light'}${c.format==='prose'?' · tokens inferred from prose':''}</span></div>
+      <div class="frame"><iframe loading="lazy" title="${esc(c.name)} sample" src="${previewUrl({slug: c.slug})}"></iframe></div></div>`);
+    o.onclick = () => { draft.base = c.slug; [...g.children].forEach(x => x.classList.toggle('sel', x.dataset.k===c.slug)); };
+    g.appendChild(o);
+  }
+  m.appendChild(g);
+  const sel = el(`<div class="row"><label>Typography from<select id="tf"><option value="">same as the direction</option>${S.candidates.map(c=>`<option value="${c.slug}" ${draft.mix.typography_from===c.slug?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`);
+  m.appendChild(sel);
+  foot(m, {back: 'references', next: () => answer('direction', {base_slug: draft.base, mix: {typography_from: sel.querySelector('#tf').value || undefined}})});
+}
+
+function rDials(m, b){
+  m.appendChild(el(`<p class="lead">Each dial shows the same page at its low and high end. Move the slider; the live sample below updates.</p>`));
+  const d = {...b.dials}; let theme = b.theme || 'auto';
+  const dials = [['variance','Design variance','conventional, centred','art-directed, asymmetric'],['density','Visual density','airy, 2 columns','dense, 4 columns'],['motion','Motion intensity','static','expressive, scroll-linked']];
+  const live = el(`<iframe class="tall" title="live sample"></iframe>`);
+  const refresh = () => { live.src = previewUrl({variance: d.variance, density: d.density, motion: d.motion, theme: theme==='both'?'light':theme}); };
+  for (const [k, title, lo, hi] of dials) {
+    const box = el(`<div class="dial"><div class="row"><b>${title}</b><input type="range" min="1" max="10" value="${d[k]}" id="r-${k}"><span id="v-${k}">${d[k]}</span></div>
+      <div class="pair"><div><small>1 · ${lo}</small><div class="frame"><iframe loading="lazy" title="${title} low" src="${previewUrl({[k]: 1, theme: theme==='both'?'light':theme})}"></iframe></div></div><div><small>10 · ${hi}</small><div class="frame"><iframe loading="lazy" title="${title} high" src="${previewUrl({[k]: 10, theme: theme==='both'?'light':theme})}"></iframe></div></div></div></div>`);
+    box.querySelector('input').oninput = (e) => { d[k] = +e.target.value; box.querySelector(`#v-${k}`).textContent = d[k]; refresh(); };
+    m.appendChild(box);
+  }
+  const th = el(`<div class="row"><b>Theme</b>${['light','dark','both','auto'].map(t=>`<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="theme" value="${t}" ${theme===t?'checked':''}>${t}</label>`).join('')}</div>`);
+  th.querySelectorAll('input').forEach(i => i.onchange = () => { theme = i.value; refresh(); });
+  m.appendChild(th); m.appendChild(el(`<p class="note">Live sample with your current dials:</p>`)); m.appendChild(live); refresh();
+  foot(m, {back: 'direction', next: () => answer('dials', {...d, theme})});
+}
+
+function rConstraints(m, b){
+  const c = b.constraints || {};
+  m.appendChild(el(`<p class="lead">Hard rules the workers must respect. Brand colours override the direction's palette; a font family overrides its type.</p>`));
+  const f = el(`<div>
+   <div class="row"><label>Stack<select id="stack">${Object.entries(S.stacks).map(([k,v])=>`<option value="${k}" ${c.stack===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
+   <label>Font family allowed (optional; must be licensed for your use)<input type="text" id="fonts" value="${esc(c.fonts||'')}" placeholder="e.g. Geist; Satoshi…"></label></div>
+   <div class="row"><label>Brand primary (hex)<input type="text" id="bp" value="${esc((c.brand_colors||{}).primary||'')}" placeholder="#1c69d4…"></label>
+   <label>Brand canvas (hex)<input type="text" id="bc" value="${esc((c.brand_colors||{}).canvas||'')}" placeholder="#ffffff…"></label>
+   <label>Accessibility<select id="a11y"><option ${c.a11y==='AA'?'selected':''}>AA</option><option ${c.a11y==='AAA'?'selected':''}>AAA</option></select></label>
+   <label>Viewports (px, comma separated)<input type="text" id="vp" value="${esc((c.viewports||[390,834,1440]).join(', '))}"></label></div>
+   <div class="row"><label>No-go list / notes<textarea id="nogo">${esc(c.nogo||'')}</textarea></label></div>
+   <div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lead" ${b.lead_refine!==false?'checked':''}> Let the design lead (Opus, subscription) rewrite the brief's prose sections for this product before approval</label></div>
+  </div>`);
+  m.appendChild(f);
+  foot(m, {back: 'dials', next: () => answer('constraints', {stack: f.querySelector('#stack').value, fonts: f.querySelector('#fonts').value,
+      brand_colors: {primary: f.querySelector('#bp').value.trim(), canvas: f.querySelector('#bc').value.trim()}, a11y: f.querySelector('#a11y').value,
+      viewports: f.querySelector('#vp').value.split(',').map(s=>parseInt(s)).filter(n=>!isNaN(n)), nogo: f.querySelector('#nogo').value, lead_refine: f.querySelector('#lead').checked})});
+}
+
+async function rConfirm(m, b){
+  m.appendChild(el(`<p class="lead">This is the page the brief describes, rendered from the final tokens. Approve to write <code>DESIGN.md</code>, <code>design/brief.json</code> and <code>design/preview.html</code> into ${esc(b.repo || 'the session folder')}.</p>`));
+  const chips = el(`<div class="chips"><span class="chip">${esc(b.kind)}</span><span class="chip">base: ${esc(b.base_slug||'extracted')}</span><span class="chip">variance ${b.dials.variance} · density ${b.dials.density} · motion ${b.dials.motion}</span><span class="chip">theme ${esc(b.theme)}</span><span class="chip">${esc(b.constraints.stack)}</span><span class="chip">${b.lead_refine?'lead refinement on':'lead refinement off'}</span></div>`);
+  m.appendChild(chips);
+  m.appendChild(el(`<iframe class="tall" title="final sample" src="${previewUrl({})}"></iframe>`));
+  const md = await api('/design_md');
+  m.appendChild(el(`<p class="note">Draft DESIGN.md (${md.problems && md.problems.length ? '<span class="bad">' + md.problems.map(esc).join('; ') + '</span>' : '<span class="ok">valid</span>'}):</p>`));
+  m.appendChild(el(`<pre>${esc(md.text)}</pre>`));
+  const status = el(`<p class="note" id="st"></p>`); m.appendChild(status);
+  foot(m, {back: 'constraints', nextLabel: 'Approve brief ✓', next: async (ev) => { ev.target.disabled = true; status.textContent = b.lead_refine ? 'Writing files; the design lead is refining the prose (subscription call, 20-90 s)…' : 'Writing files…'; const out = await fetch(`/api/design/${sid}/approve`, {method:'POST'}).then(r=>r.json()); S = await api('/state'); render(); }});
+}
+
+function rDone(m, b){
+  const o = b.outputs || {};
+  m.appendChild(el(`<p class="lead">Files written. Close this tab; the terminal command has the paths and the receipt.</p>`));
+  m.appendChild(el(`<div class="opt" style="cursor:default"><b>DESIGN.md</b><small>${esc(o.design_md)}</small><b>brief.json</b><small>${esc(o.brief_json)}</small><b>preview.html</b><small>${esc(o.preview_html)}</small>
+    <small>${o.lead ? (o.lead.accepted ? '<span class="ok">Lead refinement accepted' + (o.lead.model ? ' (' + esc(o.lead.model) + ')' : '') + '</span>' : '<span class="warn">Lead refinement not applied: ' + esc((o.lead.problems||[]).join('; ') || 'front matter changed') + '; deterministic draft kept</span>') : 'Lead refinement off'}</small>
+    <small>${(o.validation||[]).length ? '<span class="bad">' + esc(o.validation.join('; ')) + '</span>' : '<span class="ok">DESIGN.md validated: required sections present, no colour outside the palette</span>'}</small></div>`));
+  m.appendChild(el(`<iframe class="tall" title="approved sample" src="${previewUrl({})}"></iframe>`));
+}
+load();
+</script>
+</body>
+</html>

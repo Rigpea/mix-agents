@@ -167,3 +167,14 @@ Decisions needed:
 - Finding: awesome-design-md no longer ships `preview.html` (previews moved to getdesign.md), and 11 of 74 files are the
   older prose format without token front matter. Phase B therefore renders previews locally from the tokens (and, for
   prose files, from colours found in the body) rather than relying on upstream previews.
+- 2026-10-02: **Phase B done.** `tokens.py` (catalogue/extraction -> one token vocabulary, WCAG contrast, theme flip,
+  overrides), `preview.py` (deterministic marketing/app previews with dials, component sheet, reduced-motion),
+  `brief.py` (Brief, DESIGN.md composer, validator, Opus lead refinement guarded by palette + front-matter equality),
+  `interview.py` (session state machine, URL/image/code extraction via `design.extractor`, candidate ranking,
+  approval writes files), dashboard page `/design/<id>` + API, `fleet.py design`. Proof, run end to end in Chrome:
+  linear.app captured and extracted (Gemini 3.8 Flash, $0.030, Taste DNA with measured hex steps), direction =
+  extracted tokens, variance 8, no-go notes, approve -> DESIGN.md/brief.json/preview.html written and validated;
+  lead pass (Opus, ~$0.14 nominal) was rejected by the validator because it named colours in prohibitions, which
+  the validator now allows; rejected rewrites are kept as `DESIGN.lead-rejected.md` in the session folder.
+  Fixed on the way: fenced front matter from the extractor, concurrent session loads racing on the state file
+  (atomic writes, no save on load), the Analyse button advancing the step, previews shown at mobile width in cards.

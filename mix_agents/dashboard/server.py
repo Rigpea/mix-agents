@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from mix_agents import settings
@@ -83,6 +83,84 @@ def create_app(fleet=None) -> FastAPI:
     @app.get("/report", response_class=HTMLResponse)
     def report():
         return (STATIC.parent / "report.html").read_text()
+
+    # ---- design department: the interview page and its API -------------------------------------------------------
+    from mix_agents.departments.design.interview import InterviewSession
+
+    def _session(sid: str) -> InterviewSession:
+        try:
+            return InterviewSession.load(sid, fleet=get_fleet())
+        except FileNotFoundError:
+            raise HTTPException(404, f"no design session {sid}")
+
+    @app.get("/api/design/ping")
+    def design_ping():
+        return {"ok": True, "sessions": InterviewSession.list()}
+
+    @app.post("/api/design/new")
+    async def design_new(request: Request):
+        body = await request.json() if int(request.headers.get("content-length") or 0) else {}
+        s = InterviewSession.create(body.get("repo"), fleet=None, product=body.get("product"))
+        return {"id": s.brief.id, "url": f"/design/{s.brief.id}"}
+
+    @app.get("/design", response_class=HTMLResponse)
+    @app.get("/design/{sid}", response_class=HTMLResponse)
+    def design_page(sid: str | None = None):
+        return (STATIC.parent / "design.html").read_text()
+
+    @app.get("/api/design/{sid}/state")
+    def design_state(sid: str):
+        return JSONResponse(_session(sid).state())
+
+    @app.post("/api/design/{sid}/answer")
+    async def design_answer(sid: str, request: Request):
+        body = await request.json()
+        try:
+            return JSONResponse(_session(sid).answer(body.get("step", ""), body.get("value") or {}))
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+
+    @app.put("/api/design/{sid}/upload")
+    async def design_upload(sid: str, request: Request, name: str = "image.png"):
+        data = await request.body()
+        try:
+            return {"name": _session(sid).add_image(name, data)}
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+
+    @app.post("/api/design/{sid}/extract")
+    async def design_extract(sid: str, request: Request):
+        body = await request.json()
+        s = _session(sid)
+        try:
+            # blocking work (Chrome + a vision call) off the event loop so the page stays responsive
+            import asyncio
+            res = await asyncio.get_running_loop().run_in_executor(None, s.extract, body.get("kind", "url"), body.get("ref", ""))
+            return JSONResponse({"ok": True, "summary": res.get("summary"), "tokens": res.get("tokens"), "cost_usd": res.get("cost_usd"), "model": res.get("model")})
+        except Exception as e:  # noqa: BLE001
+            return JSONResponse({"ok": False, "error": str(e)[:300]}, status_code=400)
+
+    @app.get("/api/design/{sid}/preview", response_class=HTMLResponse)
+    def design_preview(sid: str, slug: str | None = None, theme: str | None = None, variance: int | None = None,
+                       density: int | None = None, motion: int | None = None, kind: str | None = None):
+        return _session(sid).preview_html(slug=slug, theme=theme, variance=variance, density=density, motion=motion, kind=kind)
+
+    @app.get("/api/design/{sid}/design_md")
+    def design_md(sid: str):
+        s = _session(sid)
+        return {"text": s.compose(), "problems": validate_design_md_safe(s)}
+
+    @app.post("/api/design/{sid}/approve")
+    async def design_approve(sid: str):
+        s = _session(sid)
+        import asyncio
+        out = await asyncio.get_running_loop().run_in_executor(None, s.approve)
+        return JSONResponse(out)
+
+    def validate_design_md_safe(s: InterviewSession) -> list[str]:
+        from mix_agents.departments.design.brief import validate_design_md
+        from mix_agents.departments.design.tokens import DesignTokens
+        return validate_design_md(s.compose(), palette=s.current_tokens().palette())
 
     @app.get("/api/report")
     def api_report():

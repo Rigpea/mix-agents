@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import json
 import subprocess
+import time
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -355,6 +356,78 @@ def cmd_improve(a: argparse.Namespace) -> int:
     return 0
 
 
+def _dashboard_with_design(port: int) -> int:
+    """Return a port where a dashboard that knows the design routes is listening, starting one in a thread if needed."""
+    import socket, threading, urllib.request
+    def ping(p: int) -> bool:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{p}/api/design/ping", timeout=2) as r:
+                return r.status == 200
+        except Exception:  # noqa: BLE001
+            return False
+    def busy(p: int) -> bool:
+        with socket.socket() as sck:
+            return sck.connect_ex(("127.0.0.1", p)) == 0
+    for p in range(port, port + 10):
+        if ping(p):
+            return p
+        if busy(p):
+            continue      # an older dashboard without the design routes, or something else: leave it alone
+        import uvicorn
+        from mix_agents.dashboard.server import create_app
+        server = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=p, log_level="warning"))
+        threading.Thread(target=server.run, daemon=True).start()
+        for _ in range(50):
+            if ping(p):
+                return p
+            time.sleep(0.1)
+    raise SystemExit("could not start the dashboard")
+
+
+def cmd_design(a: argparse.Namespace) -> int:
+    """Design interview: opens the decision tree in the browser, waits for approval, prints the files and a receipt."""
+    import webbrowser
+    from mix_agents.departments.design.interview import InterviewSession
+    fleet = build_fleet_context()
+    since = fleet.telemetry._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")[0]["m"]
+    if a.resume:
+        s = InterviewSession.load(a.resume, fleet=fleet)
+    else:
+        s = InterviewSession.create(a.repo, fleet=fleet, product=a.product)
+    port = _dashboard_with_design(a.port)
+    url = f"http://127.0.0.1:{port}/design/{s.brief.id}"
+    print(f"design interview {s.brief.id} · repo={s.brief.repo or '(none: files go to the session folder)'}\n{url}")
+    if not a.no_open:
+        webbrowser.open(url)
+    print("waiting for approval in the browser (Ctrl-C to stop; resume later with --resume " + s.brief.id + ")")
+    try:
+        while True:
+            time.sleep(2)
+            s = InterviewSession.load(s.brief.id, fleet=fleet)
+            if s.brief.status == "approved":
+                break
+    except KeyboardInterrupt:
+        print("\nstopped; nothing written"); return 1
+    o = s.brief.outputs
+    print(f"\nDESIGN.md      {o.get('design_md')}\nbrief.json     {o.get('brief_json')}\npreview.html   {o.get('preview_html')}")
+    lead = o.get("lead")
+    if lead:
+        print("lead refinement:", "accepted" if lead.get("accepted") else f"not applied ({'; '.join(lead.get('problems') or []) or 'front matter changed'})")
+    if o.get("validation"):
+        print("validation problems:", "; ".join(o["validation"]))
+    rows = fleet.telemetry._rows("SELECT runtime_kind, agent_role, model, input_tokens, cached_tokens, output_tokens, cost_usd, nominal_cost_usd FROM executions WHERE id > ? ORDER BY id", (since,))
+    if rows:
+        print("\n--- receipt ---")
+        api = 0.0; nominal = 0.0
+        for r in rows:
+            cost = f"${(r['cost_usd'] or 0):.5f}" if r["runtime_kind"] == "api" else f"sub (~${(r['nominal_cost_usd'] or 0):.4f})"
+            print(f"{r['runtime_kind']:12s} {r['agent_role']:18s} {r['model'][:32]:32s} in={r['input_tokens'] or 0:>6} out={r['output_tokens'] or 0:>5} {cost}")
+            api += (r["cost_usd"] or 0) if r["runtime_kind"] == "api" else 0; nominal += (r["nominal_cost_usd"] or 0) if r["runtime_kind"] != "api" else 0
+        print(f"API cost: ${api:.5f}   subscription usage (nominal): ${nominal:.4f}")
+    print("\nnext: fleet.py objective \"Build the home page from DESIGN.md\" --repo PATH --department design   (Phase C)")
+    return 0
+
+
 def cmd_report_build(a: argparse.Namespace) -> int:
     return subprocess.call([sys.executable, str(settings.ROOT / "scripts" / "build_report.py")])
 
@@ -379,6 +452,9 @@ def main() -> int:
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
     im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)
     rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)
+    dz = sub.add_parser("design", help="design interview in the browser -> DESIGN.md + design/brief.json")
+    dz.add_argument("--repo"); dz.add_argument("--product"); dz.add_argument("--port", type=int, default=8765)
+    dz.add_argument("--resume", help="design session id"); dz.add_argument("--no-open", action="store_true"); dz.set_defaults(fn=cmd_design)
     a = p.parse_args()
     return a.fn(a)
 

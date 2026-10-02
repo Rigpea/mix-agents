@@ -45,8 +45,10 @@ class CatalogueEntry:
         return parts[2].strip() if len(parts) == 3 else text
 
     def summary(self) -> str:
-        fam = self.font_families[0] if self.font_families else "unspecified"
-        return f"{self.name}: {'dark' if self.is_dark else 'light'} canvas {self.canvas or '?'}, accent {self.primary or '?'}, type {fam}"
+        from mix_agents.departments.design.tokens import tokens_from_entry
+        t = tokens_from_entry(self)   # derived tokens, so prose-format files still show a canvas, accent and family
+        fam = self.font_families[0] if self.font_families else t.font_display.split(",")[0].strip("'\"")
+        return f"{self.name}: {'dark' if t.is_dark else 'light'} canvas {t.canvas}, accent {t.primary}, type {fam}"
 
 
 def _parse_front_matter(block: str) -> dict:
