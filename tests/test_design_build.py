@@ -76,6 +76,11 @@ def test_palette_and_adherence(tmp_path):
     assert colors["primary"] == "#2a5bd7" and "#2a5bd7" in allowed_colours(colors) and "#000000" in allowed_colours(colors)
     adh = adherence(sb.root, ["style.css", "index.html"], colors, fm)
     assert adh["stray_colors"] == {"style.css": ["#ff00ff"]}
+    # page content is not styling: an order id in a table cell is never a colour, an inline style is
+    (sb.root / "orders.html").write_text('<table><tr><td>#4F2A1C</td><td style="color:#ff00ff">x</td></tr></table><style>.a{color:#abcdef}</style>')
+    adh2 = adherence(sb.root, ["orders.html"], colors, fm)
+    assert adh2["stray_colors"] == {"orders.html": ["#abcdef", "#ff00ff"]}
+    (sb.root / "orders.html").unlink()
     assert adh["stray_fonts"] == {"style.css": ["inter"]}
     assert adh["stray_radii"] == {"style.css": ["3px"]}
     assert pages_to_audit(sb.root, ["style.css"], False) == ["index.html"]

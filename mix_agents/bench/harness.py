@@ -47,7 +47,7 @@ DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)",
                        "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
 _ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
 SANDBOXED = ("hidden_tests", "design_audit")   # scorings that build in a workspace
-DESIGN_SCORER = "design-audit-v1"              # score = 1 when every required file exists and the audit (probe + adherence + auditor) passes
+DESIGN_SCORER = "design-audit-v2"              # v2: HTML colour scan limited to styling (v1 flagged content like order ids); score = 1 when every required file exists and the audit passes
 MATERIAL_PENALTY = 0.2
 
 
@@ -278,10 +278,11 @@ _PENDING_TIER: dict[str, str] = {}
 
 def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     """One cheap model, no manager, no review."""
-    model = "qwen/qwen3-coder-next" if task.scoring == "hidden_tests" else "deepseek/deepseek-v4.1-flash"
-    # reasoning only for maths (and with headroom), otherwise the whole budget can go to thinking and the content comes back empty
+    model = "qwen/qwen3-coder-next" if task.scoring in SANDBOXED else "deepseek/deepseek-v4.1-flash"
+    # reasoning only for maths (and with headroom), otherwise the whole budget can go to thinking and the content comes back empty.
+    # Sandboxed design tasks need output headroom too: a whole page in one write_file call (measured: 4096 truncated the file).
     cand = Candidate(model=model, key_env="OPENROUTER_KEY_EVAL", reasoning=(True if task.category == "maths" else False) if not sb else None,
-                     max_tokens=max(task.max_tokens, 8192) if task.category == "maths" else task.max_tokens)
+                     max_tokens=max(task.max_tokens, 8192) if (task.category == "maths" or task.scoring == "design_audit") else task.max_tokens)
     sys_prompt = ROLE_PROMPTS["coding_worker"] if sb else "You are a precise expert. Answer fully and correctly."
     if sb:
         cap = "coding_worker"

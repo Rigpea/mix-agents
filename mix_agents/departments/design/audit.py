@@ -73,6 +73,12 @@ def adherence(sb_root: Path, files: list[str], colors: dict[str, str], fm: dict)
             txt = p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        if p.suffix.lower() in (".html", ".htm"):
+            # only styling can carry colours: <style> blocks and style="" attributes. Page text such as an order id
+            # "#4F2A1C" is content, not a colour (measured 2026-10-02: a false positive cost a replan and a failed objective).
+            txt = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", txt, flags=re.S | re.I)
+                            + re.findall(r'style\s*=\s*"([^"]*)"', txt, flags=re.I)
+                            + re.findall(r"style\s*=\s*'([^']*)'", txt, flags=re.I))
         for h in HEX_RE.findall(txt):
             hh = h.lower()
             if len(hh) == 4:

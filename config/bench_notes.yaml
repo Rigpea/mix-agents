@@ -1,6 +1,3 @@
-# Caveats attached to recorded benchmark runs. Results are never edited or deleted; a note explains a result that
-# should not be read as a capability difference. Rendered next to the run in the report.
-# exclude_from_learning: true marks a run superseded by a re-run; it stays in the tables but does not drive policy.
 notes:
 - suite: night1
   task_id: coding_eventbus
@@ -109,3 +106,16 @@ notes:
   arm: fleet
   exclude_from_learning: true
   note: 'Scoring artifact: the answer was correct (49) but written as ''**ANSWER: 49**''; the exact-match parser captured ''49**''. Parser now strips markdown emphasis.'
+- suite: uidesign1
+  task_id: uidesign_dashboard
+  arm: fleet
+  note: 'Scorer v1 artefact, not a capability gap: the DESIGN.md adherence regex scanned page CONTENT, so transaction ids like ''#4F2A1C'' in the table were flagged as stray colours; the integration audit
+    failed, the single small-profile replan was spent on a ''remove hex-like sequences'' task, and the objective reported failed although the final workspace passed the scorer''s own audit (score 1.0).
+    Fixed in design-audit-v2 (HTML scan limited to <style> and style=""). Re-run in uidesign2.'
+  exclude_from_learning: true
+- suite: uidesign1
+  task_id: uidesign_dashboard
+  arm: worker_direct
+  note: 'Harness bug, not a capability gap: the lone-worker arm used the Q&A model (DeepSeek flash) with a 4096-token cap for a sandboxed design task; the page was written into the answer and truncated
+    instead of into the workspace, so no required file existed. Fixed: coder model + 8192 headroom for design_audit tasks. Re-run in uidesign2.'
+  exclude_from_learning: true
