@@ -125,3 +125,9 @@ notes:
   note: 'Scorer v2 artefact, not a capability gap: the only material finding was the ''stray colour'' #add, which is the id selector `#add-transaction` in style.css read as a 3-digit hex. Fixed in design-audit-v3
     (colours read from CSS declaration values only). Re-run in uidesign3.'
   exclude_from_learning: true
+- suite: uidesign1
+  task_id: uidesign_dashboard
+  arm: opus_direct
+  note: 'Scorer v1 artefact, not a capability gap: the ''stray colour'' #add was the anchor href="#add" in page markup read as a 3-digit hex (v1 scanned page content). The other finding was a 2px radius
+    outside the brief''s scale. Re-run under v2/v3 in uidesign2: audit PASS.'
+  exclude_from_learning: true
