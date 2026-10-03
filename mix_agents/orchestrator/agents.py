@@ -263,7 +263,16 @@ class ClaudeRoleAgent(BaseAgent):
             if task.get("sandbox"):
                 from mix_agents.tools import Sandbox as _Sb
                 _checkpoint_before_task(_Sb(root=Path(task["sandbox"])), task)
-            res = await runtime.run_async(task["prompt"], system_prompt=task.get("system"), **kw)
+            prompt = task["prompt"]
+            if task.get("sandbox") and task.get("evidence_kind") == "audit":
+                from mix_agents import settings as _settings
+                chk = _settings.ROOT / "scripts" / "design_check.py"
+                prompt += (f"\n\nYou do not have the check_layout / check_tokens tools here; run the same checks from the shell before finishing:\n"
+                           f"  python {chk} layout PAGE.html        (overflow, headline lines, tiny text, decorated lists at 390/834/1440)\n"
+                           f"  python {chk} tokens FILE [FILE ...]   (colours, fonts, radii outside DESIGN.md)\n"
+                           "Both must print PASS. The harness re-runs them plus an auditor and attaches the result as evidence.")
+                kw["allowed_tools"] = list(kw.get("allowed_tools") or []) + [f"Bash(python {chk}*)", f"Bash(python3 {chk}*)"]
+            res = await runtime.run_async(prompt, system_prompt=task.get("system"), **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
             if act: act(task["id"], role=self.role, model=runtime.model, status="waiting_runtime", detail=status.human())
@@ -289,7 +298,11 @@ class ClaudeRoleAgent(BaseAgent):
             loop = asyncio.get_running_loop()
             sb = Sandbox(root=Path(task["sandbox"]))
             pre = await loop.run_in_executor(None, lambda: _guard_test_writing(sb, task, {}))
-            ev = await loop.run_in_executor(None, lambda: collect_evidence(sb))
+            if task.get("evidence_kind") == "audit":
+                from mix_agents.departments.design.audit import collect_design_evidence
+                ev = await loop.run_in_executor(None, lambda: collect_design_evidence(sb, task, self.fleet))
+            else:
+                ev = await loop.run_in_executor(None, lambda: collect_evidence(sb))
             ev = _guard_test_writing(sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
             result_payload.update(ev)
             rec.files_changed, rec.tests_executed, rec.tests_passed, rec.tests_failed = ev["files_changed"], ev["tests_executed"], ev["tests_passed"], ev["tests_failed"]

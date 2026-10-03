@@ -113,3 +113,13 @@ def test_tool_output_elision_handles_part_lists():
     convo = [Message("tool", "x" * 5000, tool_call_id="1", name="t"), Message("user", [text_part("ok")])]
     n = elide_old_tool_outputs(convo, {0: 1}, 3, ToolLoopPolicy(elide_min_chars=100, keep_recent_rounds=0))
     assert n == 1 and convo[0].text.startswith("[earlier output elided")
+
+
+def test_plan_revision_aliases_are_accepted():
+    """A CTO revision written as id/tier/deps/instructions parses into the canonical task shape."""
+    p = Plan.parse(json.dumps({"tasks": [
+        {"id": "t1", "tier": "coding_worker", "deps": [], "title": "A", "instructions": "do a", "acceptance": "a exists"},
+        {"id": "t2", "tier": "senior_engineer", "deps": "t1", "title": "B", "description": "do b"}]}), 12)
+    assert [t["key"] for t in p.tasks] == ["t1", "t2"]
+    assert p.tasks[1]["depends_on"] == ["t1"] and p.tasks[1]["required_role"] == "senior_engineer" and p.tasks[1]["prompt"] == "do b"
+    assert p.tasks[0]["acceptance_criteria"] == ["a exists"] and p.ordered()[1]["key"] == "t2"

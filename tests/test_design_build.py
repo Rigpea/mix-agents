@@ -89,6 +89,8 @@ def test_palette_and_adherence(tmp_path):
     assert adh["stray_radii"] == {"style.css": ["3px"]}
     assert pages_to_audit(sb.root, ["style.css"], False) == ["index.html"]
     assert pages_to_audit(sb.root, ["design/preview.html", "about.html"], False) == ["about.html"]
+    (sb.root / "about.html").write_text("<html></html>")
+    assert pages_to_audit(sb.root, [], True)[0] == "index.html"   # home page first when auditing everything
 
 
 def test_collect_design_evidence_pass_and_fail(tmp_path, monkeypatch):

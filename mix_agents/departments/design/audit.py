@@ -122,6 +122,7 @@ def pages_to_audit(sb_root: Path, changed: list[str], all_pages: bool) -> list[s
     if all_pages or (not pages and any(Path(f).suffix.lower() == ".css" for f in changed)):
         pages = sorted(str(p.relative_to(sb_root)) for p in sb_root.rglob("*.html")
                        if not any(part in (".git", "node_modules", "design", "dist", "build") for part in p.relative_to(sb_root).parts))
+    pages.sort(key=lambda x: (Path(x).name != "index.html", x))   # the home page is always among the pages screenshotted
     return pages[:6]
 
 

@@ -120,9 +120,31 @@ def _learned_role(task_class: str | None) -> str | None:
         return None
 
 
+_KEY_ALIASES = {"key": ("id", "name", "task_id"), "required_role": ("tier", "role", "worker", "assignee"),
+                "depends_on": ("deps", "dependencies", "after", "requires"), "prompt": ("instructions", "description", "spec"),
+                "acceptance_criteria": ("acceptance", "criteria", "done_when")}
+
+
+def _normalise_task_keys(t: dict) -> None:
+    """The CTO's plan revisions sometimes use their own field names (measured 2026-10-03: id/tier/deps); accept the
+    obvious aliases instead of discarding the revision."""
+    for canon, aliases in _KEY_ALIASES.items():
+        if not t.get(canon):
+            for a in aliases:
+                if t.get(a) not in (None, "", []):
+                    t[canon] = t.pop(a)
+                    break
+    if isinstance(t.get("depends_on"), str):
+        t["depends_on"] = [x.strip() for x in t["depends_on"].split(",") if x.strip()]
+    if isinstance(t.get("acceptance_criteria"), str):
+        t["acceptance_criteria"] = [t["acceptance_criteria"]]
+
+
 def _validate_tasks(tasks: list[dict], existing_keys: set[str], dept: Department | None = None) -> tuple[list[dict], list[str]]:
     dept = dept or load_department("engineering")
     coerced: list[str] = []
+    for t in tasks:
+        _normalise_task_keys(t)
     keys = existing_keys | {t.get("key") for t in tasks}
     for t in tasks:
         for req in ("key", "title", "required_role", "prompt"):
