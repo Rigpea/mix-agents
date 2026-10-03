@@ -88,7 +88,10 @@ or radius not in the brief is a material finding), and the cheap vision auditor 
 checklist to the changed files and the screenshots (`file:line` findings, VERDICT, material/minor counts). Opus
 evaluates every accepted task against the audit; a FAIL verdict or a stray colour sends the task back with the findings.
 The final integration pass audits every page. Audits and screenshots are written to
-`state/local/design_evidence/<objective>/<task>/` (never into your branch); the receipt lists them.
+`state/local/design_evidence/<objective>/<task>/<attempt>/` (never into your branch) and can be browsed at
+`http://127.0.0.1:8765/design/evidence`. When an attempt fails its audit, the next attempt runs on a vision-capable worker
+with the desktop and mobile screenshots attached, so layout problems get fixed by a model that can see them. Stray radii
+are reported but do not fail an audit; stray colours and fonts do.
 
 ## 3. Watching and operating
 
@@ -115,7 +118,9 @@ uv run python scripts/fleet.py report-build                          # docs/repo
 uv run python scripts/fleet.py reliability                           # 10 offline fault scenarios
 ```
 
-Design tasks (`scoring: design_audit`, `department: design`) ship a DESIGN.md in `setup_files` and list `required_files`; the score is 1.0 only when every file exists and the audit passes (layout probe, DESIGN.md adherence, auditor), minus 0.2 per material finding. `scripts/make_uidesign_tasks.py` regenerates them from catalogue entries.
+Design tasks (`scoring: design_audit`, `department: design`; six of them) ship a DESIGN.md in `setup_files` and list `required_files`; the score is 1.0 only when every file exists and the audit passes (layout probe, DESIGN.md adherence, auditor), minus 0.2 per material finding. A blind taste judge (Opus reading the screenshots, five rubric items) records a secondary `taste` score that
+never affects pass/fail. `scripts/make_uidesign_tasks.py` regenerates the tasks from catalogue entries;
+`scripts/design_interview_smoke.py` walks the interview headlessly with the real fleet.
 
 Add a task: a YAML file in `config/bench_tasks/` with `prompt`, `hidden_tests` (or `answer`, or `rubric`), `category`,
 `task_class`; validate the hidden tests against a reference solution first. Results are never edited: a questionable

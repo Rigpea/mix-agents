@@ -54,6 +54,7 @@
   <div>6. The dashboard and the report</div>
   <div>7. Budgets, caps and usage limits</div>
   <div>8. Objectives from the command line</div>
+  <div>8b. The design department: brief, build, audit</div>
   <div>9. Keeping it sharp: benchmarks and improve cycles</div>
   <div>10. Troubleshooting</div>
   <div>11. Safety rules the fleet enforces</div>
@@ -177,8 +178,29 @@ uv run python $F objective "Prototype a CSV stats helper" --temp      # throwawa
 uv run python $F task '{"title": "...", "required_role": "coding_worker", "prompt": "..."}'</pre>
 <p>The objective command prints the plan, each review verdict with its score and feedback, follow-up tasks added by reviews, the integration result, and finally status, files changed, branch and sandbox path. Everything also lands in telemetry, so the receipts and dashboard show the same facts.</p>
 
+<h2 class="pb">8b. The design department: brief, build, audit</h2>
+<p>Website and application design has its own department pack with the same loop as engineering: Opus leads, Fable oversees, cheap workers build, and evidence gates every step. The evidence is different: instead of pytest, every attempt is audited (a browser layout probe at 390/834/1440 px, DESIGN.md adherence, and a vision auditor applying the Web Interface Guidelines). Measured on six page builds: the pipeline passed every audit with about 5% of the frontier tokens Opus alone used, at roughly three quarters of its nominal cost, three times slower.</p>
+<p><b>Step 1, the brief.</b> Run the interview; it opens in your browser and shows a rendered sample before every question.</p>
+<pre>uv run python scripts/fleet.py design --repo /path/to/project        # http://127.0.0.1:8765/design/&lt;id&gt;
+uv run python scripts/fleet.py design --resume dsn-xxxxxxxx           # continue later</pre>
+<table>
+  <tr><th>Step</th><th>What you decide</th><th>What you see</th></tr>
+  <tr><td>Kind</td><td>Marketing site, web app, mobile web, or redesign of the existing project</td><td>The same sample rendered as a landing page and as an app shell</td></tr>
+  <tr><td>References</td><td>Live URLs (captured with headless Chrome), screenshots you upload, or the code already in the repo</td><td>Tokens and a "Taste DNA" extracted by a cheap vision model (cents per reference)</td></tr>
+  <tr><td>Direction</td><td>One of 74 real design languages from the catalogue, or your own reference; typography can be mixed from another</td><td>Each candidate rendered live as your kind of page</td></tr>
+  <tr><td>Dials</td><td>Variance, density, motion (1 to 10) and theme</td><td>The page at the low and high end of each dial, plus a live sample</td></tr>
+  <tr><td>Constraints</td><td>Stack, allowed fonts, brand colours, accessibility target, viewports, no-go list</td><td>Brand colours override the direction's palette</td></tr>
+  <tr><td>Approve</td><td>Optionally let the design lead (Opus) rewrite the prose sections</td><td>The final sample and the draft DESIGN.md with its validation result</td></tr>
+</table>
+<p>Approval writes <code>DESIGN.md</code> (token front matter plus the sections workers read), <code>design/brief.json</code> and <code>design/preview.html</code> into the repo. The lead's rewrite is accepted only if the front matter is unchanged and no colour outside the palette appears in a rule; a rejected rewrite is kept beside the session for inspection.</p>
+<p><b>Step 2, the build.</b> Ask in chat ("build the pricing page") or run an objective with the department flag. Without a DESIGN.md the chat points you back to the interview.</p>
+<pre>uv run python scripts/fleet.py objective "Build the home page from DESIGN.md: index.html + style.css with nav, hero, features, proof, CTA, footer" \
+    --repo /path/to/project --profile small --department design</pre>
+<p>Workers get two extra tools, <code>check_layout</code> and <code>check_tokens</code>, the design equivalent of running the tests, and may not finish while either fails. The harness then audits the attempt itself. A failed audit sends the exact findings back; the next attempt runs on a vision-capable worker with the desktop and mobile screenshots attached. The CTO is consulted when a task keeps failing, as in engineering. Audits and screenshots never land in your branch: browse them at <code>/design/evidence</code> on the dashboard.</p>
+<div class="note"><b>What fails an audit:</b> a keyboard or screen-reader blocker, a colour or font outside DESIGN.md, a visible layout break in a screenshot (overflow, clipped text, broken grid), or a brief violation such as a four-line hero headline. Best-practice suggestions and stray radii are reported as minor and do not fail.</div>
+
 <h2>9. Keeping it sharp: benchmarks and improve cycles</h2>
-<p>The fleet improves from its own measurements. The benchmark set has 36 tasks: 12 coding and debugging tasks graded by hidden tests, 10 maths questions with verified exact answers, 6 explanation and 5 design questions graded against rubrics by a blind Opus judge that also deducts for material errors, and 3 long multi-module builds (8 modules each, 11 to 17 hidden tests). Four arms run each task: the pipeline, Fable alone, Opus alone, and one cheap worker alone.</p>
+<p>The fleet improves from its own measurements. The benchmark set has 42 tasks: 12 coding and debugging tasks graded by hidden tests, 10 maths questions with verified exact answers, 6 explanation and 5 design questions graded against rubrics by a blind Opus judge that also deducts for material errors, 3 long multi-module builds (8 modules each, 11 to 17 hidden tests), and 6 page builds from a DESIGN.md graded by the design audit. Four arms run each task: the pipeline, Fable alone, Opus alone, and one cheap worker alone.</p>
 <pre>F=scripts/fleet.py
 uv run python $F improve --sample 1      # one cycle: sample a task per category, pipeline + worker,
                                          # learn policy, 10 reliability scenarios, rebuild the report
@@ -225,6 +247,8 @@ uv run python $F reliability             # offline fault scenarios (budget stop,
   <tr><th>Command</th><th>Purpose</th></tr>
   <tr><td><code>fleet.py chat --repo PATH [-p PROMPT]</code></td><td>Interactive entry point with receipts (section 3)</td></tr>
   <tr><td><code>fleet.py objective "..." --repo PATH [--profile small|medium|large] [--temp] [--resume ID]</code></td><td>Run or resume a build objective</td></tr>
+  <tr><td><code>fleet.py objective "..." --repo PATH --department design</code></td><td>Build pages from the repo's DESIGN.md with the design department (section 8b)</td></tr>
+  <tr><td><code>fleet.py design --repo PATH [--resume ID]</code></td><td>Design interview in the browser; writes DESIGN.md, brief.json, preview.html</td></tr>
   <tr><td><code>fleet.py task JSON</code></td><td>One task without a plan (debugging the fleet)</td></tr>
   <tr><td><code>fleet.py status</code></td><td>Budget, key credit, runtimes and reset times, open tasks</td></tr>
   <tr><td><code>fleet.py dashboard [--port 8765]</code></td><td>Live command centre and the report</td></tr>

@@ -400,13 +400,17 @@ async def test_taste_judge_scores_rubric_from_shots(tmp_path):
     from mix_agents.bench.harness import BenchTask, taste_judge
     task = BenchTask(id="ui", category="uidesign", capability="design.frontend", task_class="frontend", prompt="p", scoring="design_audit",
                      taste_rubric=["hierarchy", "spacing", "restraint", "type", "ship"])
+    from PIL import Image
     shots = [tmp_path / "index-desktop.png", tmp_path / "index-mobile.png"]
-    for s in shots: s.write_bytes(b"\x89PNG")
+    for s, w in zip(shots, (1440, 390)):
+        Image.new("RGB", (w, 2600), (20, 20, 20)).save(s)
     ts = TelemetryStore(tmp_path / "t.sqlite3")
     rt = ScriptedRuntime("technical_manager", ['{"items": [1, 1, 0, 1, 0], "note": "solid but generic"}'])
     fleet = SimpleNamespace(runtimes={"technical_manager": rt}, telemetry=ts)
     score, detail = await taste_judge(fleet, task, shots)
-    assert score == 0.6 and detail.startswith("taste 3/5") and "Read" in str(rt.prompts[-1]) or score == 0.6
+    assert score == 0.6 and detail.startswith("taste 3/5")
+    assert "index-desktop.judge.jpg" in rt.prompts[-1] and (tmp_path / "index-desktop.judge.jpg").stat().st_size < 120_000
+    assert Image.open(tmp_path / "index-desktop.judge.jpg").width == 720
     rows = ts._rows("SELECT capability, final_status FROM executions")
     assert rows[-1]["capability"] == "judge:taste" and rows[-1]["final_status"] == "succeeded"
     none_score, why = await taste_judge(fleet, BenchTask(id="x", category="c", capability="c", task_class="t", prompt="p", scoring="design_audit"), shots)

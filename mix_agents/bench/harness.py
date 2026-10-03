@@ -321,6 +321,31 @@ TASTE_SYSTEM = ("You are a senior product designer judging a built page from its
                 "quality. Answer with ONLY a JSON object: {\"items\": [0 or 1, ...] (same order as the rubric), \"note\": \"<= 30 words\"}")
 
 
+JUDGE_MAX_WIDTH, JUDGE_MAX_HEIGHT = 720, 1400
+
+
+def _judge_copies(shots: list[Path]) -> list[Path]:
+    """Downscaled JPEG copies beside the originals (<= 720px wide, top 1400px): what the judge's Read tool loads."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return list(shots)
+    out = []
+    for s in shots:
+        try:
+            with Image.open(s) as im:
+                im = im.convert("RGB")
+                im = im.crop((0, 0, im.width, min(im.height, int(JUDGE_MAX_HEIGHT * im.width / JUDGE_MAX_WIDTH))))
+                if im.width > JUDGE_MAX_WIDTH:
+                    im = im.resize((JUDGE_MAX_WIDTH, int(im.height * JUDGE_MAX_WIDTH / im.width)))
+                dst = s.with_name(s.stem + ".judge.jpg")
+                im.save(dst, "JPEG", quality=72, optimize=True)
+                out.append(dst)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
 async def taste_judge(fleet, task: BenchTask, shots: list[Path], judge_role: str = "technical_manager") -> tuple[float | None, str]:
     """Secondary, subjective metric: the judge (Opus by default) reads the desktop and mobile screenshots with its Read tool and
     scores the taste rubric 0/1 per item. Never affects pass/fail; recorded beside the audit score so taste can be compared across
@@ -328,6 +353,9 @@ async def taste_judge(fleet, task: BenchTask, shots: list[Path], judge_role: str
     if not task.taste_rubric or not shots or judge_role not in fleet.runtimes:
         return None, "no taste rubric, shots or judge"
     rt = fleet.runtimes[judge_role]
+    shots = _judge_copies(shots[:2])     # the SDK rejects multi-MB tool results: the judge reads small JPEG copies
+    if not shots:
+        return None, "could not prepare judge copies of the screenshots"
     rec = ExecutionRecord(task_id=f"bench-{task.id}-taste", agent_role=judge_role, capability="judge:taste", model=rt.model, provider="claude_code",
                           task_class="taste_judge", runtime_kind="subscription", cost_source="subscription", source="bench")
     prompt = (f"Task given to the builder:\n{task.prompt[:1500]}\n\nRead these screenshot files with your Read tool and judge the page:\n"

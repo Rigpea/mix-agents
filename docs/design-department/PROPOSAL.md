@@ -199,3 +199,8 @@ Decisions needed:
   (content hex, id selectors); every artefact caveated in bench_notes. Remaining ideas, not built: dashboard page for
   design evidence; routing a vision-capable worker for layout fixes; downgrading stray radii to minor (no run failed on
   radii alone, so the strict rule stays).
+- 2026-10-03: **Polish pass.** Department persists across `--resume`; a failed audit routes the next attempt to a
+  vision-capable worker (`design.frontend_vision`, Gemini 3.8 Flash with tools) with the desktop and mobile screenshots
+  attached; stray radii downgraded to minor; evidence browser at `/design/evidence`; blind taste judge (secondary metric)
+  and three more uidesign tasks (docs page, settings screen, long-form article); headless interview smoke: the Opus lead
+  rewrite is now accepted and validated (specific, checkable do's and don'ts, ~$0.14 nominal).
