@@ -51,6 +51,9 @@ class ToolStats:
     errors: int = 0
 
 
+MAX_COMMAND_TIMEOUT_S = 600
+
+
 class ToolRunner:
     def __init__(self, sandbox: Sandbox, allowed: set[str] | None = None, default_timeout: int = 120,
                  extra_tools: dict[str, tuple[dict, Any]] | None = None):
@@ -74,7 +77,7 @@ class ToolRunner:
                 return self.extra[name][1](**args)
             fn = getattr(self, f"_t_{name}")
             return fn(**args)
-        except (SandboxError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as e:
+        except (SandboxError, TypeError, ValueError, OSError, OverflowError, subprocess.TimeoutExpired) as e:
             self.stats.errors += 1
             return f"ERROR: {type(e).__name__}: {e}"
 
@@ -177,8 +180,15 @@ class ToolRunner:
         for tok in argv[1:]:
             if tok.startswith("/") or tok.startswith("~") or ".." in tok.split("/"):
                 raise SandboxError(f"argument must stay inside the workspace: {tok!r}")
+        # the model chooses timeout_s; clamp it (measured 2026-10-03: a worker passed a value that overflowed the OS poll and
+        # crashed the whole benchmark process instead of failing the one call)
+        try:
+            timeout_s = int(timeout_s) if timeout_s is not None else None
+        except (TypeError, ValueError):
+            timeout_s = None
+        timeout_s = max(1, min(int(timeout_s or self.default_timeout), MAX_COMMAND_TIMEOUT_S))
         r = subprocess.run(argv, cwd=self.sb.root, env=self.sb.clean_env(), capture_output=True, text=True,
-                           timeout=timeout_s or self.default_timeout)
+                           timeout=timeout_s)
         out = (r.stdout + ("\n" + r.stderr if r.stderr else "")).strip()
         if prog in ("pytest",) or (prog in ("python", "python3", "uv") and "pytest" in command):
             self._parse_pytest(out)

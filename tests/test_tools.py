@@ -167,3 +167,15 @@ def test_test_writing_revert_restores_pre_task_state_not_baseline(tmp_path):
         assert (sb.root / "test_csvstats.py").exists()
     finally:
         sb.remove()
+
+
+def test_run_command_timeout_is_clamped_and_never_crashes(sb):
+    from mix_agents.tools import ToolRunner
+    tr = ToolRunner(sb)
+    (sb.root / "ok.py").write_text("print('hi')\n")
+    out = tr.call("run_command", json.dumps({"command": "python ok.py", "timeout_s": 99999999999}))
+    assert "hi" in out and not out.startswith("ERROR")
+    out = tr.call("run_command", json.dumps({"command": "python ok.py", "timeout_s": "soon"}))
+    assert "hi" in out
+    out = tr.call("run_command", json.dumps({"command": "python ok.py", "timeout_s": -5}))
+    assert "hi" in out

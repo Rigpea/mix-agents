@@ -82,6 +82,7 @@ def adherence(sb_root: Path, files: list[str], colors: dict[str, str], fm: dict)
             txt = p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        raw = txt   # fonts and radii are matched by property name on the original text; colours on declaration values
         if p.suffix.lower() in (".html", ".htm"):
             # only styling can carry colours: <style> blocks and style="" attributes. Page text such as an order id
             # "#4F2A1C" is content, not a colour (measured 2026-10-02: a false positive cost a replan and a failed objective).
@@ -98,14 +99,14 @@ def adherence(sb_root: Path, files: list[str], colors: dict[str, str], fm: dict)
             if hh not in allowed:
                 stray_colors.setdefault(f, []).append(h)
         if fams_allowed:
-            for fam in FONT_RE.findall(txt):
+            for fam in FONT_RE.findall(raw):
                 if "var(" in fam:
                     continue
                 first = fam.split(",")[0].strip().strip("'\"").lower()
                 if first and first not in fams_allowed and first not in ("inherit", "system-ui", "monospace", "ui-monospace"):
                     stray_fonts.setdefault(f, []).append(first)
         if radii_allowed and len(radii_allowed) > 4:
-            for r in RADIUS_RE.findall(txt):
+            for r in RADIUS_RE.findall(raw):
                 r = r.strip().lower()
                 if "var(" in r or r in radii_allowed or r.endswith("%") or r.endswith("em"):
                     continue
