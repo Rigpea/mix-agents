@@ -552,6 +552,14 @@ class ManagerAgent(BaseAgent):
                 "prompt": self.dept.prompt_fns["worker"](spec, feedback, prior, upstream, wmap), "evidence_kind": self.dept.evidence}
         if sandbox is not None:
             task["sandbox"] = str(sandbox.root)
+            if self.dept.evidence == "audit" and not spec.get("_capability_override"):
+                # reference-driven build: when the brief shipped reference images, the worker that builds the page must
+                # see them from the first attempt, so the task runs on the vision-capable candidate set with them attached
+                refs = sorted(p for p in (sandbox.root / "design" / "references").glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"))
+                if refs:
+                    task["_attachments"], task["_capability_override"] = [str(r) for r in refs[:3]], "design.frontend_vision"
+                    task["prompt"] += ("\n\nReference images from the brief are attached: reproduce their concept (composition, palette "
+                                       "mood, type treatment, decorative devices) with CSS and inline SVG; do not copy their text.")
         else:
             task["allowed_tools"] = spec.get("allowed_tools", [])
         return task

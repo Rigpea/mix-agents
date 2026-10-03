@@ -118,9 +118,9 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
     if override and attachments:
         from mix_agents.providers import image_part_from_file, text_part
         parts = [text_part(task["prompt"])]
-        for a in attachments[:2]:
+        for a in attachments[:3]:
             try:
-                parts += [text_part(f"Screenshot {a.name}:"), image_part_from_file(a)]
+                parts += [text_part(f"{'Reference' if 'references' in str(a) else 'Screenshot'} {a.name}:"), image_part_from_file(a)]
             except (ValueError, OSError):
                 pass
         messages[1] = Message("user", parts)

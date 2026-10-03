@@ -423,3 +423,43 @@ def test_six_uidesign_tasks_load():
     from mix_agents.bench.harness import load_bench_tasks
     tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", {"uidesign"})
     assert len(tasks) == 6 and all(len(t.taste_rubric) == 5 and t.required_files for t in tasks)
+
+
+@pytest.mark.asyncio
+async def test_reference_images_go_to_the_vision_worker_from_attempt_one(tmp_path, guard, monkeypatch):
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr("mix_agents.tools.screenshot.capture", fake_capture)
+    monkeypatch.setattr("mix_agents.tools.screenshot.layout_probe", lambda p, w, **k: {"innerWidth": w, "scrollWidth": w, "overflow": [], "h1Lines": 2, "smallText": 0, "decoratedLists": 0})
+    repo = tmp_path / "repo"; (repo / "design" / "references").mkdir(parents=True)
+    (repo / "DESIGN.md").write_text(DESIGN_MD); (repo / "design" / "references" / "ref.png").write_bytes(b"\x89PNG")
+    import subprocess
+    subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "brief"], cwd=repo, check=True)
+    plan = {"tasks": [{"key": "home", "title": "Home page", "required_role": "design.frontend", "task_class": "frontend",
+                       "prompt": "Create index.html from DESIGN.md", "acceptance_criteria": ["index.html exists"], "depends_on": []}]}
+    seen = []
+    import mix_agents.routing.router as router_mod
+    real = router_mod.Router.complete_with_tools
+
+    def spy(self, capability, messages, **kw):
+        seen.append((capability, messages[1].image_count, "Reference ref.png" in messages[1].text))
+        return real(self, capability, messages, **kw)
+    monkeypatch.setattr(router_mod.Router, "complete_with_tools", spy)
+    w = result(content=None, model="vision/model"); w.tool_calls = [tool_call("c1", "write_file", {"path": "index.html", "content": "<!doctype html><html><body><h1>Hi</h1></body></html>\n"})]
+    accept = json.dumps({"verdict": "accept", "score": 0.9, "feedback": "ok", "reason": None, "new_tasks": []})
+    cmap = CapabilityMap(defaults={"max_tokens": 100, "temperature": 0.0}, capabilities={
+        "coding_worker": [Candidate("cheap/model", "K")], "design.frontend": [Candidate("cheap/model", "K")],
+        "design.frontend_vision": [Candidate("vision/model", "K")], "design.extractor": [Candidate("cheap/model", "K")], "design.auditor": [Candidate("audit/model", "K")]})
+    guard.prices._p["audit/model"] = Price(0.02, 0.4); guard.prices._p["vision/model"] = Price(0.02, 0.4)
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    clients = {"cheap/model": ScriptedClient([]), "vision/model": ScriptedClient([w, result(content="built from the reference", model="vision/model")]),
+               "audit/model": ScriptedClient([result(content=AUDIT_PASS, model="audit/model")] * 3)}
+    router = Router(cmap, guard, ts, client_factory=lambda c: clients[c.model], has_key=lambda k: True, retry=RetryPolicy(max_attempts=1))
+    store = TaskStore(tmp_path / "f.sqlite3")
+    runtimes = {"technical_manager": ScriptedRuntime("technical_manager", [json.dumps(plan), accept]),
+                "senior_engineer": ScriptedRuntime("senior_engineer", []), "technical_ceo": ScriptedRuntime("technical_ceo", [])}
+    fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts, runtimes=runtimes)
+    state, _ = await submit(fleet, {"objective": "Build the home page", "repo": str(repo), "profile": "small", "department": "design"}, quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml")))
+    assert state["objective_result"]["status"] == "succeeded"
+    assert seen[0] == ("design.frontend_vision", 1, True), seen
