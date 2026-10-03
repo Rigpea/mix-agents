@@ -47,7 +47,7 @@ DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)",
                        "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
 _ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
 SANDBOXED = ("hidden_tests", "design_audit")   # scorings that build in a workspace
-DESIGN_SCORER = "design-audit-v2"              # v2: HTML colour scan limited to styling (v1 flagged content like order ids); score = 1 when every required file exists and the audit passes
+DESIGN_SCORER = "design-audit-v3"              # v3: colours read from CSS declaration values only (v1 flagged page content, v2 flagged id selectors like #add-x); score = 1 when every required file exists and the audit passes
 MATERIAL_PENALTY = 0.2
 
 

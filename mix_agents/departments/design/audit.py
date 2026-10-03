@@ -54,6 +54,15 @@ def allowed_colours(colors: dict[str, str]) -> set[str]:
     return allowed
 
 
+_DECL_RE = re.compile(r"(?<![\w-])([a-zA-Z-]+)\s*:\s*([^;{}]+)")
+
+
+def _css_values(css: str) -> list[str]:
+    """Declaration values of a stylesheet (comments stripped): where colours, fonts and radii actually live."""
+    css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    return [m.group(2) for m in _DECL_RE.finditer(css)]
+
+
 def adherence(sb_root: Path, files: list[str], colors: dict[str, str], fm: dict) -> dict:
     """Mechanical DESIGN.md adherence over the given files: stray hex colours, font families, radii."""
     allowed = allowed_colours(colors)
@@ -76,9 +85,12 @@ def adherence(sb_root: Path, files: list[str], colors: dict[str, str], fm: dict)
         if p.suffix.lower() in (".html", ".htm"):
             # only styling can carry colours: <style> blocks and style="" attributes. Page text such as an order id
             # "#4F2A1C" is content, not a colour (measured 2026-10-02: a false positive cost a replan and a failed objective).
-            txt = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", txt, flags=re.S | re.I)
+            txt = "\n".join(_css_values("\n".join(re.findall(r"<style[^>]*>(.*?)</style>", txt, flags=re.S | re.I)))
                             + re.findall(r'style\s*=\s*"([^"]*)"', txt, flags=re.I)
                             + re.findall(r"style\s*=\s*'([^']*)'", txt, flags=re.I))
+        elif p.suffix.lower() in (".css", ".scss"):
+            # declaration values only: a selector like `#add-transaction` or `#bad` is an id, not a colour (measured 2026-10-03)
+            txt = "\n".join(_css_values(txt))
         for h in HEX_RE.findall(txt):
             hh = h.lower()
             if len(hh) == 4:

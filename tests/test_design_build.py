@@ -81,6 +81,10 @@ def test_palette_and_adherence(tmp_path):
     adh2 = adherence(sb.root, ["orders.html"], colors, fm)
     assert adh2["stray_colors"] == {"orders.html": ["#abcdef", "#ff00ff"]}
     (sb.root / "orders.html").unlink()
+    # id selectors and comments in CSS are not colours; declaration values are
+    (sb.root / "ids.css").write_text("#add-transaction{color:var(--ink)}\n#bad { margin: 0 }\n/* #c0ffee */\n.x{background:#c0ffee}\n")
+    assert adherence(sb.root, ["ids.css"], colors, fm)["stray_colors"] == {"ids.css": ["#c0ffee"]}
+    (sb.root / "ids.css").unlink()
     assert adh["stray_fonts"] == {"style.css": ["inter"]}
     assert adh["stray_radii"] == {"style.css": ["3px"]}
     assert pages_to_audit(sb.root, ["style.css"], False) == ["index.html"]
