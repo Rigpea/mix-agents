@@ -716,3 +716,20 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   coder model with 8k headroom for page builds; run_command timeouts are
   clamped; uidesign tasks run on demand like long ones. Caveats and the
   scorer version are recorded per row so the learner compares like with like.
+- **2026-10-03** **First real design build (PromoPlay, ~/Desktop/promoplay):**
+  brief from the headless interview (Clay direction, Opus lead rewrite
+  accepted), medium design objective for four pages. Three pages accepted
+  (2, 2 and 3 attempts; one round-cap boost; one CTO guidance); the fourth
+  was reassigned to the senior engineer, who runs through Claude Code and had
+  no check_layout/check_tokens tools, so its evidence was missing and the
+  reviewers refused a page that passed every check. Whole-site audit after
+  the run: PASS, 0 material. Fixes: Claude-role workers now get design
+  evidence and a shell version of the checks (scripts/design_check.py); the
+  CTO's plan revisions in id/tier/deps form are accepted; the home page is
+  always screenshotted in whole-site audits. Cost of the build: API $0.28,
+  nominal $3.56 (Opus plan + evaluations, Fable review and guidance).
+  Repo: github.com/Rigpea/promoplay (private).
+- **2026-10-03** **Polish pass measured (suite uidesign4):** vision fixer,
+  taste judge and three harder tasks; see bench_findings. Opus's pages scored
+  higher on taste than the pipeline's on the two app screens (0.73 vs 0.50)
+  while audit scores tied; the small profile's cap blocked one pipeline run.
