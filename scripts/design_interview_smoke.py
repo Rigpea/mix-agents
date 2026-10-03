@@ -19,17 +19,20 @@ from mix_agents.orchestrator.app import build_fleet_context  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--repo"); ap.add_argument("--base", default="stripe"); ap.add_argument("--no-lead", action="store_true")
+    ap.add_argument("--product", default="Harbor"); ap.add_argument("--kind", default="marketing"); ap.add_argument("--theme", default="light")
+    ap.add_argument("--variance", type=int, default=6); ap.add_argument("--density", type=int, default=5); ap.add_argument("--motion", type=int, default=4)
+    ap.add_argument("--nogo", default="no carousels; no stock photography"); ap.add_argument("--typography-from")
     a = ap.parse_args()
     fleet = build_fleet_context()
     since = fleet.telemetry._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")[0]["m"]
     repo = a.repo or tempfile.mkdtemp(prefix="mix-interview-smoke-")
-    s = InterviewSession.create(repo, fleet=fleet, product="Harbor")
-    s.answer("kind", {"kind": "marketing", "product": "Harbor"})
+    s = InterviewSession.create(repo, fleet=fleet, product=a.product)
+    s.answer("kind", {"kind": a.kind, "product": a.product})
     s.answer("references", {"urls": [], "images": [], "code": False})
-    s.answer("direction", {"base_slug": a.base, "mix": {}})
-    s.answer("dials", {"variance": 6, "density": 5, "motion": 4, "theme": "light"})
+    s.answer("direction", {"base_slug": a.base, "mix": {"typography_from": a.typography_from} if a.typography_from else {}})
+    s.answer("dials", {"variance": a.variance, "density": a.density, "motion": a.motion, "theme": a.theme})
     s.answer("constraints", {"stack": "plain", "fonts": "", "brand_colors": {}, "a11y": "AA", "viewports": [390, 834, 1440],
-                             "nogo": "no carousels; no stock photography", "lead_refine": not a.no_lead})
+                             "nogo": a.nogo, "lead_refine": not a.no_lead})
     out = s.approve()
     print("session", s.brief.id, "->", out["design_md"])
     lead = out.get("lead")

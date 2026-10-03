@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-10-03 13:03:42",
+ "generated_at": "2026-10-03 14:11:14",
  "bench": {
   "summary": {
-   "runs": 558,
-   "excluded_runs": 22,
+   "runs": 567,
+   "excluded_runs": 23,
    "suites": [
     "improve-20261001-0232",
     "improve-20261001-0339",
@@ -51,7 +51,8 @@
     "smoke",
     "uidesign1",
     "uidesign2",
-    "uidesign3"
+    "uidesign3",
+    "uidesign4"
    ],
    "by_category": {
     "coding|fable_direct": {
@@ -389,44 +390,45 @@
      }
     },
     "uidesign|fleet": {
-     "runs": 4,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.19191,
-     "avg_nominal_usd": 0.6984,
-     "avg_frontier_tokens": 16555,
-     "avg_cheap_tokens": 1784146,
-     "avg_latency_s": 1088.8,
+     "runs": 7,
+     "pass_rate": 0.714,
+     "avg_score": 0.943,
+     "avg_api_usd": 0.16593,
+     "avg_nominal_usd": 0.5537,
+     "avg_frontier_tokens": 20721,
+     "avg_cheap_tokens": 1275640,
+     "avg_latency_s": 791.2,
      "statuses": {
+      "budget_blocked": 1,
       "failed": 1,
-      "succeeded": 3
+      "succeeded": 5
      }
     },
     "uidesign|opus_direct": {
-     "runs": 4,
-     "pass_rate": 0.75,
-     "avg_score": 0.9,
-     "avg_api_usd": 0.02187,
-     "avg_nominal_usd": 0.8805,
-     "avg_frontier_tokens": 296148,
-     "avg_cheap_tokens": 20309,
-     "avg_latency_s": 270.2,
+     "runs": 7,
+     "pass_rate": 0.714,
+     "avg_score": 0.914,
+     "avg_api_usd": 0.02321,
+     "avg_nominal_usd": 0.9055,
+     "avg_frontier_tokens": 316350,
+     "avg_cheap_tokens": 20786,
+     "avg_latency_s": 265.0,
      "statuses": {
-      "succeeded": 4
+      "succeeded": 7
      }
     },
     "uidesign|worker_direct": {
-     "runs": 4,
-     "pass_rate": 0.25,
-     "avg_score": 0.65,
-     "avg_api_usd": 0.03808,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 302032,
-     "avg_latency_s": 177.8,
+     "runs": 7,
+     "pass_rate": 0.286,
+     "avg_score": 0.714,
+     "avg_api_usd": 0.04024,
+     "avg_nominal_usd": 0.0291,
+     "avg_frontier_tokens": 7814,
+     "avg_cheap_tokens": 317737,
+     "avg_latency_s": 168.1,
      "statuses": {
-      "rounds_exhausted": 2,
-      "succeeded": 2
+      "rounds_exhausted": 3,
+      "succeeded": 4
      }
     }
    },
@@ -685,44 +687,45 @@
      }
     },
     "frontend|fleet": {
-     "runs": 4,
-     "pass_rate": 1.0,
-     "avg_score": 1.0,
-     "avg_api_usd": 0.19191,
-     "avg_nominal_usd": 0.6984,
-     "avg_frontier_tokens": 16555,
-     "avg_cheap_tokens": 1784146,
-     "avg_latency_s": 1088.8,
+     "runs": 7,
+     "pass_rate": 0.714,
+     "avg_score": 0.943,
+     "avg_api_usd": 0.16593,
+     "avg_nominal_usd": 0.5537,
+     "avg_frontier_tokens": 20721,
+     "avg_cheap_tokens": 1275640,
+     "avg_latency_s": 791.2,
      "statuses": {
+      "budget_blocked": 1,
       "failed": 1,
-      "succeeded": 3
+      "succeeded": 5
      }
     },
     "frontend|opus_direct": {
-     "runs": 4,
-     "pass_rate": 0.75,
-     "avg_score": 0.9,
-     "avg_api_usd": 0.02187,
-     "avg_nominal_usd": 0.8805,
-     "avg_frontier_tokens": 296148,
-     "avg_cheap_tokens": 20309,
-     "avg_latency_s": 270.2,
+     "runs": 7,
+     "pass_rate": 0.714,
+     "avg_score": 0.914,
+     "avg_api_usd": 0.02321,
+     "avg_nominal_usd": 0.9055,
+     "avg_frontier_tokens": 316350,
+     "avg_cheap_tokens": 20786,
+     "avg_latency_s": 265.0,
      "statuses": {
-      "succeeded": 4
+      "succeeded": 7
      }
     },
     "frontend|worker_direct": {
-     "runs": 4,
-     "pass_rate": 0.25,
-     "avg_score": 0.65,
-     "avg_api_usd": 0.03808,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 302032,
-     "avg_latency_s": 177.8,
+     "runs": 7,
+     "pass_rate": 0.286,
+     "avg_score": 0.714,
+     "avg_api_usd": 0.04024,
+     "avg_nominal_usd": 0.0291,
+     "avg_frontier_tokens": 7814,
+     "avg_cheap_tokens": 317737,
+     "avg_latency_s": 168.1,
      "statuses": {
-      "rounds_exhausted": 2,
-      "succeeded": 2
+      "rounds_exhausted": 3,
+      "succeeded": 4
      }
     },
     "long_coding|fable_direct": {
@@ -846,7 +849,7 @@
      }
     }
    },
-   "learning_runs": 536
+   "learning_runs": 544
   },
   "runs": [
    {
@@ -9776,6 +9779,150 @@
     "tokens_cheap": 21193,
     "detail": "audit PASS (minor 2, by auditor)",
     "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_article",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 313.9,
+    "api_cost_usd": 0.040732,
+    "nominal_subscription_usd": 0.2264,
+    "tokens_frontier": 9092,
+    "tokens_cheap": 271526,
+    "detail": "audit PASS (minor 3, by auditor)",
+    "note": "Taste judge failed on this run (full-size PNG overflowed the Claude SDK message buffer); audit score unaffected. Judge fixed to read downscaled copies."
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_article",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 129.2,
+    "api_cost_usd": 0.031215,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 261210,
+    "detail": "audit PASS (minor 3, by auditor)",
+    "note": "Same taste-judge failure as the fleet row; audit score unaffected."
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_article",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 273.0,
+    "api_cost_usd": 0.020598,
+    "nominal_subscription_usd": 0.9535,
+    "tokens_frontier": 343437,
+    "tokens_cheap": 20388,
+    "detail": "audit PASS (minor 3, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_docs",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 252.2,
+    "api_cost_usd": 0.067744,
+    "nominal_subscription_usd": 0.3561,
+    "tokens_frontier": 35176,
+    "tokens_cheap": 302805,
+    "detail": "audit FAIL material=1 minor=0 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_docs",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 165.8,
+    "api_cost_usd": 0.047604,
+    "nominal_subscription_usd": 0.1002,
+    "tokens_frontier": 27164,
+    "tokens_cheap": 294333,
+    "detail": "audit FAIL material=1 minor=0 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_docs",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 243.5,
+    "api_cost_usd": 0.029314,
+    "nominal_subscription_usd": 0.9022,
+    "tokens_frontier": 362946,
+    "tokens_cheap": 22717,
+    "detail": "audit FAIL material=1 minor=0 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 617.6,
+    "api_cost_usd": 0.285382,
+    "nominal_subscription_usd": 0.4999,
+    "tokens_frontier": 34558,
+    "tokens_cheap": 1218562,
+    "detail": "audit FAIL material=1 minor=5 stray_colours=0 layout=1 by auditor; settings.html@390: horizontal overflow 412px; overflowing elements: h1 (right 770px), h2#profile-heading (right 745px), label (right 461px), input#avatar (right 718px), input#name (right 473px), label (right 518px)",
+    "note": "budget_blocked: the small profile's $0.50 per-objective cap was reached after vision-fixer retries on a complex form screen; the partial page scored 0.8. Not a capability gap of the models; a profile-sizing finding (use medium for app screens)."
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 170.1,
+    "api_cost_usd": 0.050552,
+    "nominal_subscription_usd": 0.1032,
+    "tokens_frontier": 27532,
+    "tokens_cheap": 460485,
+    "detail": "audit FAIL material=2 minor=4 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 257.6,
+    "api_cost_usd": 0.025061,
+    "nominal_subscription_usd": 0.9608,
+    "tokens_frontier": 323475,
+    "tokens_cheap": 21163,
+    "detail": "audit PASS (minor 4, by auditor)",
+    "note": null
    }
   ],
   "by_suite": {
@@ -14881,11 +15028,54 @@
       "succeeded": 1
      }
     }
+   },
+   "uidesign4": {
+    "uidesign|fleet": {
+     "runs": 3,
+     "pass_rate": 0.333,
+     "avg_score": 0.867,
+     "avg_api_usd": 0.13129,
+     "avg_nominal_usd": 0.3608,
+     "avg_frontier_tokens": 26275,
+     "avg_cheap_tokens": 597631,
+     "avg_latency_s": 394.6,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 2
+     }
+    },
+    "uidesign|opus_direct": {
+     "runs": 3,
+     "pass_rate": 0.667,
+     "avg_score": 0.933,
+     "avg_api_usd": 0.02499,
+     "avg_nominal_usd": 0.9388,
+     "avg_frontier_tokens": 343286,
+     "avg_cheap_tokens": 21423,
+     "avg_latency_s": 258.0,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
+    "uidesign|worker_direct": {
+     "runs": 3,
+     "pass_rate": 0.333,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.04312,
+     "avg_nominal_usd": 0.0678,
+     "avg_frontier_tokens": 18232,
+     "avg_cheap_tokens": 338676,
+     "avg_latency_s": 155.0,
+     "statuses": {
+      "rounds_exhausted": 1,
+      "succeeded": 2
+     }
+    }
    }
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-03T17:03:36Z",
+  "generated_at": "2026-10-03T18:11:09Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
@@ -14928,12 +15118,12 @@
     "gap_vs_best_frontier": 0.0
    },
    "frontend": {
-    "fleet_pass_rate": 1.0,
+    "fleet_pass_rate": 0.8,
     "worker_direct_pass_rate": 0.333,
     "fable_direct_pass_rate": 1.0,
-    "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 12,
-    "gap_vs_best_frontier": 0.0
+    "opus_direct_pass_rate": 0.833,
+    "evidence_runs": 20,
+    "gap_vs_best_frontier": 0.2
    },
    "long_coding": {
     "fleet_pass_rate": 1.0,
@@ -14960,14 +15150,14 @@
   {
    "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 332,
-   "succeeded": 332,
+   "runs": 335,
+   "succeeded": 335,
    "success_rate": 1.0,
-   "cost_usd": 0.052466,
-   "avg_cost_usd": 0.000158,
-   "avg_latency_s": 3.207,
-   "input_tokens": 993407,
-   "output_tokens": 41821,
+   "cost_usd": 0.053847,
+   "avg_cost_usd": 0.000161,
+   "avg_latency_s": 3.232,
+   "input_tokens": 1021504,
+   "output_tokens": 43187,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -14976,14 +15166,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 309,
-   "succeeded": 309,
+   "runs": 314,
+   "succeeded": 314,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 16.472,
-   "input_tokens": 678,
-   "output_tokens": 418006,
+   "avg_latency_s": 16.664,
+   "input_tokens": 688,
+   "output_tokens": 429672,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15056,14 +15246,14 @@
   {
    "capability": "direct:technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 81,
-   "succeeded": 81,
+   "runs": 84,
+   "succeeded": 84,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 52.743,
-   "input_tokens": 3147,
-   "output_tokens": 415960,
+   "avg_latency_s": 58.689,
+   "input_tokens": 3199,
+   "output_tokens": 488622,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15086,6 +15276,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "design.auditor",
+   "model": "google/gemini-3.8-flash",
+   "runs": 64,
+   "succeeded": 64,
+   "success_rate": 1.0,
+   "cost_usd": 1.309731,
+   "avg_cost_usd": 0.020465,
+   "avg_latency_s": 14.081,
+   "input_tokens": 933157,
+   "output_tokens": 178805,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "direct:technical_ceo",
    "model": "claude-fable-5-1",
    "runs": 52,
@@ -15096,22 +15302,6 @@
    "avg_latency_s": 79.417,
    "input_tokens": 3186,
    "output_tokens": 341471,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "design.auditor",
-   "model": "google/gemini-3.8-flash",
-   "runs": 49,
-   "succeeded": 49,
-   "success_rate": 1.0,
-   "cost_usd": 1.024077,
-   "avg_cost_usd": 0.0209,
-   "avg_latency_s": 14.597,
-   "input_tokens": 725580,
-   "output_tokens": 136796,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15134,36 +15324,36 @@
    "avg_manager_score": null
   },
   {
+   "capability": "design.frontend",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 36,
+   "succeeded": 27,
+   "success_rate": 0.75,
+   "cost_usd": 0.229306,
+   "avg_cost_usd": 0.00637,
+   "avg_latency_s": 112.799,
+   "input_tokens": 6324228,
+   "output_tokens": 222203,
+   "tool_calls": 765,
+   "tests_passed": 15,
+   "tests_failed": 17,
+   "avg_manager_score": 0.5785185185185185
+  },
+  {
    "capability": "technical_ceo",
    "model": "claude-fable-5-1",
-   "runs": 34,
-   "succeeded": 34,
+   "runs": 36,
+   "succeeded": 36,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 28.058,
-   "input_tokens": 678,
-   "output_tokens": 41436,
+   "avg_latency_s": 27.148,
+   "input_tokens": 682,
+   "output_tokens": 43063,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.03571428571428571
-  },
-  {
-   "capability": "design.frontend",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 33,
-   "succeeded": 25,
-   "success_rate": 0.758,
-   "cost_usd": 0.205765,
-   "avg_cost_usd": 0.006235,
-   "avg_latency_s": 110.898,
-   "input_tokens": 5797910,
-   "output_tokens": 193183,
-   "tool_calls": 710,
-   "tests_passed": 13,
-   "tests_failed": 16,
-   "avg_manager_score": 0.5556
   },
   {
    "capability": "front_desk",
@@ -15230,6 +15420,22 @@
    "avg_manager_score": 0.8357142857142856
   },
   {
+   "capability": "design.frontend",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 12,
+   "succeeded": 6,
+   "success_rate": 0.5,
+   "cost_usd": 0.244152,
+   "avg_cost_usd": 0.020346,
+   "avg_latency_s": 137.24,
+   "input_tokens": 1999982,
+   "output_tokens": 82805,
+   "tool_calls": 185,
+   "tests_passed": 0,
+   "tests_failed": 6,
+   "avg_manager_score": 0.1
+  },
+  {
    "capability": "senior_engineer",
    "model": "claude-sonnet-5-5",
    "runs": 12,
@@ -15278,20 +15484,20 @@
    "avg_manager_score": 0.16999999999999998
   },
   {
-   "capability": "design.frontend",
-   "model": "qwen/qwen3-coder-next",
+   "capability": "judge:taste",
+   "model": "claude-opus-5-5",
    "runs": 9,
-   "succeeded": 5,
-   "success_rate": 0.556,
-   "cost_usd": 0.180813,
-   "avg_cost_usd": 0.02009,
-   "avg_latency_s": 144.501,
-   "input_tokens": 1459871,
-   "output_tokens": 59591,
-   "tool_calls": 135,
+   "succeeded": 7,
+   "success_rate": 0.778,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 8.353,
+   "input_tokens": 28,
+   "output_tokens": 3767,
+   "tool_calls": 0,
    "tests_passed": 0,
-   "tests_failed": 6,
-   "avg_manager_score": 0.1
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "coding_worker",
@@ -15342,6 +15548,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "design.lead",
+   "model": "claude-opus-5-5",
+   "runs": 3,
+   "succeeded": 2,
+   "success_rate": 0.667,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 45.674,
+   "input_tokens": 6,
+   "output_tokens": 15106,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "design.extractor",
    "model": "google/gemini-3.8-flash",
    "runs": 2,
@@ -15358,23 +15580,81 @@
    "avg_manager_score": null
   },
   {
-   "capability": "design.lead",
-   "model": "claude-opus-5-5",
+   "capability": "design.frontend_vision",
+   "model": "google/gemini-3.1-flash-lite",
+   "runs": 1,
+   "succeeded": 1,
+   "success_rate": 1.0,
+   "cost_usd": 0.026196,
+   "avg_cost_usd": 0.026196,
+   "avg_latency_s": 49.257,
+   "input_tokens": 150486,
+   "output_tokens": 5152,
+   "tool_calls": 13,
+   "tests_passed": 0,
+   "tests_failed": 1,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.frontend_vision",
+   "model": "google/gemini-3.8-flash",
    "runs": 1,
    "succeeded": 0,
    "success_rate": 0.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 50.433,
-   "input_tokens": 2,
-   "output_tokens": 5203,
-   "tool_calls": 0,
+   "cost_usd": 0.183358,
+   "avg_cost_usd": 0.183358,
+   "avg_latency_s": 65.099,
+   "input_tokens": 242560,
+   "output_tokens": 1109,
+   "tool_calls": 25,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
   }
  ],
  "by_objective": [
+  {
+   "objective_id": "bench-uidesign_settings",
+   "runs": 3,
+   "cost_usd": 0.063488,
+   "succeeded": 3,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_settings-def827",
+   "runs": 13,
+   "cost_usd": 0.266798,
+   "succeeded": 11,
+   "subscription_calls": 3
+  },
+  {
+   "objective_id": "bench-uidesign_docs",
+   "runs": 3,
+   "cost_usd": 0.073652,
+   "succeeded": 3,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_docs-92a5f9",
+   "runs": 6,
+   "cost_usd": 0.032217,
+   "succeeded": 6,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "bench-uidesign_article",
+   "runs": 3,
+   "cost_usd": 0.044903,
+   "succeeded": 3,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_article-803df4",
+   "runs": 6,
+   "cost_usd": 0.021625,
+   "succeeded": 6,
+   "subscription_calls": 2
+  },
   {
    "objective_id": "bench-uidesign_dashboard",
    "runs": 7,
@@ -15416,48 +15696,6 @@
    "cost_usd": 0.202468,
    "succeeded": 27,
    "subscription_calls": 8
-  },
-  {
-   "objective_id": "bench-uidesign_dashboard-c4fc63",
-   "runs": 20,
-   "cost_usd": 0.084105,
-   "succeeded": 20,
-   "subscription_calls": 4
-  },
-  {
-   "objective_id": "bench-uidesign_dashboard-2129a3",
-   "runs": 43,
-   "cost_usd": 0.229331,
-   "succeeded": 41,
-   "subscription_calls": 10
-  },
-  {
-   "objective_id": "obj-15168430",
-   "runs": 10,
-   "cost_usd": 0.087906,
-   "succeeded": 10,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "obj-28152041",
-   "runs": 37,
-   "cost_usd": 0.201966,
-   "succeeded": 35,
-   "subscription_calls": 7
-  },
-  {
-   "objective_id": "obj-28235548",
-   "runs": 34,
-   "cost_usd": 0.134106,
-   "succeeded": 29,
-   "subscription_calls": 7
-  },
-  {
-   "objective_id": "bench-long_jobqueue-01f337",
-   "runs": 38,
-   "cost_usd": 0.021111,
-   "succeeded": 38,
-   "subscription_calls": 11
   }
  ],
  "provider_health": [
@@ -15473,10 +15711,10 @@
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 1753,
-   "avg_latency_s": 6.04,
+   "n": 1808,
+   "avg_latency_s": 6.05,
    "max_latency_s": 373.3,
-   "avg_cost_usd": 0.001036,
+   "avg_cost_usd": 0.001075,
    "ignored": false
   },
   {
@@ -15536,10 +15774,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 2488,
-   "avg_latency_s": 7.33,
+   "n": 2541,
+   "avg_latency_s": 7.34,
    "max_latency_s": 266.5,
-   "avg_cost_usd": 0.000649,
+   "avg_cost_usd": 0.000655,
    "ignored": false
   },
   {
@@ -15599,19 +15837,28 @@
   {
    "model": "google/gemini-3.1-flash-lite",
    "provider": "Google AI Studio",
-   "n": 16,
-   "avg_latency_s": 8.01,
-   "max_latency_s": 8.7,
-   "avg_cost_usd": 0.003706,
+   "n": 37,
+   "avg_latency_s": 4.89,
+   "max_latency_s": 49.3,
+   "avg_cost_usd": 0.003417,
+   "ignored": false
+  },
+  {
+   "model": "google/gemini-3.8-flash",
+   "provider": "Google",
+   "n": 1,
+   "avg_latency_s": 0.0,
+   "max_latency_s": 0.0,
+   "avg_cost_usd": 0.006766,
    "ignored": false
   },
   {
    "model": "google/gemini-3.8-flash",
    "provider": "Google AI Studio",
-   "n": 51,
-   "avg_latency_s": 14.71,
-   "max_latency_s": 23.8,
-   "avg_cost_usd": 0.020775,
+   "n": 91,
+   "avg_latency_s": 11.04,
+   "max_latency_s": 65.1,
+   "avg_cost_usd": 0.018738,
    "ignored": false
   },
   {
@@ -15771,6 +16018,13 @@
    "title": "UI design: the pipeline built all three pages to a passing audit with about 5% of the frontier tokens Opus alone used",
    "text": "Three page builds from a DESIGN.md (marketing home, pricing, app dashboard), scored by the design audit (required files, browser layout probe at 390/834/1440, DESIGN.md adherence, Gemini 3.8 Flash auditor with a strict definition of material). Pipeline 3/3 (one small-profile objective each; 42.7 min total, $0.45 API, $1.84 nominal, 50k frontier tokens). Opus alone 3/3 (13.3 min, $2.52 nominal, 930k frontier tokens). Fable alone 3/3 after one re-run (uidesign3: the uidesign2 dashboard row was a scorer-v2 artefact), $8.4 nominal, 1.0M frontier tokens. One cheap worker alone 1/3 (0.8, 0.8, 1.0): its failures were real (a stray colour, a dangling aria-describedby, heading order). Per page the pipeline used 17k frontier tokens vs 310k for Opus alone (18x fewer) at 73% of Opus's nominal cost, and was 3.2x slower.",
    "changed": "Scorer went v1 -> v3 during the work, each time from a measured false positive: page content read as colours (order ids), then id selectors read as colours (#add-transaction); colours are now read from CSS declaration values only. The lone-worker arm used the Q&A model with a 4k cap for a page build (file truncated into the answer): fixed. A worker's run_command timeout overflowed the OS poll and crashed a benchmark process: clamped. All three recorded in bench_notes as caveats."
+  },
+  {
+   "date": "2026-10-03",
+   "suite": "uidesign4",
+   "title": "Harder screens separate the arms: audit parity holds on content pages, the settings screen and the small budget do not",
+   "text": "Three harder page builds (documentation page, account settings screen, long-form article) on pipeline, lone worker and Opus alone, with the blind taste judge (Opus reading downscaled screenshots; secondary metric). Pipeline 1/3 (article 1.0, docs 0.8, settings 0.8 and budget_blocked at the small profile's $0.50 after vision-fixer retries), Opus alone 2/3 (docs 0.8 on a real finding: table cells wrapping words mid-letter), lone worker 1/3. Taste (where judged): Opus 0.73, pipeline 0.5, worker 0.5: the audit measures correctness, and on the two app screens the frontier's pages looked better even when the audit scores tied. Frontier tokens: pipeline 78,826 vs Opus 1,029,858.",
+   "changed": "Design objectives for app screens should use the medium profile (the small cap measured as too tight once the vision fixer runs). The taste judge now reads 720px JPEG copies (full PNGs overflowed the SDK's message buffer on the first three runs, caveated). Open: a taste gap on complex screens; candidates are a design-lead pass over the built page (Opus reviewing screenshots before acceptance) and routing complex screens to the vision worker from attempt one."
   }
  ],
  "lessons": [
@@ -15779,6 +16033,13 @@
    "task_class": "feature_coding",
    "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
    "count": 5,
+   "origin": "review:design.frontend:final"
+  },
+  {
+   "capability": "design.frontend",
+   "task_class": "feature_coding",
+   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
+   "count": 4,
    "origin": "review:design.frontend:final"
   },
   {
@@ -15794,13 +16055,6 @@
    "text": "worker failed: tool loop exceeded 30 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
    "count": 3,
    "origin": "review:coding_worker:final"
-  },
-  {
-   "capability": "design.frontend",
-   "task_class": "feature_coding",
-   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
-   "count": 3,
-   "origin": "review:design.frontend:final"
   },
   {
    "capability": "coding_worker",
@@ -15860,6 +16114,21 @@
   }
  ],
  "commits": [
+  {
+   "hash": "e97f594",
+   "date": "2026-10-03",
+   "subject": "taste judge reads downscaled copies; guide: design department section + PDF regenerated; docs"
+  },
+  {
+   "hash": "552fdc9",
+   "date": "2026-10-03",
+   "subject": "Design polish: department persists on resume; vision fixer (failed audit -> vision worker with screenshots); stray radii minor; evidence browser on the dashboard; blind taste judge + 3 more uidesign tasks; headless interview smoke (Opus lead pass accepted)"
+  },
+  {
+   "hash": "980f76d",
+   "date": "2026-10-03",
+   "subject": "caveat the uidesign1 opus_direct v1 artefact; relearn; report"
+  },
   {
    "hash": "1b6c521",
    "date": "2026-10-03",
@@ -16551,7 +16820,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 180,
+ "test_count": 185,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

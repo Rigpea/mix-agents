@@ -176,3 +176,13 @@ findings:
   changed: 'Scorer went v1 -> v3 during the work, each time from a measured false positive: page content read as colours (order ids), then id selectors read as colours (#add-transaction); colours are now
     read from CSS declaration values only. The lone-worker arm used the Q&A model with a 4k cap for a page build (file truncated into the answer): fixed. A worker''s run_command timeout overflowed the OS
     poll and crashed a benchmark process: clamped. All three recorded in bench_notes as caveats.'
+- date: '2026-10-03'
+  suite: uidesign4
+  title: 'Harder screens separate the arms: audit parity holds on content pages, the settings screen and the small budget do not'
+  text: 'Three harder page builds (documentation page, account settings screen, long-form article) on pipeline, lone worker and Opus alone, with the blind taste judge (Opus reading downscaled screenshots;
+    secondary metric). Pipeline 1/3 (article 1.0, docs 0.8, settings 0.8 and budget_blocked at the small profile''s $0.50 after vision-fixer retries), Opus alone 2/3 (docs 0.8 on a real finding: table cells
+    wrapping words mid-letter), lone worker 1/3. Taste (where judged): Opus 0.73, pipeline 0.5, worker 0.5: the audit measures correctness, and on the two app screens the frontier''s pages looked better
+    even when the audit scores tied. Frontier tokens: pipeline 78,826 vs Opus 1,029,858.'
+  changed: 'Design objectives for app screens should use the medium profile (the small cap measured as too tight once the vision fixer runs). The taste judge now reads 720px JPEG copies (full PNGs overflowed
+    the SDK''s message buffer on the first three runs, caveated). Open: a taste gap on complex screens; candidates are a design-lead pass over the built page (Opus reviewing screenshots before acceptance)
+    and routing complex screens to the vision worker from attempt one.'

@@ -131,3 +131,19 @@ notes:
   note: 'Scorer v1 artefact, not a capability gap: the ''stray colour'' #add was the anchor href="#add" in page markup read as a 3-digit hex (v1 scanned page content). The other finding was a 2px radius
     outside the brief''s scale. Re-run under v2/v3 in uidesign2: audit PASS.'
   exclude_from_learning: true
+- suite: uidesign4
+  task_id: uidesign_article
+  arm: fleet
+  note: Taste judge failed on this run (full-size PNG overflowed the Claude SDK message buffer); audit score unaffected. Judge fixed to read downscaled copies.
+  exclude_from_learning: false
+- suite: uidesign4
+  task_id: uidesign_article
+  arm: worker_direct
+  note: Same taste-judge failure as the fleet row; audit score unaffected.
+  exclude_from_learning: false
+- suite: uidesign4
+  task_id: uidesign_settings
+  arm: fleet
+  note: 'budget_blocked: the small profile''s $0.50 per-objective cap was reached after vision-fixer retries on a complex form screen; the partial page scored 0.8. Not a capability gap of the models; a
+    profile-sizing finding (use medium for app screens).'
+  exclude_from_learning: true
