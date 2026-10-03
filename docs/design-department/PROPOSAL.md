@@ -191,3 +191,11 @@ Decisions needed:
   iframe wrapper + Pillow crop); flash-lite as auditor reported best-practice nitpicks as material (3.8 Flash first now);
   text-only workers cannot fix what they cannot see, so a mechanical probe with exact selectors is what makes the loop
   converge, exactly as pytest does for engineering.
+- 2026-10-03: **Phase D done.** `uidesign` benchmark category (three page builds from composed DESIGN.md fixtures, scoring
+  `design_audit` = required files + layout probe + adherence + auditor), department-aware arms, chat routing of design
+  builds to the department (requires DESIGN.md; otherwise points to the interview). Measured (suite uidesign2 + one re-run):
+  pipeline 3/3 at 50k frontier tokens / $1.84 nominal / $0.45 API / 43 min; Opus alone 3/3 at 930k / $2.52 / 13 min;
+  Fable alone 3/3 at 1.0M / $8.4 / 19 min; one cheap worker 1/3. Scorer fixed twice from measured false positives
+  (content hex, id selectors); every artefact caveated in bench_notes. Remaining ideas, not built: dashboard page for
+  design evidence; routing a vision-capable worker for layout fixes; downgrading stray radii to minor (no run failed on
+  radii alone, so the strict rule stays).

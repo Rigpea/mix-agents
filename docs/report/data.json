@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-10-01 18:37:32",
+ "generated_at": "2026-10-03 13:03:24",
  "bench": {
   "summary": {
-   "runs": 542,
-   "excluded_runs": 18,
+   "runs": 558,
+   "excluded_runs": 21,
    "suites": [
     "improve-20261001-0232",
     "improve-20261001-0339",
@@ -48,7 +48,10 @@
     "night2-levers",
     "night2-qa-v3",
     "oversight1",
-    "smoke"
+    "smoke",
+    "uidesign1",
+    "uidesign2",
+    "uidesign3"
    ],
    "by_category": {
     "coding|fable_direct": {
@@ -371,6 +374,60 @@
      "statuses": {
       "succeeded": 47
      }
+    },
+    "uidesign|fable_direct": {
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.95,
+     "avg_api_usd": 0.0229,
+     "avg_nominal_usd": 2.7426,
+     "avg_frontier_tokens": 315179,
+     "avg_cheap_tokens": 21445,
+     "avg_latency_s": 365.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
+    "uidesign|fleet": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.19191,
+     "avg_nominal_usd": 0.6984,
+     "avg_frontier_tokens": 16555,
+     "avg_cheap_tokens": 1784146,
+     "avg_latency_s": 1088.8,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 3
+     }
+    },
+    "uidesign|opus_direct": {
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.02187,
+     "avg_nominal_usd": 0.8805,
+     "avg_frontier_tokens": 296148,
+     "avg_cheap_tokens": 20309,
+     "avg_latency_s": 270.2,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
+    "uidesign|worker_direct": {
+     "runs": 4,
+     "pass_rate": 0.25,
+     "avg_score": 0.65,
+     "avg_api_usd": 0.03808,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 302032,
+     "avg_latency_s": 177.8,
+     "statuses": {
+      "rounds_exhausted": 2,
+      "succeeded": 2
+     }
     }
    },
    "by_task_class": {
@@ -614,6 +671,60 @@
       "succeeded": 32
      }
     },
+    "frontend|fable_direct": {
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.95,
+     "avg_api_usd": 0.0229,
+     "avg_nominal_usd": 2.7426,
+     "avg_frontier_tokens": 315179,
+     "avg_cheap_tokens": 21445,
+     "avg_latency_s": 365.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
+    "frontend|fleet": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.19191,
+     "avg_nominal_usd": 0.6984,
+     "avg_frontier_tokens": 16555,
+     "avg_cheap_tokens": 1784146,
+     "avg_latency_s": 1088.8,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 3
+     }
+    },
+    "frontend|opus_direct": {
+     "runs": 4,
+     "pass_rate": 0.75,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.02187,
+     "avg_nominal_usd": 0.8805,
+     "avg_frontier_tokens": 296148,
+     "avg_cheap_tokens": 20309,
+     "avg_latency_s": 270.2,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
+    "frontend|worker_direct": {
+     "runs": 4,
+     "pass_rate": 0.25,
+     "avg_score": 0.65,
+     "avg_api_usd": 0.03808,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 302032,
+     "avg_latency_s": 177.8,
+     "statuses": {
+      "rounds_exhausted": 2,
+      "succeeded": 2
+     }
+    },
     "long_coding|fable_direct": {
      "runs": 3,
      "pass_rate": 1.0,
@@ -735,7 +846,7 @@
      }
     }
    },
-   "learning_runs": 524
+   "learning_runs": 537
   },
   "runs": [
    {
@@ -9409,6 +9520,262 @@
     "tokens_cheap": 440704,
     "detail": "hidden 17/17",
     "note": null
+   },
+   {
+    "suite": "uidesign1",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 1794.1,
+    "api_cost_usd": 0.318132,
+    "nominal_subscription_usd": 0.9514,
+    "tokens_frontier": 16230,
+    "tokens_cheap": 2353516,
+    "detail": "audit PASS (minor 0, by auditor)",
+    "note": "Scorer v1 artefact, not a capability gap: the DESIGN.md adherence regex scanned page CONTENT, so transaction ids like '#4F2A1C' in the table were flagged as stray colours; the integration audit failed, the single small-profile replan was spent on a 'remove hex-like sequences' task, and the objective reported failed although the final workspace passed the scorer's own audit (score 1.0). Fixed in design-audit-v2 (HTML scan limited to <style> and style=\"\"). Re-run in uidesign2."
+   },
+   {
+    "suite": "uidesign1",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 42.8,
+    "api_cost_usd": 0.00279,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 22826,
+    "detail": "missing required files: ['dashboard.html', 'style.css']",
+    "note": "Harness bug, not a capability gap: the lone-worker arm used the Q&A model (DeepSeek flash) with a 4096-token cap for a sandboxed design task; the page was written into the answer and truncated instead of into the workspace, so no required file existed. Fixed: coder model + 8192 headroom for design_audit tasks. Re-run in uidesign2."
+   },
+   {
+    "suite": "uidesign1",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 283.9,
+    "api_cost_usd": 0.021966,
+    "nominal_subscription_usd": 1.0071,
+    "tokens_frontier": 254792,
+    "tokens_cheap": 20328,
+    "detail": "audit FAIL material=2 minor=2 stray_colours=1 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 829.5,
+    "api_cost_usd": 0.1224,
+    "nominal_subscription_usd": 0.3379,
+    "tokens_frontier": 7020,
+    "tokens_cheap": 1003082,
+    "detail": "audit PASS (minor 2, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 303.3,
+    "api_cost_usd": 0.054633,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 590281,
+    "detail": "audit FAIL material=1 minor=3 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 310.1,
+    "api_cost_usd": 0.019787,
+    "nominal_subscription_usd": 1.1435,
+    "tokens_frontier": 465232,
+    "tokens_cheap": 19811,
+    "detail": "audit PASS (minor 2, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "fable_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 368.8,
+    "api_cost_usd": 0.029111,
+    "nominal_subscription_usd": 2.5613,
+    "tokens_frontier": 272654,
+    "tokens_cheap": 22447,
+    "detail": "audit FAIL material=1 minor=0 stray_colours=1 layout=0 by auditor; ",
+    "note": "Scorer v2 artefact, not a capability gap: the only material finding was the 'stray colour' #add, which is the id selector `#add-transaction` in style.css read as a 3-digit hex. Fixed in design-audit-v3 (colours read from CSS declaration values only). Re-run in uidesign3."
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 651.6,
+    "api_cost_usd": 0.109379,
+    "nominal_subscription_usd": 0.6814,
+    "tokens_frontier": 18563,
+    "tokens_cheap": 1390486,
+    "detail": "audit PASS (minor 0, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 208.1,
+    "api_cost_usd": 0.059682,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 431826,
+    "detail": "audit FAIL material=1 minor=5 stray_colours=1 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 267.2,
+    "api_cost_usd": 0.021945,
+    "nominal_subscription_usd": 0.668,
+    "tokens_frontier": 235378,
+    "tokens_cheap": 19560,
+    "detail": "audit PASS (minor 4, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 353.3,
+    "api_cost_usd": 0.021108,
+    "nominal_subscription_usd": 2.7287,
+    "tokens_frontier": 356333,
+    "tokens_cheap": 21452,
+    "detail": "audit PASS (minor 2, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_pricing",
+    "category": "uidesign",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1079.8,
+    "api_cost_usd": 0.217745,
+    "nominal_subscription_usd": 0.8228,
+    "tokens_frontier": 24407,
+    "tokens_cheap": 2389501,
+    "detail": "audit PASS (minor 0, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_pricing",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 157.2,
+    "api_cost_usd": 0.035197,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 163195,
+    "detail": "audit PASS (minor 5, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_pricing",
+    "category": "uidesign",
+    "arm": "opus_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 219.6,
+    "api_cost_usd": 0.023793,
+    "nominal_subscription_usd": 0.7032,
+    "tokens_frontier": 229189,
+    "tokens_cheap": 21536,
+    "detail": "audit PASS (minor 3, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign2",
+    "task_id": "uidesign_pricing",
+    "category": "uidesign",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 301.7,
+    "api_cost_usd": 0.020516,
+    "nominal_subscription_usd": 2.3308,
+    "tokens_frontier": 186232,
+    "tokens_cheap": 20687,
+    "detail": "audit PASS (minor 1, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "uidesign3",
+    "task_id": "uidesign_dashboard",
+    "category": "uidesign",
+    "arm": "fable_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 436.3,
+    "api_cost_usd": 0.020857,
+    "nominal_subscription_usd": 3.3494,
+    "tokens_frontier": 445496,
+    "tokens_cheap": 21193,
+    "detail": "audit PASS (minor 2, by auditor)",
+    "note": null
    }
   ],
   "by_suite": {
@@ -14403,11 +14770,122 @@
       "succeeded": 1
      }
     }
+   },
+   "uidesign1": {
+    "uidesign|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.31813,
+     "avg_nominal_usd": 0.9514,
+     "avg_frontier_tokens": 16230,
+     "avg_cheap_tokens": 2353516,
+     "avg_latency_s": 1794.1,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "uidesign|opus_direct": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.02197,
+     "avg_nominal_usd": 1.0071,
+     "avg_frontier_tokens": 254792,
+     "avg_cheap_tokens": 20328,
+     "avg_latency_s": 283.9,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "uidesign|worker_direct": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.00279,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 22826,
+     "avg_latency_s": 42.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "uidesign2": {
+    "uidesign|fable_direct": {
+     "runs": 3,
+     "pass_rate": 0.667,
+     "avg_score": 0.933,
+     "avg_api_usd": 0.02358,
+     "avg_nominal_usd": 2.5403,
+     "avg_frontier_tokens": 271740,
+     "avg_cheap_tokens": 21529,
+     "avg_latency_s": 341.3,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
+    "uidesign|fleet": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.14984,
+     "avg_nominal_usd": 0.614,
+     "avg_frontier_tokens": 16663,
+     "avg_cheap_tokens": 1594356,
+     "avg_latency_s": 853.6,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
+    "uidesign|opus_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02184,
+     "avg_nominal_usd": 0.8382,
+     "avg_frontier_tokens": 309933,
+     "avg_cheap_tokens": 20302,
+     "avg_latency_s": 265.6,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
+    "uidesign|worker_direct": {
+     "runs": 3,
+     "pass_rate": 0.333,
+     "avg_score": 0.867,
+     "avg_api_usd": 0.04984,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 395101,
+     "avg_latency_s": 222.9,
+     "statuses": {
+      "rounds_exhausted": 2,
+      "succeeded": 1
+     }
+    }
+   },
+   "uidesign3": {
+    "uidesign|fable_direct": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02086,
+     "avg_nominal_usd": 3.3494,
+     "avg_frontier_tokens": 445496,
+     "avg_cheap_tokens": 21193,
+     "avg_latency_s": 436.3,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
    }
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-01T18:38:05Z",
+  "generated_at": "2026-10-03T17:03:18Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
@@ -14443,10 +14921,18 @@
    },
    "feature_coding": {
     "fleet_pass_rate": 1.0,
-    "worker_direct_pass_rate": 0.93,
+    "worker_direct_pass_rate": 0.932,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 115,
+    "evidence_runs": 117,
+    "gap_vs_best_frontier": 0.0
+   },
+   "frontend": {
+    "fleet_pass_rate": 1.0,
+    "worker_direct_pass_rate": 0.333,
+    "fable_direct_pass_rate": 1.0,
+    "opus_direct_pass_rate": 0.75,
+    "evidence_runs": 13,
     "gap_vs_best_frontier": 0.0
    },
    "long_coding": {
@@ -14454,7 +14940,7 @@
     "worker_direct_pass_rate": 0.333,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 13,
+    "evidence_runs": 14,
     "gap_vs_best_frontier": 0.0
    },
    "maths_reasoning": {
@@ -14474,14 +14960,14 @@
   {
    "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 297,
-   "succeeded": 297,
+   "runs": 332,
+   "succeeded": 332,
    "success_rate": 1.0,
-   "cost_usd": 0.040035,
-   "avg_cost_usd": 0.000135,
-   "avg_latency_s": 2.756,
-   "input_tokens": 762195,
-   "output_tokens": 28810,
+   "cost_usd": 0.052466,
+   "avg_cost_usd": 0.000158,
+   "avg_latency_s": 3.207,
+   "input_tokens": 993407,
+   "output_tokens": 41821,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -14490,14 +14976,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 283,
-   "succeeded": 283,
+   "runs": 309,
+   "succeeded": 309,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 15.86,
-   "input_tokens": 626,
-   "output_tokens": 369167,
+   "avg_latency_s": 16.472,
+   "input_tokens": 678,
+   "output_tokens": 418006,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -14568,6 +15054,22 @@
    "avg_manager_score": 0.7952941176470588
   },
   {
+   "capability": "direct:technical_manager",
+   "model": "claude-opus-5-5",
+   "runs": 81,
+   "succeeded": 81,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 52.743,
+   "input_tokens": 3147,
+   "output_tokens": 415960,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "reviewer",
    "model": "qwen/qwen3.7-flash",
    "runs": 78,
@@ -14584,32 +15086,32 @@
    "avg_manager_score": null
   },
   {
-   "capability": "direct:technical_manager",
-   "model": "claude-opus-5-5",
-   "runs": 77,
-   "succeeded": 77,
+   "capability": "direct:technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 52,
+   "succeeded": 52,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 43.906,
-   "input_tokens": 3081,
-   "output_tokens": 317863,
+   "avg_latency_s": 79.417,
+   "input_tokens": 3186,
+   "output_tokens": 341471,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
   },
   {
-   "capability": "direct:technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 48,
-   "succeeded": 48,
+   "capability": "design.auditor",
+   "model": "google/gemini-3.8-flash",
+   "runs": 49,
+   "succeeded": 49,
    "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 59.264,
-   "input_tokens": 3128,
-   "output_tokens": 205922,
+   "cost_usd": 1.024077,
+   "avg_cost_usd": 0.0209,
+   "avg_latency_s": 14.597,
+   "input_tokens": 725580,
+   "output_tokens": 136796,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -14632,6 +15134,38 @@
    "avg_manager_score": null
   },
   {
+   "capability": "technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 34,
+   "succeeded": 34,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 28.058,
+   "input_tokens": 678,
+   "output_tokens": 41436,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.03571428571428571
+  },
+  {
+   "capability": "design.frontend",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 33,
+   "succeeded": 25,
+   "success_rate": 0.758,
+   "cost_usd": 0.205765,
+   "avg_cost_usd": 0.006235,
+   "avg_latency_s": 110.898,
+   "input_tokens": 5797910,
+   "output_tokens": 193183,
+   "tool_calls": 710,
+   "tests_passed": 13,
+   "tests_failed": 16,
+   "avg_manager_score": 0.5556
+  },
+  {
    "capability": "front_desk",
    "model": "qwen/qwen3.7-flash",
    "runs": 27,
@@ -14642,6 +15176,22 @@
    "avg_latency_s": 37.615,
    "input_tokens": 6024,
    "output_tokens": 76277,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.auditor",
+   "model": "google/gemini-3.1-flash-lite",
+   "runs": 16,
+   "succeeded": 16,
+   "success_rate": 1.0,
+   "cost_usd": 0.059303,
+   "avg_cost_usd": 0.003706,
+   "avg_latency_s": 8.009,
+   "input_tokens": 208644,
+   "output_tokens": 4761,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -14696,22 +15246,6 @@
    "avg_manager_score": 0.38636363636363635
   },
   {
-   "capability": "technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 10,
-   "succeeded": 10,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 56.664,
-   "input_tokens": 630,
-   "output_tokens": 21035,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": 0.03571428571428571
-  },
-  {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "runs": 9,
@@ -14726,6 +15260,38 @@
    "tests_passed": 9,
    "tests_failed": 10,
    "avg_manager_score": 0.0
+  },
+  {
+   "capability": "design.frontend",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 9,
+   "succeeded": 5,
+   "success_rate": 0.556,
+   "cost_usd": 0.266855,
+   "avg_cost_usd": 0.029651,
+   "avg_latency_s": 123.823,
+   "input_tokens": 2249732,
+   "output_tokens": 45468,
+   "tool_calls": 209,
+   "tests_passed": 2,
+   "tests_failed": 6,
+   "avg_manager_score": 0.16999999999999998
+  },
+  {
+   "capability": "design.frontend",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 9,
+   "succeeded": 5,
+   "success_rate": 0.556,
+   "cost_usd": 0.180813,
+   "avg_cost_usd": 0.02009,
+   "avg_latency_s": 144.501,
+   "input_tokens": 1459871,
+   "output_tokens": 59591,
+   "tool_calls": 135,
+   "tests_passed": 0,
+   "tests_failed": 6,
+   "avg_manager_score": 0.1
   },
   {
    "capability": "coding_worker",
@@ -14774,111 +15340,143 @@
    "tests_passed": 1,
    "tests_failed": 4,
    "avg_manager_score": null
+  },
+  {
+   "capability": "design.extractor",
+   "model": "google/gemini-3.8-flash",
+   "runs": 2,
+   "succeeded": 2,
+   "success_rate": 1.0,
+   "cost_usd": 0.035461,
+   "avg_cost_usd": 0.01773,
+   "avg_latency_s": 17.419,
+   "input_tokens": 24576,
+   "output_tokens": 4541,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.lead",
+   "model": "claude-opus-5-5",
+   "runs": 1,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 50.433,
+   "input_tokens": 2,
+   "output_tokens": 5203,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   }
  ],
  "by_objective": [
+  {
+   "objective_id": "bench-uidesign_dashboard",
+   "runs": 7,
+   "cost_usd": 0.161617,
+   "succeeded": 7,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_pricing",
+   "runs": 4,
+   "cost_usd": 0.082429,
+   "succeeded": 4,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_pricing-0f39d1",
+   "runs": 33,
+   "cost_usd": 0.184085,
+   "succeeded": 31,
+   "subscription_calls": 7
+  },
+  {
+   "objective_id": "bench-uidesign_home",
+   "runs": 4,
+   "cost_usd": 0.075882,
+   "succeeded": 4,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_home-209c3b",
+   "runs": 17,
+   "cost_usd": 0.080548,
+   "succeeded": 17,
+   "subscription_calls": 5
+  },
+  {
+   "objective_id": "bench-uidesign_home-d28342",
+   "runs": 29,
+   "cost_usd": 0.202468,
+   "succeeded": 27,
+   "subscription_calls": 8
+  },
+  {
+   "objective_id": "bench-uidesign_dashboard-c4fc63",
+   "runs": 20,
+   "cost_usd": 0.084105,
+   "succeeded": 20,
+   "subscription_calls": 4
+  },
+  {
+   "objective_id": "bench-uidesign_dashboard-2129a3",
+   "runs": 43,
+   "cost_usd": 0.229331,
+   "succeeded": 41,
+   "subscription_calls": 10
+  },
+  {
+   "objective_id": "obj-15168430",
+   "runs": 10,
+   "cost_usd": 0.087906,
+   "succeeded": 10,
+   "subscription_calls": 2
+  },
+  {
+   "objective_id": "obj-28152041",
+   "runs": 37,
+   "cost_usd": 0.201966,
+   "succeeded": 35,
+   "subscription_calls": 7
+  },
+  {
+   "objective_id": "obj-28235548",
+   "runs": 34,
+   "cost_usd": 0.134106,
+   "succeeded": 29,
+   "subscription_calls": 7
+  },
   {
    "objective_id": "bench-long_jobqueue-01f337",
    "runs": 38,
    "cost_usd": 0.021111,
    "succeeded": 38,
    "subscription_calls": 11
-  },
-  {
-   "objective_id": "bench-debug_cache_bug-b2977f",
-   "runs": 1,
-   "cost_usd": 0.0,
-   "succeeded": 1,
-   "subscription_calls": 1
-  },
-  {
-   "objective_id": "bench-coding_roman-ddbb40",
-   "runs": 8,
-   "cost_usd": 0.005067,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-debug_binary_search-3c04b7",
-   "runs": 4,
-   "cost_usd": 0.001578,
-   "succeeded": 4,
-   "subscription_calls": 1
-  },
-  {
-   "objective_id": "bench-coding_eventbus-00197d",
-   "runs": 8,
-   "cost_usd": 0.003642,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-debug_cache_bug-32acf2",
-   "runs": 8,
-   "cost_usd": 0.004489,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-coding_intervals-7d183e",
-   "runs": 4,
-   "cost_usd": 0.001451,
-   "succeeded": 4,
-   "subscription_calls": 1
-  },
-  {
-   "objective_id": "bench-debug_cache_bug-74d359",
-   "runs": 8,
-   "cost_usd": 0.004595,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-coding_wordwrap-ec51d4",
-   "runs": 8,
-   "cost_usd": 0.010014,
-   "succeeded": 7,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-debug_binary_search-633c78",
-   "runs": 4,
-   "cost_usd": 0.001763,
-   "succeeded": 4,
-   "subscription_calls": 1
-  },
-  {
-   "objective_id": "bench-coding_roman-70fc7b",
-   "runs": 8,
-   "cost_usd": 0.004078,
-   "succeeded": 8,
-   "subscription_calls": 2
-  },
-  {
-   "objective_id": "bench-long_depres-6809b2",
-   "runs": 46,
-   "cost_usd": 0.082941,
-   "succeeded": 45,
-   "subscription_calls": 4
   }
  ],
  "provider_health": [
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Novita",
-   "n": 8,
-   "avg_latency_s": 0.0,
-   "max_latency_s": 0.0,
-   "avg_cost_usd": 0.002257,
+   "n": 22,
+   "avg_latency_s": 5.49,
+   "max_latency_s": 120.8,
+   "avg_cost_usd": 0.00323,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 1626,
-   "avg_latency_s": 5.77,
+   "n": 1753,
+   "avg_latency_s": 6.04,
    "max_latency_s": 373.3,
-   "avg_cost_usd": 0.000927,
+   "avg_cost_usd": 0.001036,
    "ignored": false
   },
   {
@@ -14893,10 +15491,10 @@
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 75,
-   "avg_latency_s": 4.84,
-   "max_latency_s": 71.1,
-   "avg_cost_usd": 0.001428,
+   "n": 298,
+   "avg_latency_s": 5.08,
+   "max_latency_s": 211.1,
+   "avg_cost_usd": 0.00215,
    "ignored": false
   },
   {
@@ -14906,6 +15504,15 @@
    "avg_latency_s": 4.47,
    "max_latency_s": 16.1,
    "avg_cost_usd": 0.000174,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Morph",
+   "n": 1,
+   "avg_latency_s": 0.0,
+   "max_latency_s": 0.0,
+   "avg_cost_usd": 0.000155,
    "ignored": false
   },
   {
@@ -14929,10 +15536,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 1884,
-   "avg_latency_s": 7.54,
-   "max_latency_s": 251.7,
-   "avg_cost_usd": 0.000625,
+   "n": 2488,
+   "avg_latency_s": 7.33,
+   "max_latency_s": 266.5,
+   "avg_cost_usd": 0.000649,
    "ignored": false
   },
   {
@@ -14987,6 +15594,24 @@
    "avg_latency_s": 34.96,
    "max_latency_s": 134.0,
    "avg_cost_usd": 0.001592,
+   "ignored": false
+  },
+  {
+   "model": "google/gemini-3.1-flash-lite",
+   "provider": "Google AI Studio",
+   "n": 16,
+   "avg_latency_s": 8.01,
+   "max_latency_s": 8.7,
+   "avg_cost_usd": 0.003706,
+   "ignored": false
+  },
+  {
+   "model": "google/gemini-3.8-flash",
+   "provider": "Google AI Studio",
+   "n": 51,
+   "avg_latency_s": 14.71,
+   "max_latency_s": 23.8,
+   "avg_cost_usd": 0.020775,
    "ignored": false
   },
   {
@@ -15139,9 +15764,23 @@
    "title": "Full senior oversight measured on the job queue: 17/17, 9/9 tasks first try, $1.16 nominal, 38k frontier tokens",
    "text": "Owner's decision: Fable reviews every plan (medium/large), guides every struggling attempt, diagnoses integration failures; Opus evaluates every accepted task. On the job queue (parallel): 17/17 in 5.5 min, $1.156 nominal (Fable plan review $0.27; Opus plan $0.26; Opus 9 reviews $0.63), 38k frontier tokens, $0.018 API. All nine tasks passed on the first attempt, so no guidance calls were needed. Previous cost-mode run: 17/17, $0.237, 12.7k frontier tokens. Opus alone: 17/17, $0.80, 174k frontier tokens.",
    "changed": "Oversight mode is the default now. Reading: it costs about 5x the cost mode in nominal subscription on a task that needed no guidance, and sits above Opus alone in nominal dollars while still using 4.6x fewer frontier tokens. Its value is on work that struggles, where the earlier defaults left the senior models out; config/policies.yaml review.auto_accept: evidence and escalation.plan_review_profiles: [] switch back to cost mode."
+  },
+  {
+   "date": "2026-10-03",
+   "suite": "uidesign2",
+   "title": "UI design: the pipeline built all three pages to a passing audit with about 5% of the frontier tokens Opus alone used",
+   "text": "Three page builds from a DESIGN.md (marketing home, pricing, app dashboard), scored by the design audit (required files, browser layout probe at 390/834/1440, DESIGN.md adherence, Gemini 3.8 Flash auditor with a strict definition of material). Pipeline 3/3 (one small-profile objective each; 42.7 min total, $0.45 API, $1.84 nominal, 50k frontier tokens). Opus alone 3/3 (13.3 min, $2.52 nominal, 930k frontier tokens). Fable alone 3/3 after one re-run (uidesign3: the uidesign2 dashboard row was a scorer-v2 artefact), $8.4 nominal, 1.0M frontier tokens. One cheap worker alone 1/3 (0.8, 0.8, 1.0): its failures were real (a stray colour, a dangling aria-describedby, heading order). Per page the pipeline used 17k frontier tokens vs 310k for Opus alone (18x fewer) at 73% of Opus's nominal cost, and was 3.2x slower.",
+   "changed": "Scorer went v1 -> v3 during the work, each time from a measured false positive: page content read as colours (order ids), then id selectors read as colours (#add-transaction); colours are now read from CSS declaration values only. The lone-worker arm used the Q&A model with a 4k cap for a page build (file truncated into the answer): fixed. A worker's run_command timeout overflowed the OS poll and crashed a benchmark process: clamped. All three recorded in bench_notes as caveats."
   }
  ],
  "lessons": [
+  {
+   "capability": "design.frontend",
+   "task_class": "feature_coding",
+   "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
+   "count": 5,
+   "origin": "review:design.frontend:final"
+  },
   {
    "capability": "coding_worker",
    "task_class": "test_writing",
@@ -15155,6 +15794,13 @@
    "text": "worker failed: tool loop exceeded 30 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
    "count": 3,
    "origin": "review:coding_worker:final"
+  },
+  {
+   "capability": "design.frontend",
+   "task_class": "feature_coding",
+   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
+   "count": 3,
+   "origin": "review:design.frontend:final"
   },
   {
    "capability": "coding_worker",
@@ -15176,6 +15822,13 @@
    "text": "The implementation in intervals.py is correct against the spec: it normalises reversed intervals before sorting (so order is right), uses `start <= last_end` for the touching case, returns a new list, and never mutates the input. All 15 tests pass. However, the acceptance criteria are not met becaus",
    "count": 2,
    "origin": "review:debug_worker:screener"
+  },
+  {
+   "capability": "design.frontend",
+   "task_class": "feature_coding",
+   "text": "worker failed: tool loop exceeded 36 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
+   "count": 2,
+   "origin": "review:design.frontend:final"
   },
   {
    "capability": "debug_worker",
@@ -15204,30 +15857,59 @@
    "text": "The code in the diff looks correct and covers every acceptance criterion: Stack has push, pop, peek and is_empty, it stores items in a list, and pop/peek on an empty stack raise IndexError with the exact messages. I can't accept it yet because the harness recorded no test run (executed=0). Your own ",
    "count": 1,
    "origin": "review:coding_worker"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "feature_coding",
-   "text": "Still not acceptable, and this attempt ignored the previous instructions. Problems: (1) No test run was recorded again (executed=0). You did not paste the output or exit codes of the two commands you were asked to run. (2) I read /Users/rigs/Desktop/mix-agents/stack.py directly and the file does not",
-   "count": 1,
-   "origin": "review:coding_worker"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "feature_coding",
-   "text": "The code in the diff looks correct. It has class Stack with a list attribute `items`, uses LIFO order through append/pop, and raises IndexError with the exact messages 'pop from empty stack' and 'peek from empty stack'. is_empty returns a bool, there are no imports, and every method has a docstring.",
-   "count": 1,
-   "origin": "review:coding_worker"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "feature_coding",
-   "text": "The stack.py diff looks correct against every acceptance criterion. It defines class Stack with an `items` list. push appends and returns None. pop and peek follow LIFO order and raise IndexError with the exact messages 'pop from empty stack' and 'peek from empty stack'. is_empty returns `len(self.i",
-   "count": 1,
-   "origin": "review:coding_worker"
   }
  ],
  "commits": [
+  {
+   "hash": "f48bf20",
+   "date": "2026-10-03",
+   "subject": "run_command: clamp the model-chosen timeout and catch overflow (a huge value crashed a benchmark process); fonts/radii matched on raw text again"
+  },
+  {
+   "hash": "0d70d69",
+   "date": "2026-10-03",
+   "subject": "design-audit-v3: colours read from CSS declaration values only (id selectors such as #add-x are not colours); caveat for the v2 artefact"
+  },
+  {
+   "hash": "2d63e58",
+   "date": "2026-10-02",
+   "subject": "design-audit-v2: HTML colour scan limited to styling; lone-worker arm uses the coder model with headroom for design tasks; caveats for the two v1 artefacts"
+  },
+  {
+   "hash": "2812372",
+   "date": "2026-10-02",
+   "subject": "Design department Phase D: design_audit benchmark scoring + uidesign tasks (DESIGN.md fixtures), department-aware bench arms, chat routes design builds to the design department (needs DESIGN.md), uidesign on demand in improve"
+  },
+  {
+   "hash": "46f49ee",
+   "date": "2026-10-02",
+   "subject": "docs: Phase C measurements in the decision log"
+  },
+  {
+   "hash": "7feea4f",
+   "date": "2026-10-02",
+   "subject": "Design department Phase C: design objectives through the Manager loop (department pack, audit evidence with layout probe + screenshots + auditor, check_layout/check_tokens worker tools, round-cap self-heal, audit findings in retry feedback); true 390px frames; proven: home page accepted on attempt 2 after two measured failures"
+  },
+  {
+   "hash": "077f5d3",
+   "date": "2026-10-02",
+   "subject": "Design department Phase B: tokens + local preview renderer, DESIGN.md brief composer/validator with guarded Opus refinement, browser interview (dashboard page + API) and fleet.py design; proven end to end on linear.app"
+  },
+  {
+   "hash": "1367879",
+   "date": "2026-10-02",
+   "subject": "Design department Phase A: departments registry (engineering moved, zero behaviour change), design pack with vendored MIT rubrics + 74-file DESIGN.md catalogue, image parts in provider layer, headless Chrome screenshot tool, design capabilities; real Gemini round trip passed"
+  },
+  {
+   "hash": "5e6445f",
+   "date": "2026-10-02",
+   "subject": "docs: design department organisation proposal (for decision)"
+  },
+  {
+   "hash": "132a246",
+   "date": "2026-10-01",
+   "subject": "oversight1 measured; finding; decision log; report"
+  },
   {
    "hash": "a7c2aaf",
    "date": "2026-10-01",
@@ -15864,7 +16546,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 146,
+ "test_count": 180,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

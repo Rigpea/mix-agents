@@ -129,6 +129,7 @@ suite taught us goes in `config/bench_findings.yaml` and the decision log in `do
 | small coding tasks (12) | 12/12, $0.08-0.11 nominal, 6-9k frontier tokens, 1.5-2 min | 12/12, $0.17, 59k, 0.5 min |
 | long tasks (3, 42 hidden tests) | 42/42, 30-87% of Opus's nominal cost, 7-14x fewer frontier tokens, 1.8-4x slower | 42/42 |
 | short Q&A | explanations and maths on the cheap tier at near-zero cost; design routed to Opus | |
+| UI pages from a DESIGN.md (3) | 3/3 audit pass, 73% of Opus's nominal cost, 18x fewer frontier tokens, 3.2x slower, $0.15 API per page | 3/3 |
 
 Use Opus alone (plain Claude Code) when wall-clock time on a small task is all that matters. Use the fleet when you want
 frontier usage stretched 7-14x, hard spending caps, verified evidence, resumability, and the work done in a worktree.

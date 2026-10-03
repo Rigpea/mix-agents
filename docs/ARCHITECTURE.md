@@ -706,3 +706,13 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   Flash with a strict "material" definition; evidence is kept per attempt
   under state/local/design_evidence, never in the branch; an attempt that
   dies on the round cap gives the next attempt 1.5x rounds (ceiling 60).
+- **2026-10-03** **Design department, Phase D (benchmark) measured:** three
+  page builds from a DESIGN.md, four arms, design-audit scoring. Pipeline
+  3/3 with 50k frontier tokens ($1.84 nominal, $0.45 API, 43 min); Opus
+  alone 3/3 with 930k (18x more; $2.52, 13 min); Fable alone 3/3 with 1.0M
+  ($8.4, 19 min, one row re-run after a scorer artefact); one cheap worker
+  1/3 on real defects. Decisions: colours are read from CSS declaration
+  values only (two false positives measured); the lone-worker arm uses the
+  coder model with 8k headroom for page builds; run_command timeouts are
+  clamped; uidesign tasks run on demand like long ones. Caveats and the
+  scorer version are recorded per row so the learner compares like with like.
