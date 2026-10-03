@@ -10,6 +10,12 @@ direct_max_turns: 60
 required_files:
 - dashboard.html
 - style.css
+taste_rubric:
+- 'Clear visual hierarchy: one dominant headline, then sections you can scan in order without reading'
+- 'Consistent spacing rhythm: section gaps and card paddings look deliberate and even, nothing cramped or floating'
+- 'Restraint: a single accent colour used for actions only; no decorative gradients, badges or icon spam'
+- 'Typography quality: headline fits its container without awkward wraps, body text has a comfortable measure and size'
+- 'Would ship: a product team could put this page in front of customers without a redesign pass'
 prompt: 'Build the main dashboard screen for Ledgerly (small-business bookkeeping) as dashboard.html + style.css: a top bar
   with brand, search input (labelled) and a primary action, a left sidebar with six sections and the current one marked with
   aria-current, three stat cards with tabular numbers, a transactions table (8 rows, status badges, right-aligned amounts),

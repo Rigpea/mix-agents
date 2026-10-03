@@ -35,7 +35,7 @@ def test_registry_lists_both_departments_and_rejects_unknown():
 
 def test_design_pack_roles_prompts_and_rubrics():
     d = load_department("design")
-    assert d.worker_roles == ("design.extractor", "design.frontend", "design.auditor")
+    assert d.worker_roles == ("design.extractor", "design.frontend", "design.frontend_vision", "design.auditor")
     assert d.evidence == "audit" and d.default_worker_role == "design.frontend"
     assert "senior_engineer" in d.plan_roles and "technical_ceo" not in d.plan_roles
     # distilled checklists are appended to the worker prompts; Claude roles are shared with engineering

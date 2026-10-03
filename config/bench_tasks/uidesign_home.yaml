@@ -10,6 +10,12 @@ direct_max_turns: 60
 required_files:
 - index.html
 - style.css
+taste_rubric:
+- 'Clear visual hierarchy: one dominant headline, then sections you can scan in order without reading'
+- 'Consistent spacing rhythm: section gaps and card paddings look deliberate and even, nothing cramped or floating'
+- 'Restraint: a single accent colour used for actions only; no decorative gradients, badges or icon spam'
+- 'Typography quality: headline fits its container without awkward wraps, body text has a comfortable measure and size'
+- 'Would ship: a product team could put this page in front of customers without a redesign pass'
 prompt: 'Build the marketing home page for Harbor (a shipping-insurance product) as index.html + style.css: a navigation bar
   (brand, four links, one action), a hero with a headline of at most 3 lines, a lede and two CTAs, a three-card feature grid,
   a proof band with three numbers, a CTA band and a footer with legal links. Plain HTML, CSS and JavaScript only (no frameworks,

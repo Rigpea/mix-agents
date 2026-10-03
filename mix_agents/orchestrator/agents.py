@@ -113,6 +113,18 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
     system = task.get("system") or ("You are a careful software engineer. Be concise."
                                     + lessons_block(fleet.telemetry, capability, task.get("task_class")))
     messages = [Message("system", system), Message("user", task["prompt"])]
+    override = task.get("_capability_override")
+    attachments = [Path(a) for a in (task.get("_attachments") or []) if Path(a).exists()]
+    if override and attachments:
+        from mix_agents.providers import image_part_from_file, text_part
+        parts = [text_part(task["prompt"])]
+        for a in attachments[:2]:
+            try:
+                parts += [text_part(f"Screenshot {a.name}:"), image_part_from_file(a)]
+            except (ValueError, OSError):
+                pass
+        messages[1] = Message("user", parts)
+        capability = override          # a vision-capable candidate set; role accounting (attempts, chain) is unchanged
     loop = asyncio.get_running_loop()
     runner = None
     sandbox_path = task.get("sandbox")

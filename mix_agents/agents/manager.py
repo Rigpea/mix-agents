@@ -358,6 +358,9 @@ class ManagerAgent(BaseAgent):
         summary: dict[str, Any] = {"objective_id": obj_id, "tasks": {}, "status": "running", "profile": profile.name}
         checkpoint = self.fleet.store.get_objective(obj_id) if hasattr(self.fleet.store, "get_objective") else None
         resuming = bool(checkpoint and checkpoint.get("status") not in ("succeeded",) and checkpoint.get("plan"))
+        if resuming and not obj.get("department") and (checkpoint.get("spec") or {}).get("department"):
+            obj["department"] = checkpoint["spec"]["department"]          # a resumed design objective stays a design objective
+            self.department = load_department(obj["department"])
         done: dict[str, str] = dict(checkpoint["done"]) if resuming else {}
         replans = int(checkpoint["replans"]) if resuming else 0
         # a profile may tighten but never loosen the global per-objective cap
@@ -674,6 +677,14 @@ class ManagerAgent(BaseAgent):
             feedback, prior = verdict.feedback, output
             if self.dept.evidence == "audit" and evidence and evidence.get("test_output"):
                 feedback += "\n\nHarness audit of your attempt (fix every material finding; run check_layout/check_tokens before finishing):\n" + evidence["test_output"]
+                shots = [s for s in (evidence.get("shots") or []) if s.endswith(("-desktop.png", "-mobile.png"))][:2]
+                if shots and evidence.get("audit_verdict") == "FAIL":
+                    # a text-only worker cannot see what the auditor saw: the fix attempt goes to a vision-capable worker
+                    # with the screenshots attached (measured 2026-10-02: two objectives failed on layout the worker could not see)
+                    spec["_attachments"], spec["_capability_override"] = shots, "design.frontend_vision"
+                    feedback += "\n\nThe screenshots of your attempt at desktop and mobile width are attached: look at them before editing."
+                else:
+                    spec.pop("_attachments", None); spec.pop("_capability_override", None)
             if attempt >= self.policy.max_attempts:
                 t.status, t.error = "failed", f"attempt cap {self.policy.max_attempts} reached; last feedback: {feedback}"
                 final = {"status": "failed", "role": role, "attempts": attempt, "feedback": t.error, "task_id": t.id}

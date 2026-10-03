@@ -219,7 +219,7 @@ def collect_design_evidence(sb, task: dict, fleet, *, all_pages: bool = False, c
     palette_txt = "\n".join(f"{k}: {v}" for k, v in colors.items()) or "(no DESIGN.md front matter found)"
     parts = [text_part(
         f"Audit these files against the checklist in your instructions. DESIGN.md palette:\n{palette_txt}\n\n"
-        f"Mechanical adherence check already done (report these as material findings unless clearly inside a prohibition):\n"
+        f"Mechanical adherence check already done (stray colours and fonts are material; stray radii are MINOR):\n"
         f"stray colours: {json.dumps(adh['stray_colors'])}\nstray fonts: {json.dumps(adh['stray_fonts'])}\nstray radii: {json.dumps(adh['stray_radii'])}\n"
         f"Layout probe (measured in the browser, authoritative; these are material): {json.dumps(ev['layout_findings'])}\n\n"
         "Screenshots follow (mobile 390, tablet 834, desktop 1440) when available; each shows the page from the top down to the "

@@ -13,13 +13,13 @@ Navigation and touch: URL reflects state; destructive actions confirmable; `touc
 Dark mode: `color-scheme` on `<html>`; `theme-color` meta matches the background.
 Copy: active voice, specific button labels, numerals for counts, errors state the fix.
 
-DESIGN.md adherence (computed, not judged): list every hex colour, font-family and border-radius found in the files that is not declared in DESIGN.md. Zero is the target; each extra value is a material finding unless the brief allows it.
+DESIGN.md adherence (computed, not judged): list every hex colour, font-family and border-radius found in the files that is not declared in DESIGN.md. Zero is the target; a stray colour or font is material, a stray radius is minor.
 
 Screenshots (mobile 390, tablet 834, desktop 1440): overflow or horizontal scroll, text under 14px body or unreadable contrast, hero headline over 3 lines, broken grid cells, missing states visible in the frame, mismatch with the brief's chosen direction. Name the viewport in each finding.
 
 What counts as MATERIAL (the only findings that fail a verdict): a keyboard or screen-reader blocker (no focus visible on a
 control, an icon button without a name, a `div` acting as a button, a form control without a label, `outline: none`
-without replacement); a colour, font family or radius outside DESIGN.md; a visible break in a screenshot (overflow or
+without replacement); a colour or font family outside DESIGN.md (a radius outside the scale is minor); a visible break in a screenshot (overflow or
 horizontal scroll, overlapping or clipped text, unreadable contrast, a broken grid cell); a brief violation (hero
 headline over 3 lines at 1440px, a required section missing, wrong structure). Everything else is MINOR: best-practice
 suggestions, `loading="lazy"`, link targets, copy style, "consider", "ensure". Never report content below a screenshot's

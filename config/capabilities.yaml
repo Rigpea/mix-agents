@@ -122,6 +122,16 @@ capabilities:
         reasoning: false
         max_tokens: 8192
 
+  design.frontend_vision:
+    description: frontend fix attempts with the audit screenshots attached (vision + tools); used after an audit FAIL
+    candidates:
+      - model: google/gemini-3.8-flash
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 8192
+      - model: google/gemini-3.1-flash-lite
+        key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 8192
+
   design.auditor:
     description: design auditor; guidelines check (file:line), DESIGN.md token adherence, 3-viewport screenshot review (vision)
     candidates:

@@ -10,6 +10,12 @@ direct_max_turns: 60
 required_files:
 - pricing.html
 - style.css
+taste_rubric:
+- 'Clear visual hierarchy: one dominant headline, then sections you can scan in order without reading'
+- 'Consistent spacing rhythm: section gaps and card paddings look deliberate and even, nothing cramped or floating'
+- 'Restraint: a single accent colour used for actions only; no decorative gradients, badges or icon spam'
+- 'Typography quality: headline fits its container without awkward wraps, body text has a comfortable measure and size'
+- 'Would ship: a product team could put this page in front of customers without a redesign pass'
 prompt: 'Build the pricing page for Relay (a team messaging product) as pricing.html + style.css: navigation, a short header,
   three plan cards (Free, Team, Business) with the recommended plan emphasised by colour and weight rather than height, a
   feature comparison table with tabular numerals, an FAQ as a plain two-column list (not an accordion), and a footer. Plain

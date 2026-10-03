@@ -106,6 +106,8 @@ def create_app(fleet=None) -> FastAPI:
     @app.get("/design", response_class=HTMLResponse)
     @app.get("/design/{sid}", response_class=HTMLResponse)
     def design_page(sid: str | None = None):
+        if sid == "evidence":          # /design/evidence is the evidence browser, not an interview session
+            return (STATIC.parent / "design_evidence.html").read_text()
         return (STATIC.parent / "design.html").read_text()
 
     @app.get("/api/design/{sid}/state")
@@ -161,6 +163,27 @@ def create_app(fleet=None) -> FastAPI:
         from mix_agents.departments.design.brief import validate_design_md
         from mix_agents.departments.design.tokens import DesignTokens
         return validate_design_md(s.compose(), palette=s.current_tokens().palette())
+
+    # ---- design evidence browser ------------------------------------------------------------------------------
+    from fastapi.responses import FileResponse, PlainTextResponse
+    from mix_agents.departments.design.evidence import list_evidence, resolve_file
+
+    @app.get("/design/evidence", response_class=HTMLResponse)
+    def design_evidence_page():
+        return (STATIC.parent / "design_evidence.html").read_text()
+
+    @app.get("/api/design/evidence")
+    def design_evidence():
+        return {"objectives": list_evidence()}
+
+    @app.get("/api/design/evidence/file")
+    def design_evidence_file(path: str):
+        p = resolve_file(path)
+        if p is None:
+            raise HTTPException(404, "no such evidence file")
+        if p.suffix == ".md":
+            return PlainTextResponse(p.read_text(encoding="utf-8", errors="replace"))
+        return FileResponse(str(p), media_type="image/png")
 
     @app.get("/api/report")
     def api_report():

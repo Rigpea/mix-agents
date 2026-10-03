@@ -1,0 +1,46 @@
+"""Headless walk of the design interview through its Python API with the real fleet: catalogue direction, dials, constraints,
+approval with the Opus lead pass. Prints whether the lead rewrite was accepted and the receipt. No browser needed.
+
+    env -u ANTHROPIC_API_KEY env -u CLAUDECODE uv run python scripts/design_interview_smoke.py [--repo DIR] [--base stripe]
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from mix_agents.departments.design.interview import InterviewSession  # noqa: E402
+from mix_agents.orchestrator.app import build_fleet_context  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(); ap.add_argument("--repo"); ap.add_argument("--base", default="stripe"); ap.add_argument("--no-lead", action="store_true")
+    a = ap.parse_args()
+    fleet = build_fleet_context()
+    since = fleet.telemetry._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")[0]["m"]
+    repo = a.repo or tempfile.mkdtemp(prefix="mix-interview-smoke-")
+    s = InterviewSession.create(repo, fleet=fleet, product="Harbor")
+    s.answer("kind", {"kind": "marketing", "product": "Harbor"})
+    s.answer("references", {"urls": [], "images": [], "code": False})
+    s.answer("direction", {"base_slug": a.base, "mix": {}})
+    s.answer("dials", {"variance": 6, "density": 5, "motion": 4, "theme": "light"})
+    s.answer("constraints", {"stack": "plain", "fonts": "", "brand_colors": {}, "a11y": "AA", "viewports": [390, 834, 1440],
+                             "nogo": "no carousels; no stock photography", "lead_refine": not a.no_lead})
+    out = s.approve()
+    print("session", s.brief.id, "->", out["design_md"])
+    lead = out.get("lead")
+    print("lead refinement:", "off" if lead is None else ("ACCEPTED" if lead.get("accepted") else f"rejected: {lead.get('problems')} (kept at {lead.get('rejected_path')})"))
+    print("validation:", out.get("validation") or "clean")
+    rows = fleet.telemetry._rows("SELECT runtime_kind, agent_role, model, input_tokens, output_tokens, cost_usd, nominal_cost_usd, final_status FROM executions WHERE id > ?", (since,))
+    for r in rows:
+        print(f"  {r['runtime_kind']:12s} {r['agent_role']:18s} {r['model'][:28]:28s} in={r['input_tokens']:>6} out={r['output_tokens']:>5} "
+              f"{'$%.5f' % (r['cost_usd'] or 0) if r['runtime_kind']=='api' else 'sub ~$%.4f' % (r['nominal_cost_usd'] or 0)} {r['final_status']}")
+    return 0 if (lead is None or lead.get("accepted")) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

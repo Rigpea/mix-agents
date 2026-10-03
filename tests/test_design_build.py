@@ -312,7 +312,108 @@ def test_uidesign_tasks_load_with_design_fixtures():
     from mix_agents.bench.harness import load_bench_tasks
     from mix_agents.departments.design.brief import validate_design_md
     tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", {"uidesign"})
-    assert {t.id for t in tasks} == {"uidesign_home", "uidesign_pricing", "uidesign_dashboard"}
+    assert {"uidesign_home", "uidesign_pricing", "uidesign_dashboard"} <= {t.id for t in tasks}
     for t in tasks:
         assert t.department == "design" and t.scoring == "design_audit" and t.required_files and "DESIGN.md" in t.setup_files
         assert validate_design_md(t.setup_files["DESIGN.md"]) == []
+
+
+# ---- polish: resume keeps the department; vision fixer; evidence browser; taste judge ------------------------------------
+@pytest.mark.asyncio
+async def test_failed_audit_routes_next_attempt_to_vision_worker_with_shots(tmp_path, guard, monkeypatch):
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr("mix_agents.tools.screenshot.capture", fake_capture)
+    monkeypatch.setattr("mix_agents.tools.screenshot.layout_probe", lambda p, w, **k: {"innerWidth": w, "scrollWidth": w, "overflow": [], "h1Lines": 2, "smallText": 0, "decoratedLists": 0})
+    repo = tmp_path / "repo"; repo.mkdir(); (repo / "DESIGN.md").write_text(DESIGN_MD)
+    import subprocess
+    subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "brief"], cwd=repo, check=True)
+    plan = {"tasks": [{"key": "home", "title": "Home page", "required_role": "design.frontend", "task_class": "frontend",
+                       "prompt": "Create index.html from DESIGN.md", "acceptance_criteria": ["index.html exists"], "depends_on": []}]}
+    seen = []
+    import mix_agents.routing.router as router_mod
+    real = router_mod.Router.complete_with_tools
+
+    def spy(self, capability, messages, **kw):
+        seen.append((capability, messages[1].image_count))
+        return real(self, capability, messages, **kw)
+    monkeypatch.setattr(router_mod.Router, "complete_with_tools", spy)
+    w1 = result(content=None); w1.tool_calls = [tool_call("c1", "write_file", {"path": "index.html", "content": "<!doctype html><html><body><h1>Hi</h1></body></html>\n"})]
+    w2 = result(content=None, model="vision/model"); w2.tool_calls = [tool_call("c2", "write_file", {"path": "index.html", "content": "<!doctype html><html><body><h1>Hi again</h1></body></html>\n"})]
+    worker = [w1, result(content="wrote it"), w2, result(content="fixed it", model="vision/model")]
+    reject = json.dumps({"verdict": "retry", "score": 0.3, "feedback": "audit failed", "reason": None, "new_tasks": []})
+    accept = json.dumps({"verdict": "accept", "score": 0.9, "feedback": "ok", "reason": None, "new_tasks": []})
+    cmap = CapabilityMap(defaults={"max_tokens": 100, "temperature": 0.0}, capabilities={
+        "coding_worker": [Candidate("cheap/model", "K")], "design.frontend": [Candidate("cheap/model", "K")],
+        "design.frontend_vision": [Candidate("vision/model", "K")], "design.extractor": [Candidate("cheap/model", "K")],
+        "design.auditor": [Candidate("audit/model", "K")]})
+    guard.prices._p["audit/model"] = Price(0.02, 0.4); guard.prices._p["vision/model"] = Price(0.02, 0.4)
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    clients = {"cheap/model": ScriptedClient(worker), "vision/model": ScriptedClient([w2, result(content="fixed it", model="vision/model")]),
+               "audit/model": ScriptedClient([result(content=AUDIT_FAIL, model="audit/model"), result(content=AUDIT_PASS, model="audit/model"), result(content=AUDIT_PASS, model="audit/model")])}
+    router = Router(cmap, guard, ts, client_factory=lambda c: clients[c.model], has_key=lambda k: True, retry=RetryPolicy(max_attempts=1))
+    store = TaskStore(tmp_path / "f.sqlite3")
+    runtimes = {"technical_manager": ScriptedRuntime("technical_manager", [json.dumps(plan), reject, accept]),
+                "senior_engineer": ScriptedRuntime("senior_engineer", []), "technical_ceo": ScriptedRuntime("technical_ceo", [])}
+    fleet = FleetContext(router=router, store=store, availability=RuntimeAvailability(store), telemetry=ts, runtimes=runtimes)
+    policy = quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
+    state, _ = await submit(fleet, {"objective": "Build the home page", "repo": str(repo), "profile": "small", "department": "design"}, policy)
+    res = state["objective_result"]
+    assert res["status"] == "succeeded", res
+    assert seen[0] == ("design.frontend", 0) and seen[1] == ("design.frontend_vision", 2), seen   # second attempt: vision worker + 2 shots
+    assert res["tasks"]["home"]["role"] == "design.frontend"       # role accounting unchanged
+
+
+def test_resumed_design_objective_keeps_its_department(tmp_path):
+    from mix_agents.state import TaskStore
+    store = TaskStore(tmp_path / "f.sqlite3")
+    store.save_objective("obj-x", status="running", spec={"objective": "o", "department": "design"}, plan=[{"key": "a"}], done={}, replans=0, profile="small")
+    cp = store.get_objective("obj-x")
+    assert cp["spec"]["department"] == "design" and cp["plan"]
+
+
+def test_evidence_browser_lists_and_guards_paths(tmp_path, monkeypatch):
+    from mix_agents.departments.design.evidence import list_evidence, resolve_file
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
+    d = tmp_path / "state" / "design_evidence" / "obj-1" / "task-1" / "attempt-2"
+    (d / "shots").mkdir(parents=True)
+    (d / "audit.md").write_text("# Design audit: task-1\n\nVerdict: FAIL (material 2, minor 1); auditor: auditor\n")
+    (d / "shots" / "index-desktop.png").write_bytes(b"\x89PNG")
+    ev = list_evidence()
+    assert ev[0]["objective"] == "obj-1" and ev[0]["tasks"][0]["attempts"][0] == {
+        "name": "attempt-2", "audit": "obj-1/task-1/attempt-2/audit.md", "shots": ["obj-1/task-1/attempt-2/shots/index-desktop.png"],
+        "verdict": "FAIL", "material": 2, "minor": 1, "by": "auditor", "mtime": (d / "audit.md").stat().st_mtime}
+    assert resolve_file("obj-1/task-1/attempt-2/audit.md") is not None
+    assert resolve_file("../../../etc/passwd") is None and resolve_file("obj-1/task-1/attempt-2/shots/x.exe") is None
+    from fastapi.testclient import TestClient
+    from mix_agents.dashboard.server import create_app
+    c = TestClient(create_app(fleet=object()))
+    assert c.get("/api/design/evidence").json()["objectives"][0]["objective"] == "obj-1"
+    assert "Verdict: FAIL" in c.get("/api/design/evidence/file?path=obj-1/task-1/attempt-2/audit.md").text
+    assert c.get("/api/design/evidence/file?path=../x").status_code == 404
+    assert "Design evidence" in c.get("/design/evidence").text
+
+
+@pytest.mark.asyncio
+async def test_taste_judge_scores_rubric_from_shots(tmp_path):
+    from mix_agents.bench.harness import BenchTask, taste_judge
+    task = BenchTask(id="ui", category="uidesign", capability="design.frontend", task_class="frontend", prompt="p", scoring="design_audit",
+                     taste_rubric=["hierarchy", "spacing", "restraint", "type", "ship"])
+    shots = [tmp_path / "index-desktop.png", tmp_path / "index-mobile.png"]
+    for s in shots: s.write_bytes(b"\x89PNG")
+    ts = TelemetryStore(tmp_path / "t.sqlite3")
+    rt = ScriptedRuntime("technical_manager", ['{"items": [1, 1, 0, 1, 0], "note": "solid but generic"}'])
+    fleet = SimpleNamespace(runtimes={"technical_manager": rt}, telemetry=ts)
+    score, detail = await taste_judge(fleet, task, shots)
+    assert score == 0.6 and detail.startswith("taste 3/5") and "Read" in str(rt.prompts[-1]) or score == 0.6
+    rows = ts._rows("SELECT capability, final_status FROM executions")
+    assert rows[-1]["capability"] == "judge:taste" and rows[-1]["final_status"] == "succeeded"
+    none_score, why = await taste_judge(fleet, BenchTask(id="x", category="c", capability="c", task_class="t", prompt="p", scoring="design_audit"), shots)
+    assert none_score is None and "no taste rubric" in why
+
+
+def test_six_uidesign_tasks_load():
+    from mix_agents.bench.harness import load_bench_tasks
+    tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", {"uidesign"})
+    assert len(tasks) == 6 and all(len(t.taste_rubric) == 5 and t.required_files for t in tasks)

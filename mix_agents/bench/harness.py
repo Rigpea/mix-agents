@@ -70,6 +70,7 @@ class BenchTask:
     direct_max_turns: int = 40      # Claude Code turn budget for the frontier-alone arms on hidden-test tasks
     department: str = "engineering" # which department pack the pipeline arm runs (design: audit evidence instead of pytest)
     required_files: list[str] = field(default_factory=list)   # design_audit scoring: files that must exist (else score 0)
+    taste_rubric: list[str] = field(default_factory=list)     # design_audit: optional blind taste judgement (secondary, never pass/fail)
 
 
 @dataclass
@@ -90,6 +91,8 @@ class BenchResult:
     detail: str = ""
     answer_excerpt: str = ""
     scorer: str = ""          # how the score was produced; rubric runs: RUBRIC_SCORER (older rows without it = coverage only)
+    taste: float | None = None   # design tasks: blind taste rubric score from the screenshots (secondary; see TASTE_JUDGE)
+    taste_detail: str = ""
     tier: str = ""            # fleet Q&A runs: which tier answered, "cheap" or "frontier" (learned policy routing)
 
     def as_dict(self) -> dict:
@@ -274,6 +277,7 @@ async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox
 
 _PENDING_WORKER_ROW: dict[str, Any] = {}
 _PENDING_TIER: dict[str, str] = {}
+_PENDING_SHOTS: dict[str, list] = {}
 
 
 def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
@@ -311,6 +315,42 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     return "succeeded", res.content or ""
 
 
+TASTE_JUDGE = "taste-screenshots-v1"
+TASTE_SYSTEM = ("You are a senior product designer judging a built page from its screenshots, blind to who built it. For EACH rubric item "
+                "answer 1 (clearly true of this page) or 0. Be strict and literal; a page that is merely acceptable gets 0 on items about "
+                "quality. Answer with ONLY a JSON object: {\"items\": [0 or 1, ...] (same order as the rubric), \"note\": \"<= 30 words\"}")
+
+
+async def taste_judge(fleet, task: BenchTask, shots: list[Path], judge_role: str = "technical_manager") -> tuple[float | None, str]:
+    """Secondary, subjective metric: the judge (Opus by default) reads the desktop and mobile screenshots with its Read tool and
+    scores the taste rubric 0/1 per item. Never affects pass/fail; recorded beside the audit score so taste can be compared across
+    arms over many runs. Returns (None, reason) when it cannot run."""
+    if not task.taste_rubric or not shots or judge_role not in fleet.runtimes:
+        return None, "no taste rubric, shots or judge"
+    rt = fleet.runtimes[judge_role]
+    rec = ExecutionRecord(task_id=f"bench-{task.id}-taste", agent_role=judge_role, capability="judge:taste", model=rt.model, provider="claude_code",
+                          task_class="taste_judge", runtime_kind="subscription", cost_source="subscription", source="bench")
+    prompt = (f"Task given to the builder:\n{task.prompt[:1500]}\n\nRead these screenshot files with your Read tool and judge the page:\n"
+              + "\n".join(f"- {s}" for s in shots[:2]) + "\n\nRubric:\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(task.taste_rubric)))
+    try:
+        res = await rt.run_async(prompt, system_prompt=TASTE_SYSTEM, allowed_tools=["Read"], add_dirs=[s.parent for s in shots[:1]])
+    except RuntimeLimited:
+        fleet.telemetry.write(rec.finish("escalated", error="usage limit")); raise
+    except Exception as e:  # noqa: BLE001
+        fleet.telemetry.write(rec.finish("failed", error=str(e)[:200])); return None, f"judge error: {str(e)[:120]}"
+    rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
+    try:
+        d = parse_json_block(res.text or "")
+        items = [int(bool(x)) for x in d.get("items", [])][:len(task.taste_rubric)]
+        if not items:
+            raise ValueError("no items")
+    except (ValueError, TypeError) as e:
+        fleet.telemetry.write(rec.finish("failed", error=f"unparseable: {e}")); return None, "judge answer unparseable"
+    fleet.telemetry.write(rec.finish("succeeded"))
+    score = sum(items) / len(task.taste_rubric)
+    return round(score, 3), f"taste {sum(items)}/{len(task.taste_rubric)}: {str(d.get('note', ''))[:120]}"
+
+
 def score_design(sb, fleet, task: BenchTask, arm: str) -> tuple[float, str]:
     """Design-audit score for a workspace: required files present, then the same evidence the Manager uses (layout probe,
     DESIGN.md adherence, auditor). 1.0 only when the audit passes; each material finding costs MATERIAL_PENALTY."""
@@ -319,6 +359,7 @@ def score_design(sb, fleet, task: BenchTask, arm: str) -> tuple[float, str]:
     if missing:
         return 0.0, f"missing required files: {missing}"
     ev = collect_design_evidence(sb, {"id": f"bench-{task.id}-{arm}", "parent_id": f"bench-{task.id}"}, fleet, all_pages=True)
+    _PENDING_SHOTS[task.id] = [Path(x) for x in (ev.get("shots") or []) if x.endswith(("-desktop.png", "-mobile.png"))]
     material = int(ev.get("audit_material") or 0)
     stray = sum(len(v) for v in (ev.get("stray_colors") or {}).values())
     lay = len(ev.get("layout_findings") or [])
@@ -348,6 +389,7 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
     sb = Sandbox.temp(prefix=f"mix-bench-{task.id}-{arm}-") if task.scoring in SANDBOXED else None
     t0 = time.monotonic()
     status, out, detail, score = "failed", "", "", 0.0
+    taste, taste_detail = None, ""
     try:
         if sb is not None:
             for rel, content in task.setup_files.items():
@@ -372,6 +414,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             score, detail = await _judge(fleet, task, out, judge_role)
         elif task.scoring == "design_audit":
             score, detail = await asyncio.get_running_loop().run_in_executor(None, lambda: score_design(sb, fleet, task, arm))
+            if task.taste_rubric and score > 0:
+                taste, taste_detail = await taste_judge(fleet, task, _PENDING_SHOTS.pop(task.id, []), judge_role)
         if task.scoring not in SANDBOXED and hasattr(ts, "set_score"):
             # Q&A arms: attach the measured score to the answering model's row so the ranker learns from it
             if arm == "fleet":
@@ -414,7 +458,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
     tier_used = _PENDING_TIER.pop(task.id, "") if arm == "fleet" else ""
     return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
                        status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),
-                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer, tier=tier_used)
+                       tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer, tier=tier_used,
+                       taste=taste, taste_detail=taste_detail[:200])
 
 
 def run_bench(fleet, policy, tasks: list[BenchTask], arms: tuple[str, ...] = ARMS, *, results_path: Path, log=print,

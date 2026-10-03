@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design evidence</title>
+<meta name="description" content="Audits and screenshots recorded by the design department's build loop and benchmark, per objective, task and attempt.">
+<style>
+:root{--surface:#fcfcfb;--surface-2:#f3f3f0;--line:#e2e1dc;--text:#0b0b0b;--text-2:#52514e;--muted:#8a8984;--accent:#2a78d6;--good:#008300;--bad:#e34948;--radius:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface:#1a1a19;--surface-2:#232322;--line:#34332f;--text:#fff;--text-2:#c3c2b7;--muted:#8f8e88;--accent:#6da7ec}}
+:root[data-theme="dark"]{--surface:#1a1a19;--surface-2:#232322;--line:#34332f;--text:#fff;--text-2:#c3c2b7;--muted:#8f8e88;--accent:#6da7ec}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}header a{color:var(--accent)}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+.obj{border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;background:var(--surface-2)}
+.obj>summary{padding:12px 14px;cursor:pointer;font-weight:600;display:flex;gap:12px;align-items:center}
+.task{padding:8px 14px 12px;border-top:1px solid var(--line)}.task b{font-size:13px}
+.att{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:13px}
+.v{padding:2px 9px;border-radius:999px;font-weight:600;font-size:12px}.PASS{background:#d8f3dc;color:#1b5e20}.FAIL{background:#fde2e1;color:#8e1a16}
+.shots{display:flex;gap:8px}.shots a img{height:90px;width:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:380px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.muted{color:var(--muted)}button{font:inherit;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>Design evidence</h1><div class="muted">audits and screenshots per objective, task and attempt · <a href="/">command center</a> · <a href="/design">interview</a></div></header>
+<main id="main">loading…</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const file = p => `/api/design/evidence/file?path=${encodeURIComponent(p)}`;
+fetch('/api/design/evidence').then(r => r.json()).then(d => {
+  const m = document.getElementById('main'); m.innerHTML = '';
+  if (!d.objectives.length) { m.textContent = 'No design evidence recorded yet. Run a design objective or the uidesign benchmark.'; return; }
+  for (const o of d.objectives) {
+    const det = document.createElement('details'); det.className = 'obj';
+    const when = o.mtime ? new Date(o.mtime * 1000).toLocaleString() : '';
+    det.innerHTML = `<summary>${esc(o.objective)} <span class="muted">${o.tasks.length} task(s) · ${esc(when)}</span></summary>`;
+    for (const t of o.tasks) {
+      const tv = document.createElement('div'); tv.className = 'task'; tv.innerHTML = `<b>${esc(t.task)}</b>`;
+      for (const a of t.attempts) {
+        const row = document.createElement('div'); row.className = 'att';
+        row.innerHTML = `<span>${esc(a.name)}</span>${a.verdict ? `<span class="v ${a.verdict}">${a.verdict} · material ${a.material} · minor ${a.minor}</span><span class="muted">by ${esc(a.by)}</span>` : '<span class="muted">no audit</span>'}
+          <span class="shots">${a.shots.map(s => `<a href="${file(s)}" target="_blank" rel="noopener"><img loading="lazy" src="${file(s)}" alt="${esc(s.split('/').pop())}"></a>`).join('')}</span>`;
+        if (a.audit) { const b = document.createElement('button'); b.textContent = 'audit'; const pre = document.createElement('pre'); pre.style.display = 'none';
+          b.onclick = async () => { if (pre.style.display === 'none') { pre.textContent = await fetch(file(a.audit)).then(r => r.text()); pre.style.display = 'block'; } else pre.style.display = 'none'; };
+          row.appendChild(b); tv.appendChild(row); tv.appendChild(pre); } else tv.appendChild(row);
+      }
+      det.appendChild(tv);
+    }
+    m.appendChild(det);
+  }
+});
+</script>
+</body>
+</html>
