@@ -177,3 +177,75 @@ notes:
   arm: worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING
   note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
   exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_home
+  arm: worker_direct:google/gemini-3.8-flash
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_settings
+  arm: worker_direct:google/gemini-3.8-flash
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_home
+  arm: worker_direct:moonshotai/kimi-k2.7-code
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_settings
+  arm: worker_direct:moonshotai/kimi-k2.7-code
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_home
+  arm: worker_direct:z-ai/glm-5.3-flashx
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models2
+  task_id: uidesign_settings
+  arm: worker_direct:z-ai/glm-5.3-flashx
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_home
+  arm: worker_direct:google/gemini-3.8-flash
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_settings
+  arm: worker_direct:google/gemini-3.8-flash
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_home
+  arm: worker_direct:moonshotai/kimi-k2.7-code
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_settings
+  arm: worker_direct:moonshotai/kimi-k2.7-code
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_home
+  arm: worker_direct:z-ai/glm-5.3-flashx
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true
+- suite: models3
+  task_id: uidesign_settings
+  arm: worker_direct:z-ai/glm-5.3-flashx
+  note: 'Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at
+    the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4.'
+  exclude_from_learning: true

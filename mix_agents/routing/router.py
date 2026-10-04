@@ -304,7 +304,7 @@ class Router:
             if not result.tool_calls:
                 total.retries = round_no
                 return result, total.finish("succeeded")
-            convo.append(Message("assistant", result.content, tool_calls=tuple(result.tool_calls)))
+            convo.append(Message("assistant", result.content, tool_calls=tuple(result.tool_calls), extra=result.replay_extra() or None))
             for call in result.tool_calls:
                 fn = call.get("function", {})
                 out = tool_executor(fn.get("name", ""), fn.get("arguments", "{}"))

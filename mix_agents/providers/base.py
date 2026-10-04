@@ -39,6 +39,8 @@ class Message:
     tool_calls: tuple | None = None      # assistant messages that requested tools (provider-format dicts)
     tool_call_id: str | None = None      # tool messages: which call this answers
     name: str | None = None              # tool messages: tool name
+    extra: tuple | None = None           # extra provider fields to replay verbatim (("reasoning_details", [...]),): reasoning
+                                         # models (Gemini 3, GLM, Kimi) need their thought signatures back with each tool turn
 
     @property
     def text(self) -> str:
@@ -63,6 +65,8 @@ class Message:
             d["tool_call_id"] = self.tool_call_id
         if self.name:
             d["name"] = self.name
+        for k, v in (self.extra or ()):
+            d[k] = v
         return d
 
 
@@ -99,6 +103,15 @@ class CompletionResult:
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     request_id: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
+
+    def replay_extra(self) -> tuple:
+        """Provider fields the assistant turn must carry when replayed (reasoning_details / reasoning), if any."""
+        msg = ((self.raw.get("choices") or [{}])[0].get("message") or {}) if isinstance(self.raw, dict) else {}
+        out = []
+        for k in ("reasoning_details", "reasoning"):
+            if msg.get(k):
+                out.append((k, msg[k]))
+        return tuple(out)
 
 
 class ProviderError(RuntimeError):

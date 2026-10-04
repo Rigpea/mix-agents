@@ -24,3 +24,18 @@ def test_policy_load(tmp_path):
     p = tmp_path / "policies.yaml"; p.write_text("tool_loop: {keep_recent_rounds: 3, elide_min_chars: 100}\n")
     pol = ToolLoopPolicy.load(p); assert (pol.keep_recent_rounds, pol.elide_min_chars) == (3, 100)
     (tmp_path / "empty.yaml").write_text(""); assert ToolLoopPolicy.load(tmp_path / "empty.yaml").keep_recent_rounds == 4
+
+
+def test_assistant_tool_turn_replays_reasoning_details():
+    """Reasoning models return reasoning_details with tool calls and need them back on the next turn."""
+    from mix_agents.providers import Message
+    from mix_agents.providers.base import CompletionResult
+    raw = {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [{"id": "c1"}],
+                                    "reasoning_details": [{"type": "reasoning.encrypted", "data": "abc"}]}}]}
+    res = CompletionResult(model="m", provider="p", content="", input_tokens=1, cached_tokens=0, output_tokens=1, cost_usd=0.0, latency_s=0.0,
+                           tool_calls=[{"id": "c1"}], raw=raw)
+    m = Message("assistant", res.content, tool_calls=tuple(res.tool_calls), extra=res.replay_extra() or None)
+    d = m.to_openai()
+    assert d["reasoning_details"] == [{"type": "reasoning.encrypted", "data": "abc"}] and d["tool_calls"] == [{"id": "c1"}]
+    plain = CompletionResult(model="m", provider="p", content="hi", input_tokens=1, cached_tokens=0, output_tokens=1, cost_usd=0.0, latency_s=0.0)
+    assert plain.replay_extra() == () and "reasoning_details" not in Message("assistant", "hi").to_openai()
