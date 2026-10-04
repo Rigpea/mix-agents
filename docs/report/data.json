@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-10-03 14:11:14",
+ "generated_at": "2026-10-04 01:38:59",
  "bench": {
   "summary": {
-   "runs": 567,
-   "excluded_runs": 23,
+   "runs": 601,
+   "excluded_runs": 47,
    "suites": [
     "improve-20261001-0232",
     "improve-20261001-0339",
@@ -43,6 +43,11 @@
     "long1",
     "long2",
     "long3",
+    "models1",
+    "models2",
+    "models3",
+    "models4",
+    "models5",
     "night1",
     "night1-fix",
     "night2-levers",
@@ -418,17 +423,99 @@
      }
     },
     "uidesign|worker_direct": {
-     "runs": 7,
-     "pass_rate": 0.286,
-     "avg_score": 0.714,
-     "avg_api_usd": 0.04024,
-     "avg_nominal_usd": 0.0291,
-     "avg_frontier_tokens": 7814,
-     "avg_cheap_tokens": 317737,
-     "avg_latency_s": 168.1,
+     "runs": 11,
+     "pass_rate": 0.273,
+     "avg_score": 0.745,
+     "avg_api_usd": 0.04322,
+     "avg_nominal_usd": 0.0503,
+     "avg_frontier_tokens": 15603,
+     "avg_cheap_tokens": 361762,
+     "avg_latency_s": 189.3,
      "statuses": {
-      "rounds_exhausted": 3,
-      "succeeded": 4
+      "rounds_exhausted": 6,
+      "succeeded": 5
+     }
+    },
+    "uidesign|worker_direct:google/gemini-3.8-flash": {
+     "runs": 8,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.05582,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 65166,
+     "avg_latency_s": 51.8,
+     "statuses": {
+      "budget_blocked": 3,
+      "rounds_exhausted": 2,
+      "succeeded": 3
+     }
+    },
+    "uidesign|worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 8,
+     "pass_rate": 0.25,
+     "avg_score": 0.25,
+     "avg_api_usd": 0.04079,
+     "avg_nominal_usd": 0.0179,
+     "avg_frontier_tokens": 7742,
+     "avg_cheap_tokens": 96663,
+     "avg_latency_s": 101.4,
+     "statuses": {
+      "budget_blocked": 3,
+      "succeeded": 5
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 8,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01057,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 17843,
+     "avg_latency_s": 72.0,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 7
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
      }
     }
    },
@@ -715,17 +802,99 @@
      }
     },
     "frontend|worker_direct": {
-     "runs": 7,
-     "pass_rate": 0.286,
-     "avg_score": 0.714,
-     "avg_api_usd": 0.04024,
-     "avg_nominal_usd": 0.0291,
-     "avg_frontier_tokens": 7814,
-     "avg_cheap_tokens": 317737,
-     "avg_latency_s": 168.1,
+     "runs": 11,
+     "pass_rate": 0.273,
+     "avg_score": 0.745,
+     "avg_api_usd": 0.04322,
+     "avg_nominal_usd": 0.0503,
+     "avg_frontier_tokens": 15603,
+     "avg_cheap_tokens": 361762,
+     "avg_latency_s": 189.3,
      "statuses": {
-      "rounds_exhausted": 3,
-      "succeeded": 4
+      "rounds_exhausted": 6,
+      "succeeded": 5
+     }
+    },
+    "frontend|worker_direct:google/gemini-3.8-flash": {
+     "runs": 8,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.05582,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 65166,
+     "avg_latency_s": 51.8,
+     "statuses": {
+      "budget_blocked": 3,
+      "rounds_exhausted": 2,
+      "succeeded": 3
+     }
+    },
+    "frontend|worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "frontend|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 8,
+     "pass_rate": 0.25,
+     "avg_score": 0.25,
+     "avg_api_usd": 0.04079,
+     "avg_nominal_usd": 0.0179,
+     "avg_frontier_tokens": 7742,
+     "avg_cheap_tokens": 96663,
+     "avg_latency_s": 101.4,
+     "statuses": {
+      "budget_blocked": 3,
+      "succeeded": 5
+     }
+    },
+    "frontend|worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "frontend|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 8,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01057,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 17843,
+     "avg_latency_s": 72.0,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 7
+     }
+    },
+    "frontend|worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
      }
     },
     "long_coding|fable_direct": {
@@ -849,7 +1018,7 @@
      }
     }
    },
-   "learning_runs": 544
+   "learning_runs": 554
   },
   "runs": [
    {
@@ -9923,6 +10092,550 @@
     "tokens_cheap": 21163,
     "detail": "audit PASS (minor 4, by auditor)",
     "note": null
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['index.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'google/gemini-3.8-flash OPENROUTER_KEY_VISUAL'; refresh)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['settings.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'google/gemini-3.8-flash OPENROUTER_KEY_VISUAL'; refresh)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['index.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING'; refre)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['settings.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING'; refre)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['index.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING'; refresh con)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models1",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING",
+    "score": 0.0,
+    "passed": false,
+    "status": "error",
+    "latency_s": 0.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "missing required files: ['settings.html', 'style.css'] (after error: all candidates for 'design.frontend' failed: no price entry for 'z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING'; refresh con)",
+    "note": "Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 2.8,
+    "api_cost_usd": 0.00178,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2206,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 24.0,
+    "api_cost_usd": 0.02702,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 30995,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 92.5,
+    "api_cost_usd": 0.031012,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 16358,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 119.6,
+    "api_cost_usd": 0.031674,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 27698,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 79.9,
+    "api_cost_usd": 0.012322,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 17559,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 85.4,
+    "api_cost_usd": 0.01245,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 17568,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "rounds_exhausted",
+    "latency_s": 269.2,
+    "api_cost_usd": 0.047414,
+    "nominal_subscription_usd": 0.1038,
+    "tokens_frontier": 27132,
+    "tokens_cheap": 535451,
+    "detail": "audit PASS (minor 3, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "models2",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 201.8,
+    "api_cost_usd": 0.044588,
+    "nominal_subscription_usd": 0.1018,
+    "tokens_frontier": 27268,
+    "tokens_cheap": 233029,
+    "detail": "audit FAIL material=1 minor=0 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 3.4,
+    "api_cost_usd": 0.00178,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 2206,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 108.5,
+    "api_cost_usd": 0.120783,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 123780,
+    "detail": "task bench-uidesign_settings-worker budget: est $0.0383 + spent $0.2361 > cap $0.25",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 101.7,
+    "api_cost_usd": 0.028763,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 20860,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 0.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "task bench-uidesign_settings-worker budget: est $0.0292 + spent $0.2361 > cap $0.25",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 80.7,
+    "api_cost_usd": 0.011723,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 19743,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models3",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 81.9,
+    "api_cost_usd": 0.01245,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 17568,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": "Harness defect, not a model result: the tool loop replayed assistant turns without reasoning_details, which Gemini 3 / GLM / Kimi require with tool calls, and a whole-page write_file was cut at the 8k output limit and not retried. Both fixed 2026-10-04; re-measured in models4."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 54.6,
+    "api_cost_usd": 0.067105,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 80845,
+    "detail": "task bench-uidesign_home-worker budget: est $0.0336 + spent $0.2206 > cap $0.25",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 0.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "task bench-uidesign_settings-worker budget: est $0.0326 + spent $0.2486 > cap $0.25",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 1.4,
+    "api_cost_usd": 0.000524,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 3633,
+    "detail": "task bench-uidesign_home-worker budget: est $0.0308 + spent $0.2211 > cap $0.25",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 0.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "task bench-uidesign_settings-worker budget: est $0.0292 + spent $0.2486 > cap $0.25",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 78.8,
+    "api_cost_usd": 0.011717,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 19746,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models4",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "budget_blocked",
+    "latency_s": 0.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 0,
+    "detail": "task bench-uidesign_settings-worker budget: est $0.0112 + spent $0.2486 > cap $0.25",
+    "note": "Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with unique ids and a $1 design floor; re-measured in models5."
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 129.4,
+    "api_cost_usd": 0.107934,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 133778,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:google/gemini-3.8-flash",
+    "score": 0.0,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 91.4,
+    "api_cost_usd": 0.120155,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 147521,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 199.4,
+    "api_cost_usd": 0.096601,
+    "nominal_subscription_usd": 0.0931,
+    "tokens_frontier": 27976,
+    "tokens_cheap": 295007,
+    "detail": "audit PASS (minor 2, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:moonshotai/kimi-k2.7-code",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 296.1,
+    "api_cost_usd": 0.137711,
+    "nominal_subscription_usd": 0.0498,
+    "tokens_frontier": 33959,
+    "tokens_cheap": 409746,
+    "detail": "audit PASS (minor 5, by auditor)",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 83.7,
+    "api_cost_usd": 0.010946,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 22498,
+    "detail": "missing required files: ['index.html', 'style.css']",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct:z-ai/glm-5.3-flashx",
+    "score": 0.0,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 85.0,
+    "api_cost_usd": 0.012923,
+    "nominal_subscription_usd": 0,
+    "tokens_frontier": 0,
+    "tokens_cheap": 28062,
+    "detail": "missing required files: ['settings.html', 'style.css']",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_home",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.8,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 240.6,
+    "api_cost_usd": 0.049315,
+    "nominal_subscription_usd": 0.0504,
+    "tokens_frontier": 34076,
+    "tokens_cheap": 435617,
+    "detail": "audit FAIL material=1 minor=2 stray_colours=0 layout=0 by auditor; ",
+    "note": null
+   },
+   {
+    "suite": "models5",
+    "task_id": "uidesign_settings",
+    "category": "uidesign",
+    "arm": "worker_direct",
+    "score": 0.6,
+    "passed": false,
+    "status": "rounds_exhausted",
+    "latency_s": 194.7,
+    "api_cost_usd": 0.052396,
+    "nominal_subscription_usd": 0.0935,
+    "tokens_frontier": 28459,
+    "tokens_cheap": 551130,
+    "detail": "audit FAIL material=2 minor=6 stray_colours=0 layout=0 by auditor; ",
+    "note": null
    }
   ],
   "by_suite": {
@@ -14370,6 +15083,241 @@
      }
     }
    },
+   "models1": {
+    "uidesign|worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 0.1,
+     "statuses": {
+      "error": 2
+     }
+    }
+   },
+   "models2": {
+    "uidesign|worker_direct": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.9,
+     "avg_api_usd": 0.046,
+     "avg_nominal_usd": 0.1028,
+     "avg_frontier_tokens": 27200,
+     "avg_cheap_tokens": 384240,
+     "avg_latency_s": 235.5,
+     "statuses": {
+      "rounds_exhausted": 1,
+      "succeeded": 1
+     }
+    },
+    "uidesign|worker_direct:google/gemini-3.8-flash": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.0144,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 16600,
+     "avg_latency_s": 13.4,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.03134,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 22028,
+     "avg_latency_s": 106.0,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01239,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 17564,
+     "avg_latency_s": 82.7,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
+   "models3": {
+    "uidesign|worker_direct:google/gemini-3.8-flash": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.06128,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 62993,
+     "avg_latency_s": 56.0,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 1
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01438,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 10430,
+     "avg_latency_s": 51.0,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 1
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01209,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 18656,
+     "avg_latency_s": 81.3,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
+   "models4": {
+    "uidesign|worker_direct:google/gemini-3.8-flash": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.03355,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 40422,
+     "avg_latency_s": 27.4,
+     "statuses": {
+      "budget_blocked": 2
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.00026,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 1816,
+     "avg_latency_s": 0.8,
+     "statuses": {
+      "budget_blocked": 2
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.00586,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 9873,
+     "avg_latency_s": 39.5,
+     "statuses": {
+      "budget_blocked": 1,
+      "succeeded": 1
+     }
+    }
+   },
+   "models5": {
+    "uidesign|worker_direct": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.7,
+     "avg_api_usd": 0.05086,
+     "avg_nominal_usd": 0.072,
+     "avg_frontier_tokens": 31268,
+     "avg_cheap_tokens": 493374,
+     "avg_latency_s": 217.6,
+     "statuses": {
+      "rounds_exhausted": 2
+     }
+    },
+    "uidesign|worker_direct:google/gemini-3.8-flash": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.11404,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 140650,
+     "avg_latency_s": 110.4,
+     "statuses": {
+      "rounds_exhausted": 2
+     }
+    },
+    "uidesign|worker_direct:moonshotai/kimi-k2.7-code": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.11716,
+     "avg_nominal_usd": 0.0714,
+     "avg_frontier_tokens": 30968,
+     "avg_cheap_tokens": 352376,
+     "avg_latency_s": 247.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "uidesign|worker_direct:z-ai/glm-5.3-flashx": {
+     "runs": 2,
+     "pass_rate": 0.0,
+     "avg_score": 0.0,
+     "avg_api_usd": 0.01193,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 0,
+     "avg_cheap_tokens": 25280,
+     "avg_latency_s": 84.3,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
    "night1": {
     "coding|fable_direct": {
      "runs": 10,
@@ -15075,7 +16023,7 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-03T18:11:09Z",
+  "generated_at": "2026-10-04T05:38:53Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
@@ -15119,10 +16067,10 @@
    },
    "frontend": {
     "fleet_pass_rate": 0.8,
-    "worker_direct_pass_rate": 0.333,
+    "worker_direct_pass_rate": 0.3,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 0.833,
-    "evidence_runs": 20,
+    "evidence_runs": 24,
     "gap_vs_best_frontier": 0.2
    },
    "long_coding": {
@@ -15150,14 +16098,14 @@
   {
    "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 335,
-   "succeeded": 335,
+   "runs": 375,
+   "succeeded": 375,
    "success_rate": 1.0,
-   "cost_usd": 0.053847,
-   "avg_cost_usd": 0.000161,
-   "avg_latency_s": 3.232,
-   "input_tokens": 1021504,
-   "output_tokens": 43187,
+   "cost_usd": 0.092852,
+   "avg_cost_usd": 0.000248,
+   "avg_latency_s": 3.474,
+   "input_tokens": 1281745,
+   "output_tokens": 62257,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15166,14 +16114,14 @@
   {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 314,
-   "succeeded": 314,
+   "runs": 336,
+   "succeeded": 336,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 16.664,
-   "input_tokens": 688,
-   "output_tokens": 429672,
+   "avg_latency_s": 17.081,
+   "input_tokens": 732,
+   "output_tokens": 479323,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15244,6 +16192,22 @@
    "avg_manager_score": 0.7952941176470588
   },
   {
+   "capability": "design.auditor",
+   "model": "google/gemini-3.8-flash",
+   "runs": 114,
+   "succeeded": 111,
+   "success_rate": 0.974,
+   "cost_usd": 2.06898,
+   "avg_cost_usd": 0.018149,
+   "avg_latency_s": 12.625,
+   "input_tokens": 1381600,
+   "output_tokens": 292316,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "direct:technical_manager",
    "model": "claude-opus-5-5",
    "runs": 84,
@@ -15276,20 +16240,20 @@
    "avg_manager_score": null
   },
   {
-   "capability": "design.auditor",
-   "model": "google/gemini-3.8-flash",
-   "runs": 64,
-   "succeeded": 64,
+   "capability": "technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 62,
+   "succeeded": 62,
    "success_rate": 1.0,
-   "cost_usd": 1.309731,
-   "avg_cost_usd": 0.020465,
-   "avg_latency_s": 14.081,
-   "input_tokens": 933157,
-   "output_tokens": 178805,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 22.184,
+   "input_tokens": 734,
+   "output_tokens": 77417,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
-   "avg_manager_score": null
+   "avg_manager_score": 0.03571428571428571
   },
   {
    "capability": "direct:technical_ceo",
@@ -15308,6 +16272,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "design.frontend",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 47,
+   "succeeded": 35,
+   "success_rate": 0.745,
+   "cost_usd": 0.292423,
+   "avg_cost_usd": 0.006222,
+   "avg_latency_s": 104.545,
+   "input_tokens": 8250704,
+   "output_tokens": 281457,
+   "tool_calls": 931,
+   "tests_passed": 24,
+   "tests_failed": 17,
+   "avg_manager_score": 0.5577142857142857
+  },
+  {
    "capability": "front_desk",
    "model": "deepseek/deepseek-v4.1-flash",
    "runs": 37,
@@ -15324,38 +16304,6 @@
    "avg_manager_score": null
   },
   {
-   "capability": "design.frontend",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 36,
-   "succeeded": 27,
-   "success_rate": 0.75,
-   "cost_usd": 0.229306,
-   "avg_cost_usd": 0.00637,
-   "avg_latency_s": 112.799,
-   "input_tokens": 6324228,
-   "output_tokens": 222203,
-   "tool_calls": 765,
-   "tests_passed": 15,
-   "tests_failed": 17,
-   "avg_manager_score": 0.5785185185185185
-  },
-  {
-   "capability": "technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 36,
-   "succeeded": 36,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 27.148,
-   "input_tokens": 682,
-   "output_tokens": 43063,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": 0.03571428571428571
-  },
-  {
    "capability": "front_desk",
    "model": "qwen/qwen3.7-flash",
    "runs": 27,
@@ -15369,6 +16317,38 @@
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "senior_engineer",
+   "model": "claude-sonnet-5-5",
+   "runs": 27,
+   "succeeded": 27,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 132.739,
+   "input_tokens": 402,
+   "output_tokens": 141589,
+   "tool_calls": 0,
+   "tests_passed": 77,
+   "tests_failed": 22,
+   "avg_manager_score": 0.3973076923076923
+  },
+  {
+   "capability": "design.frontend_vision",
+   "model": "google/gemini-3.1-flash-lite",
+   "runs": 19,
+   "succeeded": 16,
+   "success_rate": 0.842,
+   "cost_usd": 0.575594,
+   "avg_cost_usd": 0.030294,
+   "avg_latency_s": 182.807,
+   "input_tokens": 4056315,
+   "output_tokens": 66849,
+   "tool_calls": 244,
+   "tests_passed": 14,
+   "tests_failed": 5,
    "avg_manager_score": null
   },
   {
@@ -15388,6 +16368,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "design.frontend",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 16,
+   "succeeded": 6,
+   "success_rate": 0.375,
+   "cost_usd": 0.342838,
+   "avg_cost_usd": 0.021427,
+   "avg_latency_s": 146.57,
+   "input_tokens": 2890992,
+   "output_tokens": 117804,
+   "tool_calls": 269,
+   "tests_passed": 0,
+   "tests_failed": 6,
+   "avg_manager_score": 0.1
+  },
+  {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-next",
    "runs": 15,
@@ -15404,6 +16400,22 @@
    "avg_manager_score": 0.7000000000000001
   },
   {
+   "capability": "judge:taste",
+   "model": "claude-opus-5-5",
+   "runs": 15,
+   "succeeded": 13,
+   "success_rate": 0.867,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 8.538,
+   "input_tokens": 52,
+   "output_tokens": 7156,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4-pro",
    "runs": 12,
@@ -15418,38 +16430,6 @@
    "tests_passed": 45,
    "tests_failed": 1,
    "avg_manager_score": 0.8357142857142856
-  },
-  {
-   "capability": "design.frontend",
-   "model": "qwen/qwen3-coder-next",
-   "runs": 12,
-   "succeeded": 6,
-   "success_rate": 0.5,
-   "cost_usd": 0.244152,
-   "avg_cost_usd": 0.020346,
-   "avg_latency_s": 137.24,
-   "input_tokens": 1999982,
-   "output_tokens": 82805,
-   "tool_calls": 185,
-   "tests_passed": 0,
-   "tests_failed": 6,
-   "avg_manager_score": 0.1
-  },
-  {
-   "capability": "senior_engineer",
-   "model": "claude-sonnet-5-5",
-   "runs": 12,
-   "succeeded": 12,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 21.726,
-   "input_tokens": 100,
-   "output_tokens": 18158,
-   "tool_calls": 0,
-   "tests_passed": 71,
-   "tests_failed": 21,
-   "avg_manager_score": 0.38636363636363635
   },
   {
    "capability": "coding_worker",
@@ -15484,22 +16464,6 @@
    "avg_manager_score": 0.16999999999999998
   },
   {
-   "capability": "judge:taste",
-   "model": "claude-opus-5-5",
-   "runs": 9,
-   "succeeded": 7,
-   "success_rate": 0.778,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 8.353,
-   "input_tokens": 28,
-   "output_tokens": 3767,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-flash",
    "runs": 8,
@@ -15516,6 +16480,70 @@
    "avg_manager_score": 0.7
   },
   {
+   "capability": "design.frontend",
+   "model": "z-ai/glm-5.3-flashx",
+   "runs": 7,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.084532,
+   "avg_cost_usd": 0.012076,
+   "avg_latency_s": 82.13,
+   "input_tokens": 55851,
+   "output_tokens": 57645,
+   "tool_calls": 15,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.extractor",
+   "model": "google/gemini-3.8-flash",
+   "runs": 5,
+   "succeeded": 5,
+   "success_rate": 1.0,
+   "cost_usd": 0.08261,
+   "avg_cost_usd": 0.016522,
+   "avg_latency_s": 17.069,
+   "input_tokens": 29781,
+   "output_tokens": 16073,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.frontend",
+   "model": "google/gemini-3.8-flash",
+   "runs": 5,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.258671,
+   "avg_cost_usd": 0.051734,
+   "avg_latency_s": 50.126,
+   "input_tokens": 298027,
+   "output_tokens": 10793,
+   "tool_calls": 57,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.frontend",
+   "model": "moonshotai/kimi-k2.7-code",
+   "runs": 5,
+   "succeeded": 2,
+   "success_rate": 0.4,
+   "cost_usd": 0.282262,
+   "avg_cost_usd": 0.056452,
+   "avg_latency_s": 148.176,
+   "input_tokens": 377648,
+   "output_tokens": 52719,
+   "tool_calls": 38,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "front_desk",
    "model": "qwen/qwen3-coder-next",
    "runs": 5,
@@ -15526,6 +16554,38 @@
    "avg_latency_s": 23.766,
    "input_tokens": 2122,
    "output_tokens": 7674,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "design.lead",
+   "model": "claude-opus-5-5",
+   "runs": 4,
+   "succeeded": 3,
+   "success_rate": 0.75,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 48.805,
+   "input_tokens": 8,
+   "output_tokens": 21553,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "judge:fidelity",
+   "model": "claude-opus-5-5",
+   "runs": 4,
+   "succeeded": 4,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 16.301,
+   "input_tokens": 16,
+   "output_tokens": 5160,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -15548,51 +16608,19 @@
    "avg_manager_score": null
   },
   {
-   "capability": "design.lead",
+   "capability": "design.lead_pass",
    "model": "claude-opus-5-5",
-   "runs": 3,
-   "succeeded": 2,
-   "success_rate": 0.667,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 45.674,
-   "input_tokens": 6,
-   "output_tokens": 15106,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "design.extractor",
-   "model": "google/gemini-3.8-flash",
    "runs": 2,
    "succeeded": 2,
    "success_rate": 1.0,
-   "cost_usd": 0.035461,
-   "avg_cost_usd": 0.01773,
-   "avg_latency_s": 17.419,
-   "input_tokens": 24576,
-   "output_tokens": 4541,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 1408.769,
+   "input_tokens": 196,
+   "output_tokens": 224120,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "design.frontend_vision",
-   "model": "google/gemini-3.1-flash-lite",
-   "runs": 1,
-   "succeeded": 1,
-   "success_rate": 1.0,
-   "cost_usd": 0.026196,
-   "avg_cost_usd": 0.026196,
-   "avg_latency_s": 49.257,
-   "input_tokens": 150486,
-   "output_tokens": 5152,
-   "tool_calls": 13,
-   "tests_passed": 0,
-   "tests_failed": 1,
    "avg_manager_score": null
   },
   {
@@ -15615,10 +16643,45 @@
  "by_objective": [
   {
    "objective_id": "bench-uidesign_settings",
-   "runs": 3,
-   "cost_usd": 0.063488,
-   "succeeded": 3,
+   "runs": 6,
+   "cost_usd": 0.138275,
+   "succeeded": 6,
    "subscription_calls": 0
+  },
+  {
+   "objective_id": "bench-uidesign_home",
+   "runs": 7,
+   "cost_usd": 0.13962,
+   "succeeded": 7,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "promoplay-eduwerks",
+   "runs": 3,
+   "cost_usd": 0.0,
+   "succeeded": 0,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "obj-21771119",
+   "runs": 124,
+   "cost_usd": 1.014547,
+   "succeeded": 121,
+   "subscription_calls": 37
+  },
+  {
+   "objective_id": "promoplay",
+   "runs": 1,
+   "cost_usd": 0.020802,
+   "succeeded": 1,
+   "subscription_calls": 0
+  },
+  {
+   "objective_id": "obj-57296304",
+   "runs": 72,
+   "cost_usd": 0.202263,
+   "succeeded": 69,
+   "subscription_calls": 26
   },
   {
    "objective_id": "bench-uidesign_settings-def827",
@@ -15661,60 +16724,25 @@
    "cost_usd": 0.161617,
    "succeeded": 7,
    "subscription_calls": 0
-  },
-  {
-   "objective_id": "bench-uidesign_pricing",
-   "runs": 4,
-   "cost_usd": 0.082429,
-   "succeeded": 4,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "bench-uidesign_pricing-0f39d1",
-   "runs": 33,
-   "cost_usd": 0.184085,
-   "succeeded": 31,
-   "subscription_calls": 7
-  },
-  {
-   "objective_id": "bench-uidesign_home",
-   "runs": 4,
-   "cost_usd": 0.075882,
-   "succeeded": 4,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "bench-uidesign_home-209c3b",
-   "runs": 17,
-   "cost_usd": 0.080548,
-   "succeeded": 17,
-   "subscription_calls": 5
-  },
-  {
-   "objective_id": "bench-uidesign_home-d28342",
-   "runs": 29,
-   "cost_usd": 0.202468,
-   "succeeded": 27,
-   "subscription_calls": 8
   }
  ],
  "provider_health": [
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Novita",
-   "n": 22,
-   "avg_latency_s": 5.49,
+   "n": 24,
+   "avg_latency_s": 5.03,
    "max_latency_s": 120.8,
-   "avg_cost_usd": 0.00323,
+   "avg_cost_usd": 0.003135,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 1808,
-   "avg_latency_s": 6.05,
+   "n": 1895,
+   "avg_latency_s": 6.15,
    "max_latency_s": 373.3,
-   "avg_cost_usd": 0.001075,
+   "avg_cost_usd": 0.001127,
    "ignored": false
   },
   {
@@ -15774,10 +16802,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 2541,
-   "avg_latency_s": 7.34,
+   "n": 2721,
+   "avg_latency_s": 7.26,
    "max_latency_s": 266.5,
-   "avg_cost_usd": 0.000655,
+   "avg_cost_usd": 0.000672,
    "ignored": false
   },
   {
@@ -15837,28 +16865,28 @@
   {
    "model": "google/gemini-3.1-flash-lite",
    "provider": "Google AI Studio",
-   "n": 37,
-   "avg_latency_s": 4.89,
-   "max_latency_s": 49.3,
-   "avg_cost_usd": 0.003417,
-   "ignored": false
-  },
-  {
-   "model": "google/gemini-3.8-flash",
-   "provider": "Google",
-   "n": 1,
-   "avg_latency_s": 0.0,
-   "max_latency_s": 0.0,
-   "avg_cost_usd": 0.006766,
+   "n": 301,
+   "avg_latency_s": 12.15,
+   "max_latency_s": 372.7,
+   "avg_cost_usd": 0.004071,
    "ignored": false
   },
   {
    "model": "google/gemini-3.8-flash",
    "provider": "Google AI Studio",
-   "n": 91,
-   "avg_latency_s": 11.04,
-   "max_latency_s": 65.1,
-   "avg_cost_usd": 0.018738,
+   "n": 274,
+   "avg_latency_s": 6.68,
+   "max_latency_s": 129.3,
+   "avg_cost_usd": 0.01231,
+   "ignored": false
+  },
+  {
+   "model": "google/gemini-3.8-flash",
+   "provider": "Google",
+   "n": 3,
+   "avg_latency_s": 8.28,
+   "max_latency_s": 24.9,
+   "avg_cost_usd": 0.006887,
    "ignored": false
   },
   {
@@ -15868,6 +16896,15 @@
    "avg_latency_s": 17.97,
    "max_latency_s": 60.7,
    "avg_cost_usd": 0.00023,
+   "ignored": false
+  },
+  {
+   "model": "moonshotai/kimi-k2.7-code",
+   "provider": "Inceptron",
+   "n": 39,
+   "avg_latency_s": 19.22,
+   "max_latency_s": 262.1,
+   "avg_cost_usd": 0.014488,
    "ignored": false
   }
  ],
@@ -16031,15 +17068,15 @@
   {
    "capability": "design.frontend",
    "task_class": "feature_coding",
-   "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
-   "count": 5,
+   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
+   "count": 6,
    "origin": "review:design.frontend:final"
   },
   {
    "capability": "design.frontend",
    "task_class": "feature_coding",
-   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
-   "count": 4,
+   "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
+   "count": 5,
    "origin": "review:design.frontend:final"
   },
   {
@@ -16085,6 +17122,13 @@
    "origin": "review:design.frontend:final"
   },
   {
+   "capability": "design.frontend",
+   "task_class": "",
+   "text": "worker failed: tool loop exceeded 24 rounds. You ran out of tool rounds: do the work in fewer steps, write each file once with write_file, then finish with a summary.",
+   "count": 2,
+   "origin": "review:design.frontend:final"
+  },
+  {
    "capability": "debug_worker",
    "task_class": "bug_diagnosis",
    "text": "Answering in prose does not change the workspace: you must create or edit files with write_file and run the tests with run_command before finishing",
@@ -16104,16 +17148,74 @@
    "text": "The code in the diff is correct. It covers push, pop, peek and is_empty, uses LIFO order, raises IndexError with the exact messages, returns a bool from is_empty, and has no imports. The deliverable still fails on evidence, for the second time in a row. (1) The worker says stack.py is at /Users/rigs",
    "count": 1,
    "origin": "review:coding_worker"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "feature_coding",
-   "text": "The code in the diff looks correct and covers every acceptance criterion: Stack has push, pop, peek and is_empty, it stores items in a list, and pop/peek on an empty stack raise IndexError with the exact messages. I can't accept it yet because the harness recorded no test run (executed=0). Your own ",
-   "count": 1,
-   "origin": "review:coding_worker"
   }
  ],
  "commits": [
+  {
+   "hash": "250cca6",
+   "date": "2026-10-04",
+   "subject": "caveats for models4; research log: harness lessons from the model measurement"
+  },
+  {
+   "hash": "a296442",
+   "date": "2026-10-04",
+   "subject": "Per-task cap override in the budget guard; design department floor $1 per task; benchmark worker runs get unique task ids"
+  },
+  {
+   "hash": "e075ecf",
+   "date": "2026-10-04",
+   "subject": "Tool loop replays reasoning_details on assistant turns (Gemini 3 / GLM / Kimi need them with tool calls); caveats for the model-measurement rows affected by the two harness defects"
+  },
+  {
+   "hash": "f037853",
+   "date": "2026-10-04",
+   "subject": "docs: scroll craft round status"
+  },
+  {
+   "hash": "37f1add",
+   "date": "2026-10-04",
+   "subject": "Router retries tool calls truncated by the output limit with a bigger budget; design candidates get 16k output; chunked-write guidance; wrapper probe waits for deferred libraries"
+  },
+  {
+   "hash": "8dcbf2b",
+   "date": "2026-10-04",
+   "subject": "Research log: iteration 3 + rules + next candidates; motion-frame capture (optional, documented as unreliable for pinned scenes); probe after load; nav clearance note"
+  },
+  {
+   "hash": "0df0480",
+   "date": "2026-10-04",
+   "subject": "Design department: vendored GSAP (all plugins) + Lenis + Vanta with licences and a libraries checklist; probe/audit know GSAP/Lenis/Vanta and require a scroll scene at dial 7+; new design model candidates (kimi-k2.7-code, glm-5.3-flashx) priced; bench --worker-model; living research log; judge history"
+  },
+  {
+   "hash": "ac9aadb",
+   "date": "2026-10-03",
+   "subject": "Design department: motion pack + measured motion evidence (Motion Primitives, framework-free), Haikei-style make_svg tool, Watermelon section archetypes, design judge + lead-pass scripts, screenshots in final states; docs"
+  },
+  {
+   "hash": "cb587cd",
+   "date": "2026-10-03",
+   "subject": "docs: reference-driven build measured"
+  },
+  {
+   "hash": "5539cad",
+   "date": "2026-10-03",
+   "subject": "Reference-driven builds: brief reference images attached to the vision worker from attempt one; fidelity judge script; headless interview accepts images"
+  },
+  {
+   "hash": "9ee9555",
+   "date": "2026-10-03",
+   "subject": "docs: first real design build and polish measurements"
+  },
+  {
+   "hash": "cf7fcc5",
+   "date": "2026-10-03",
+   "subject": "Design department fixes from the first real build: Claude-role workers get design evidence and a shell version of the checks (design_check.py); CTO plan-revision field aliases accepted; home page first in whole-site audits"
+  },
+  {
+   "hash": "70bb83d",
+   "date": "2026-10-03",
+   "subject": "uidesign4 findings and caveats; learn; report"
+  },
   {
    "hash": "e97f594",
    "date": "2026-10-03",
@@ -16820,7 +17922,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 185,
+ "test_count": 195,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

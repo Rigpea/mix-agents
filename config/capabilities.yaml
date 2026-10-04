@@ -111,13 +111,10 @@ capabilities:
   design.frontend:
     description: frontend design worker; builds pages and components strictly from DESIGN.md and design/brief.json
     candidates:
-      - model: qwen/qwen3-coder-next
+      - model: moonshotai/kimi-k2.7-code      # measured 2026-10-04 (models5): 2/2 page builds as a lone worker, taste 0.6, ~$0.12/page
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 16384
-      - model: moonshotai/kimi-k2.7-code      # added 2026-10-04 (vision-capable coder); order is re-ranked from measured results
-        key_env: OPENROUTER_KEY_CODING
-        max_tokens: 16384
-      - model: z-ai/glm-5.3-flashx            # added 2026-10-04 (cheap vision + tools)
+      - model: qwen/qwen3-coder-next          # previous default: 0/2 in models5 (0.8, 0.6), 1/1 earlier; stays as fallback
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 16384
       - model: qwen/qwen3-coder-flash
@@ -131,14 +128,11 @@ capabilities:
   design.frontend_vision:
     description: frontend builds with reference images or audit screenshots attached (vision + tools)
     candidates:
-      - model: google/gemini-3.8-flash
+      - model: moonshotai/kimi-k2.7-code      # vision-capable coder; measured best lone builder (models5)
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 16384
+      - model: google/gemini-3.8-flash        # strong extractor/auditor; as a lone page builder it ran out of rounds 2/2 (models5)
         key_env: OPENROUTER_KEY_VISUAL
-        max_tokens: 16384
-      - model: moonshotai/kimi-k2.7-code
-        key_env: OPENROUTER_KEY_CODING
-        max_tokens: 16384
-      - model: z-ai/glm-5.3-flashx
-        key_env: OPENROUTER_KEY_CODING
         max_tokens: 16384
       - model: google/gemini-3.1-flash-lite
         key_env: OPENROUTER_KEY_VISUAL

@@ -33,7 +33,9 @@ checklists/libraries.md), react-bits (MIT + Commons Clause: concept names only, 
 Candidates to measure for design work: google/gemini-3.8-flash ($0.75/$3.75, current), moonshotai/kimi-k2.7-code
 ($0.67/$3.35, coder with vision), z-ai/glm-5.3-flashx ($0.37/$1.25), qwen/qwen3.8-27b ($0.42/$3.00), minimax/minimax-m3
 ($0.30/$1.20), deepseek/deepseek-v4.1-flash (vision now listed). OpenAI and Anthropic models through OpenRouter exist but
-are paid frontier APIs and stay out unless explicitly configured. Results of the measurement are appended below.
+are paid frontier APIs and stay out unless explicitly configured.
+
+Result (suite models5, lone worker, home + settings, 24 rounds, 16k output): kimi-k2.7-code 2/2 (taste 0.6, $0.23), qwen3-coder-next 0/2 (0.8, 0.6; $0.10), gemini-3.8-flash 0/2 (rounds exhausted exploring), glm-5.3-flashx 0/2 (text, no files, $0.02). Routing changed: kimi first for design.frontend and design.frontend_vision; GLM dropped; Gemini kept for extraction, auditing and vision fixes.
 
 ## Model measurement (what the harness taught us before the models could)
 Three attempts at comparing design models as lone workers failed on the harness, not the models: (1) a shell quoting slip

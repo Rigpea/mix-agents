@@ -186,3 +186,11 @@ findings:
   changed: 'Design objectives for app screens should use the medium profile (the small cap measured as too tight once the vision fixer runs). The taste judge now reads 720px JPEG copies (full PNGs overflowed
     the SDK''s message buffer on the first three runs, caveated). Open: a taste gap on complex screens; candidates are a design-lead pass over the built page (Opus reviewing screenshots before acceptance)
     and routing complex screens to the vision worker from attempt one.'
+- date: '2026-10-04'
+  suite: models5
+  title: Kimi K2.7-code is the best cheap page builder we have measured; Gemini and GLM are not builders
+  text: 'Lone-worker arm on two design tasks (home page, settings screen) with the design tools, 24 rounds, 16k output. moonshotai/kimi-k2.7-code 2/2 audit pass (taste 0.4 and 0.8, $0.23 for both, 8 min).
+    Baseline qwen/qwen3-coder-next 0/2 this suite (0.8, 0.6; it had passed the home page in uidesign4), $0.10. google/gemini-3.8-flash 0/2: ran out of 24 rounds exploring and writing side files without
+    producing the pages. z-ai/glm-5.3-flashx 0/2: ended with a text answer and no files at $0.01. Three earlier attempts at this comparison (models1-4) failed on harness defects and are caveated.'
+  changed: 'design.frontend and design.frontend_vision now start with kimi-k2.7-code; GLM removed from the design candidates; Gemini stays for extraction, auditing and vision fix attempts. Harness fixes
+    that came out of the attempts: truncated tool calls retried with a bigger budget, reasoning_details replayed on tool turns, unique worker task ids, a $1 per-task floor for design.'

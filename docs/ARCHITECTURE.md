@@ -784,3 +784,13 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   Chrome (kept as an option, off by default). Living research log started
   (docs/design-department/RESEARCH.md) with the iteration table and rules;
   judge runs are appended to state/local/design_judge.jsonl.
+- **2026-10-04** **Design model measurement (models5) and routing change:**
+  kimi-k2.7-code 2/2 page builds as a lone worker (taste 0.6, $0.23 for two
+  pages) vs qwen3-coder-next 0/2, gemini-3.8-flash 0/2 (rounds exhausted),
+  glm-5.3-flashx 0/2 (no files). design.frontend and design.frontend_vision
+  now start with kimi; GLM dropped; Gemini kept for extraction, auditing and
+  vision fix attempts. The comparison took five suites: the first four failed
+  on harness defects (argument quoting, 8k-truncated tool calls not retried,
+  reasoning_details not replayed on tool turns, a shared task id letting the
+  per-task cap inherit earlier spend), each fixed and caveated. New rule: prove
+  the harness on a trivial task before judging a new model.

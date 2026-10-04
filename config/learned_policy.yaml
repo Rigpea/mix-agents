@@ -1,4 +1,4 @@
-generated_at: '2026-10-03T18:11:09Z'
+generated_at: '2026-10-04T05:38:53Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
@@ -38,10 +38,10 @@ task_classes:
     gap_vs_best_frontier: 0.0
   frontend:
     fleet_pass_rate: 0.8
-    worker_direct_pass_rate: 0.333
+    worker_direct_pass_rate: 0.3
     fable_direct_pass_rate: 1.0
     opus_direct_pass_rate: 0.833
-    evidence_runs: 20
+    evidence_runs: 24
     gap_vs_best_frontier: 0.2
   long_coding:
     fleet_pass_rate: 1.0
