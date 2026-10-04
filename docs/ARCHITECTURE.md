@@ -733,3 +733,19 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   taste judge and three harder tasks; see bench_findings. Opus's pages scored
   higher on taste than the pipeline's on the two app screens (0.73 vs 0.50)
   while audit scores tied; the small profile's cap blocked one pipeline run.
+- **2026-10-03** **Reference-driven build measured (PromoPlay in the Eduwerks
+  Dribbble concept, branch concept-eduwerks):** three reference images ->
+  extracted brief (dark canvas, magenta primary, four decorative accents added
+  to the palette by hand) -> medium objective with the images attached to the
+  vision worker from attempt one. Whole-site audit PASS 0/0. Design-lead
+  judgement: fidelity 3/6 (canvas, type treatment and palette match; the
+  shapes are flat spheres not glossy 3D objects, hero left-aligned, pill pile
+  clipped), taste 2/4. Cost: API $1.62, nominal $7.49 (senior $3.58, CTO
+  $2.32, Opus $1.59), about 2.5 h, versus $0.28 / $3.56 for the plain build.
+  Findings: workers drift from the copy source and invent text (most
+  rejections were copy, not layout); the CTO's revised plan added an
+  "integration pass" task that could not produce the evidence it demanded and
+  looped; the per-task cap ($0.25) stops a struggling design task before the
+  objective cap does. Fixes queued: forbid verify/integration tasks in CTO
+  revisions too; copy-fidelity check (every paragraph must come from
+  CONTENT.md) as mechanical evidence; raise the design per-task cap.
