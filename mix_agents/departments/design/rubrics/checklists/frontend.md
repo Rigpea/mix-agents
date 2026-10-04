@@ -25,3 +25,12 @@ Content
 Output discipline
 - Complete runnable files. Banned: `// ...`, `// rest of code`, `TODO`, "similarly for the remaining". Deliver every file the task names. Wrap the page in an `overflow-x: hidden` root so animations never create horizontal scroll.
 - Semantic HTML (`nav`, `main`, `section`, `article`, `button`, `a`); explicit `width`/`height` on images; `alt` text; a skip link; `<title>` and description meta.
+
+Tools and packs (learned 2026-10-02 to 10-04)
+- `check_layout` on every page and `check_tokens` on every file before finishing: the harness re-runs both plus an auditor; you may not finish while either fails.
+- `make_svg` for decorative assets (blob, waves, blurry-gradient, scatters, low-poly) in DESIGN.md colours; never raster placeholders, never avatar silhouettes or clip-art "photo" cards. Build glossy shapes with layered radial gradients, highlights, rim light and a blurred halo (see design/motion/motion.css `.sphere`, `.torus`).
+- Motion is measured against the brief's dial. Dial 4-6: the motion pack (design/motion/motion.css + motion.js: reveal, text effects, counters, drift, pile). Dial 7+: GSAP + ScrollTrigger (+ SplitText, DrawSVG) and Lenis from design/vendor, copied into assets/vendor and loaded with `<script defer>`, with at least one scroll-linked scene (pinned hero or scrubbed timeline); see design/motion/libraries.md for the recipes and rules.
+- Hidden start states only under `html.js` (the script adds the class first); content must be visible without JavaScript and in every screenshot. One `prefers-reduced-motion` block disables everything and shows final states.
+- Copy comes from CONTENT.md when it exists: never invent ledes, labels or numbers; reviewers reject invented copy.
+- Long files: write in two parts (write_file, then one edit_file replacing a trailing marker) so no tool call exceeds the output limit.
+- Fixed bottom navigation needs bottom clearance on the page so it never covers the last content.

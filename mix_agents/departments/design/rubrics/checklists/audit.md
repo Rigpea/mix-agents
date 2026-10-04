@@ -27,3 +27,5 @@ frame as missing, never infer a defect from the source alone when the screenshot
 count the same defect twice across files. VERDICT: FAIL only when material ≥ 1.
 
 End with `VERDICT: PASS` or `VERDICT: FAIL`, then `material: N, minor: M`.
+
+Motion and libraries (measured, from the probe): the brief's dial is a requirement; at 4+ expect a reveal system, transitions and a reduced-motion block, at 7+ a scroll-linked scene (ScrollTrigger pin/scrub or equivalent) and library files loaded locally from assets/vendor (never a CDN). Content hidden until a script runs is material when the hidden state is not gated by `html.js`. A fixed bottom nav that covers the last content is material.

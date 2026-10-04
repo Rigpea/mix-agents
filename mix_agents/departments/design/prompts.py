@@ -46,7 +46,12 @@ DESIGN_PLAN_RULES = (
     "screenshot or QA tasks: the harness audits every task itself (guidelines check, palette adherence, three-viewport "
     "screenshots) and re-plans on failure. Prefer one task per page or per component group; tasks that touch different files "
     "are independent and run in parallel. Each task prompt must name the files to create or edit and the sections of the "
-    "page, and must say 'read DESIGN.md and design/brief.json first'."
+    "page, and must say 'read DESIGN.md and design/brief.json first'. Name each section with an archetype from the department's "
+    "block vocabulary (hero/centred-cinematic, hero/editorial-split, hero/asymmetric-overlap, hero/product-first, features/3-card, "
+    "bento, proof/stat-band, testimonials/wall, pricing/3-tier, faq/two-column, cta/band, footer/compact, app/shell, "
+    "app/settings-sections, docs/three-column) so the worker builds a known structure. When the brief's motion dial is 4 or more, "
+    "say which motion the page needs (reveals, counters; at 7+ a scroll-linked scene with GSAP/ScrollTrigger from design/vendor) and "
+    "when design/references holds images, say the hero must reproduce their concept."
 )
 
 
