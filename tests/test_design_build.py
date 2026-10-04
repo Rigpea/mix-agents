@@ -463,3 +463,45 @@ async def test_reference_images_go_to_the_vision_worker_from_attempt_one(tmp_pat
     state, _ = await submit(fleet, {"objective": "Build the home page", "repo": str(repo), "profile": "small", "department": "design"}, quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml")))
     assert state["objective_result"]["status"] == "succeeded"
     assert seen[0] == ("design.frontend_vision", 1, True), seen
+
+
+# ---- extracted from Haikei / Motion Primitives / Watermelon research ----------------------------------------------------
+def test_svg_generators_are_deterministic_and_palette_bound(tmp_path):
+    from mix_agents.departments.design.svg_assets import KINDS, make_svg
+    from mix_agents.departments.design.worker_tools import design_tools
+    for k in KINDS:
+        a = make_svg(k, ["#d946ef", "#4ade80"], seed=3); b = make_svg(k, ["#d946ef", "#4ade80"], seed=3)
+        assert a == b and a.startswith("<svg") and a.endswith("</svg>") and "#d946ef" in a
+    assert make_svg("blob", ["#111111"], seed=1) != make_svg("blob", ["#111111"], seed=2)
+    with pytest.raises(ValueError):
+        make_svg("sparkles", ["#111111"])
+    sb = sandbox_with_site(tmp_path)
+    tools = design_tools(sb)
+    out = tools["make_svg"][1]("waves", "assets/divider.svg", ["#2a5bd7", "#e3e6ea"], width=1200, height=200, seed=5)
+    assert out.startswith("wrote assets/divider.svg") and (sb.root / "assets" / "divider.svg").exists()
+    assert tools["make_svg"][1]("blob", "assets/x.svg", ["#ff00ff"]).startswith("ERROR: colours not in DESIGN.md")
+    assert tools["make_svg"][1]("blob", "../x.svg", ["#2a5bd7"]).startswith("ERROR")
+
+
+def test_motion_findings_follow_the_brief_dial(tmp_path):
+    from mix_agents.departments.design.audit import brief_motion, motion_findings
+    root = tmp_path; (root / "design").mkdir()
+    (root / "design" / "brief.json").write_text(json.dumps({"dials": {"motion": 8}}))
+    (root / "style.css").write_text("a{transition:all .2s}")
+    (root / "main.js").write_text("console.log(1)")
+    assert brief_motion(root) == 8
+    lay = {"index.html": {1440: {"animated": 0, "transitions": 3, "badTransitions": 1, "revealTargets": 0}}}
+    f = motion_findings(lay, root, ["style.css", "main.js"], 8)
+    assert any("prefers-reduced-motion" in x for x in f) and any("no scroll-reveal" in x for x in f)
+    assert any("no element has a CSS animation" in x for x in f) and any("layout properties" in x for x in f)
+    (root / "style.css").write_text("@media (prefers-reduced-motion: reduce){*{animation:none}} .x{transition:transform .2s}")
+    (root / "main.js").write_text("new IntersectionObserver(function(){})")
+    good = {"index.html": {1440: {"animated": 4, "transitions": 6, "badTransitions": 0, "revealTargets": 9}}}
+    assert motion_findings(good, root, ["style.css", "main.js"], 8) == []
+    assert motion_findings(lay, root, ["style.css", "main.js"], 2) == []   # low dial: motion is not required
+
+
+def test_design_pack_ships_motion_blocks_and_checklists():
+    d = load_department("design")
+    assert "Scroll reveal" in d.rubric("motion/motion.css") and "IntersectionObserver" in d.rubric("motion/motion.js")
+    assert "hero/centred-cinematic" in d.rubric("checklists/blocks.md") and "motion dial" in d.rubric("checklists/motion.md")

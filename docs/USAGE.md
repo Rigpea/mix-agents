@@ -93,6 +93,19 @@ The final integration pass audits every page. Audits and screenshots are written
 with the desktop and mobile screenshots attached, so layout problems get fixed by a model that can see them. Stray radii
 are reported but do not fail an audit; stray colours and fonts do.
 
+## 2d. Design: craft tools, judging and the lead pass
+
+- Workers get `make_svg` (Haikei-style blobs, waves, blurry gradients, scatters, low-poly, in DESIGN.md colours only) next
+  to `check_layout` and `check_tokens`; when the brief's motion dial is 4 or more the sandbox receives a framework-free
+  motion pack (`design/motion/motion.css`, `motion.js`: scroll reveal, text effects, counters, parallax drift, glossy CSS
+  shapes, pill pile, marquee, draw-on scribbles) and the audit measures motion (reveal system, transitions, animations,
+  reduced-motion block). Section archetypes for plans are in the design pack's `blocks.md`.
+- `scripts/design_judge.py --repo DIR --ref IMG... --pages ...`: the design lead scores fidelity to reference images and
+  taste from final-state screenshots (secondary, subjective; about $0.2 nominal).
+- `scripts/design_lead_pass.py --repo DIR --brief "..." [--ref IMG...]`: Opus works directly in the repo on the parts that
+  need craft (hero, shapes, motion) with the checks as commands; review the diff and commit. Measured on PromoPlay: $3.6
+  nominal, fidelity 3/6 -> 5/6, taste 2/4 -> 3/4.
+
 ## 3. Watching and operating
 
 ```bash

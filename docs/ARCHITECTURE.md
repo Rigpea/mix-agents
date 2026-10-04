@@ -749,3 +749,23 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   objective cap does. Fixes queued: forbid verify/integration tasks in CTO
   revisions too; copy-fidelity check (every paragraph must come from
   CONTENT.md) as mechanical evidence; raise the design per-task cap.
+- **2026-10-03** **Resources mined for the design department:** Motion
+  Primitives (ibelick/motion-primitives, MIT; React + Motion, CSS-only
+  versions "planned"): the patterns were re-implemented framework-free as the
+  motion pack (motion.css/motion.js) and the motion checklist; the audit now
+  measures motion against the brief's dial (probe counts animations,
+  transitions, layout-property transitions, reveal targets; sources checked
+  for IntersectionObserver and a reduced-motion block). Haikei (no API, no
+  licence stated): six generators re-implemented as `svg_assets.py` and the
+  `make_svg` worker tool, palette-bound. Watermelon UI
+  (WatermelonCorp/watermellon-registry, MIT, React + Tailwind shadcn
+  registry: 43 heroes, 31 footers, 19 bentos...): taken as a section-archetype
+  vocabulary (blocks.md), not code. Manus: a separate paid REST API
+  (api.manus.ai, own API keys), not on OpenRouter; not integrated (would be a
+  paid external agent provider, needs the owner's decision).
+- **2026-10-03** **Design-lead pass measured:** Opus directly in the repo on
+  hero craft and motion, 56 turns, 19 min, $3.61 nominal; whole-site audit
+  PASS 0/0 with motion dial 8 satisfied (28 animated elements, 20
+  transitions, 0 layout-property transitions); judge fidelity 3/6 -> 5/6,
+  taste 2/4 -> 3/4. Screenshots now force prefers-reduced-motion so pages
+  are captured in their final states (the first judge run saw blank heroes).

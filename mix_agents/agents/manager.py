@@ -552,6 +552,22 @@ class ManagerAgent(BaseAgent):
                 "prompt": self.dept.prompt_fns["worker"](spec, feedback, prior, upstream, wmap), "evidence_kind": self.dept.evidence}
         if sandbox is not None:
             task["sandbox"] = str(sandbox.root)
+            if self.dept.evidence == "audit":
+                from mix_agents.departments.design.audit import brief_motion
+                motion = brief_motion(sandbox.root)
+                if motion >= 4:
+                    pack = sandbox.root / "design" / "motion"
+                    if not (pack / "motion.css").exists() and self.dept.rubrics_dir:
+                        src = self.dept.rubrics_dir / "motion"
+                        if (src / "motion.css").exists():
+                            pack.mkdir(parents=True, exist_ok=True)
+                            for f in ("motion.css", "motion.js"):
+                                (pack / f).write_text((src / f).read_text(encoding="utf-8"), encoding="utf-8")
+                    task["prompt"] += (f"\n\nMotion is required (brief dial {motion}/10) and the audit measures it: a scroll-reveal system "
+                                       "(IntersectionObserver + .reveal targets), transitions on interactive elements, a prefers-reduced-motion block"
+                                       + (", and CSS animations on decorative elements (drift, draw-on scribbles, pile entrance)" if motion >= 7 else "")
+                                       + ". Ready-made recipes: read design/motion/motion.css and design/motion/motion.js and copy what you use "
+                                       "into the project's own stylesheet and script (do not link to design/motion).")
             if self.dept.evidence == "audit" and not spec.get("_capability_override"):
                 # reference-driven build: when the brief shipped reference images, the worker that builds the page must
                 # see them from the first attempt, so the task runs on the vision-capable candidate set with them attached

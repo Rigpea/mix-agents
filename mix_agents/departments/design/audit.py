@@ -168,6 +168,43 @@ def layout_findings(layout: dict) -> list[str]:
     return out
 
 
+def brief_motion(sb_root: Path) -> int:
+    """The brief's motion dial (0 when there is no brief)."""
+    p = sb_root / "design" / "brief.json"
+    if not p.exists():
+        return 0
+    try:
+        return int((json.loads(p.read_text()).get("dials") or {}).get("motion") or 0)
+    except (ValueError, OSError, AttributeError):
+        return 0
+
+
+def motion_findings(layout: dict, sb_root: Path, files: list[str], motion: int) -> list[str]:
+    """Measured motion versus the brief: the dial is a requirement. Reads the probe's counts and the sources (for the
+    reduced-motion block and an IntersectionObserver), never the worker's claims."""
+    if motion < 4:
+        return []
+    out: list[str] = []
+    css = "\n".join((sb_root / f).read_text(encoding="utf-8", errors="replace") for f in files if (sb_root / f).exists() and Path(f).suffix.lower() in (".css", ".html", ".htm"))
+    js = "\n".join((sb_root / f).read_text(encoding="utf-8", errors="replace") for f in files if (sb_root / f).exists() and Path(f).suffix.lower() in (".js", ".html", ".htm"))
+    if "prefers-reduced-motion" not in css:
+        out.append("motion: no @media (prefers-reduced-motion: reduce) block")
+    pages = {page: next((pr for pr in byw.values() if isinstance(pr, dict) and not pr.get("error")), None) for page, byw in layout.items()}
+    for page, pr in pages.items():
+        if not pr or "animated" not in pr:
+            continue
+        animated, trans, bad, reveal = int(pr.get("animated") or 0), int(pr.get("transitions") or 0), int(pr.get("badTransitions") or 0), int(pr.get("revealTargets") or 0)
+        if reveal == 0 and "IntersectionObserver" not in js:
+            out.append(f"{page}: brief motion {motion}/10 but no scroll-reveal system (no IntersectionObserver, no .reveal targets)")
+        if motion >= 7 and animated == 0:
+            out.append(f"{page}: brief motion {motion}/10 but no element has a CSS animation (ambient drift, draw-on scribbles or pile entrance expected)")
+        if trans == 0:
+            out.append(f"{page}: no transitions on any element (hover and state changes are instant)")
+        if bad:
+            out.append(f"{page}: {bad} transition(s) animate layout properties (all/width/height/top/left/margin/padding); use transform and opacity")
+    return out
+
+
 def collect_design_evidence(sb, task: dict, fleet, *, all_pages: bool = False, capture_fn=None, probe_fn=None) -> dict:
     """Evidence dict for one task (or the whole workspace when all_pages). Never raises: a failed screenshot or auditor
     call is recorded in the evidence instead, so the review can still judge the diff."""
@@ -215,6 +252,8 @@ def collect_design_evidence(sb, task: dict, fleet, *, all_pages: bool = False, c
             except Exception as e:  # noqa: BLE001
                 ev["layout"][page][w] = {"error": str(e)[:120]}
     ev["layout_findings"] = layout_findings(ev["layout"])
+    ev["motion_dial"] = brief_motion(root)
+    ev["layout_findings"] += motion_findings(ev["layout"], root, files_for_audit + ([str(p.relative_to(root)) for p in root.glob("*.js")] if all_pages else []), ev["motion_dial"])
     # auditor call
     dept = load_department("design")
     palette_txt = "\n".join(f"{k}: {v}" for k, v in colors.items()) or "(no DESIGN.md front matter found)"
@@ -222,7 +261,8 @@ def collect_design_evidence(sb, task: dict, fleet, *, all_pages: bool = False, c
         f"Audit these files against the checklist in your instructions. DESIGN.md palette:\n{palette_txt}\n\n"
         f"Mechanical adherence check already done (stray colours and fonts are material; stray radii are MINOR):\n"
         f"stray colours: {json.dumps(adh['stray_colors'])}\nstray fonts: {json.dumps(adh['stray_fonts'])}\nstray radii: {json.dumps(adh['stray_radii'])}\n"
-        f"Layout probe (measured in the browser, authoritative; these are material): {json.dumps(ev['layout_findings'])}\n\n"
+        f"Layout and motion probe (measured in the browser, authoritative; these are material): {json.dumps(ev['layout_findings'])}\n"
+        f"Brief motion dial: {ev['motion_dial']}/10.\n\n"
         "Screenshots follow (mobile 390, tablet 834, desktop 1440) when available; each shows the page from the top down to the "
         "frame height only, so content below the frame is NOT missing and must not be reported. End with VERDICT: PASS or VERDICT: FAIL "
         "and 'material: N, minor: M'. A material finding is one a user would notice or that breaks accessibility or the brief.")]

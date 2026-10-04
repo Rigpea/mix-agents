@@ -81,9 +81,11 @@ document.body.appendChild(pre)});</script>"""
 
 def _run(chrome: str, args: list[str], timeout: float) -> None:
     with tempfile.TemporaryDirectory(prefix="mix-chrome-") as prof:
+        # screenshots force prefers-reduced-motion so pages show their final states (measured 2026-10-03: a judge saw blank
+        # heroes because reveal animations had not fired at capture time); the layout probe does NOT force it, so motion is measured
         cmd = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
                "--disable-sync", "--incognito", "--hide-scrollbars", "--mute-audio", f"--user-data-dir={prof}",
-               "--virtual-time-budget=4000", *args]
+               "--force-prefers-reduced-motion", "--virtual-time-budget=6000", *args]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
@@ -169,7 +171,9 @@ var o=leaf.slice(0,12).map(function(e){var r=e.getBoundingClientRect();return {s
 var h1=document.querySelector('h1'),h1l=null;if(h1){var cs=getComputedStyle(h1),lh=parseFloat(cs.lineHeight);if(!isNaN(lh)&&lh>0)h1l=Math.round(h1.getBoundingClientRect().height/lh)}
 var small=0;document.querySelectorAll('p,li,a,span,td,th,label,button,small').forEach(function(e){if(e.textContent.trim()&&e.getBoundingClientRect().width>0&&parseFloat(getComputedStyle(e).fontSize)<12)small++});
 var bullets=0;document.querySelectorAll('ul,ol').forEach(function(l){var st=getComputedStyle(l).listStyleType;if(st!=='none'&&l.querySelector('li')&&l.closest('nav,.card,.feature,.grid,footer,header'))bullets++});
-var pre=document.createElement('pre');pre.id='__mix_probe';pre.textContent=JSON.stringify({innerWidth:w,scrollWidth:sw,overflow:o,h1Lines:h1l,smallText:small,decoratedLists:bullets,docHeight:document.documentElement.scrollHeight});document.body.appendChild(pre)})();
+var anim=0,trans=0,bad=0;document.querySelectorAll('body *').forEach(function(e){var cs=getComputedStyle(e);if(cs.animationName&&cs.animationName!=='none')anim++;var tp=cs.transitionProperty||'';var td=parseFloat(cs.transitionDuration)||0;if(td>0&&tp!=='none'){trans++;if(/\ball\b|width|height|top|left|margin|padding/.test(tp))bad++}});
+var reveal=document.querySelectorAll('.reveal,[data-reveal],[data-text-effect],[data-count],.pile').length;
+var pre=document.createElement('pre');pre.id='__mix_probe';pre.textContent=JSON.stringify({innerWidth:w,scrollWidth:sw,overflow:o,h1Lines:h1l,smallText:small,decoratedLists:bullets,docHeight:document.documentElement.scrollHeight,animated:anim,transitions:trans,badTransitions:bad,revealTargets:reveal});document.body.appendChild(pre)})();
 """
 
 
