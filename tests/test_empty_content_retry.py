@@ -63,3 +63,20 @@ def test_provider_error_in_a_later_tool_round_ends_the_attempt_as_failed(tmp_pat
                                      tool_executor=lambda n, a: "ok", task_id="t", task_class="x", max_rounds=5)
     assert rec.final_status == "failed" and "provider error in round 1" in rec.error and c.n == 2
     assert guard.status()["spent_usd"] >= 0            # reservation for the failed call was released (no exception)
+
+
+def test_truncated_tool_call_is_retried_with_a_bigger_budget(tmp_path, guard):
+    """finish_reason=length while a tool call is in flight -> the same candidate is retried with 2x max_tokens."""
+    from mix_agents.providers.base import CompletionResult
+    from mix_agents.reliability.fakes import ScriptedClient
+    from mix_agents.routing import Candidate, CapabilityMap, RetryPolicy, Router
+    from mix_agents.telemetry import TelemetryStore
+    cut = CompletionResult(model="cheap/model", provider="h", content=None, input_tokens=10, cached_tokens=0, output_tokens=8192, cost_usd=0.001,
+                           latency_s=0.1, finish_reason="length", tool_calls=[{"id": "c1", "type": "function", "function": {"name": "write_file", "arguments": "{\"path\": \"a\", \"content\": \"trunc"}}])
+    ok = CompletionResult(model="cheap/model", provider="h", content="done", input_tokens=10, cached_tokens=0, output_tokens=20, cost_usd=0.001, latency_s=0.1, finish_reason="stop")
+    client = ScriptedClient([cut, ok])
+    cmap = CapabilityMap(defaults={"max_tokens": 8192, "temperature": 0.0}, capabilities={"w": [Candidate("cheap/model", "K", reasoning=False)]})
+    router = Router(cmap, guard, TelemetryStore(tmp_path / "t.sqlite3"), client_factory=lambda c: client, has_key=lambda k: True, retry=RetryPolicy(max_attempts=1))
+    res, rec = router.complete("w", [__import__("mix_agents.providers", fromlist=["Message"]).Message("user", "go")], task_id="t", task_class="x")
+    assert res.content == "done" and len(client.requests) == 2
+    assert client.requests[0].max_tokens == 8192 and client.requests[1].max_tokens == 16384

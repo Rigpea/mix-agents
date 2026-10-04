@@ -128,7 +128,7 @@ class Router:
         self.retry = retry or RetryPolicy()
         self._sleep = sleep or time.sleep
 
-    EMPTY_RETRY_MAX_TOKENS = 16384
+    EMPTY_RETRY_MAX_TOKENS = 32768
 
     def _check_key_credit(self, cand: Candidate, req: CompletionRequest) -> None:
         """Refuse locally if the gateway's remaining credit on this role key cannot cover the worst case."""
@@ -186,6 +186,8 @@ class Router:
             shapes: list[tuple[int, bool | None]] = [(base_max, cand.reasoning)]
             if cand.reasoning is not False:
                 shapes += [(min(base_max * 2, self.EMPTY_RETRY_MAX_TOKENS), cand.reasoning), (base_max, False)]
+            else:
+                shapes += [(min(base_max * 2, self.EMPTY_RETRY_MAX_TOKENS), False)]   # truncated tool calls get one bigger try too
             result = None
             for shape_no, (mt, reasoning) in enumerate(shapes):
                 req = CompletionRequest(model=cand.model, messages=messages, tools=tools, max_tokens=mt, temperature=temperature,
@@ -228,9 +230,13 @@ class Router:
                 rec.cost_source = "gateway" if result.cost_usd is not None else "estimate"
                 rec.tool_calls = len(result.tool_calls)
                 empty = not (result.content or "").strip() and not result.tool_calls and result.finish_reason == "length"
-                if empty and shape_no < len(shapes) - 1:
-                    self.sink.write(rec.finish("failed", error=f"empty content at max_tokens={mt} (reasoning consumed the budget); retrying"))
-                    last_err = ValueError("empty content (length)")
+                # a tool call cut off by the output limit (measured 2026-10-04: three models wrote a whole page in one write_file
+                # and hit 8192 tokens, so the arguments were unparseable): same remedy, a bigger budget on the same candidate
+                truncated_tool = bool(result.tool_calls) and result.finish_reason == "length"
+                if (empty or truncated_tool) and shape_no < len(shapes) - 1:
+                    why = "empty content (reasoning consumed the budget)" if empty else "tool call truncated by the output limit"
+                    self.sink.write(rec.finish("failed", error=f"{why} at max_tokens={mt}; retrying"))
+                    last_err = ValueError(why)
                     result = None
                     continue
                 self.sink.write(rec.finish("succeeded"))

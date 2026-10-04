@@ -113,36 +113,36 @@ capabilities:
     candidates:
       - model: qwen/qwen3-coder-next
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: moonshotai/kimi-k2.7-code      # added 2026-10-04 (vision-capable coder); order is re-ranked from measured results
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: z-ai/glm-5.3-flashx            # added 2026-10-04 (cheap vision + tools)
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: qwen/qwen3-coder-flash
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: deepseek/deepseek-v4.1-flash
         key_env: OPENROUTER_KEY_DEBUG
         reasoning: false
-        max_tokens: 8192
+        max_tokens: 16384
 
   design.frontend_vision:
     description: frontend builds with reference images or audit screenshots attached (vision + tools)
     candidates:
       - model: google/gemini-3.8-flash
         key_env: OPENROUTER_KEY_VISUAL
-        max_tokens: 8192
+        max_tokens: 16384
       - model: moonshotai/kimi-k2.7-code
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: z-ai/glm-5.3-flashx
         key_env: OPENROUTER_KEY_CODING
-        max_tokens: 8192
+        max_tokens: 16384
       - model: google/gemini-3.1-flash-lite
         key_env: OPENROUTER_KEY_VISUAL
-        max_tokens: 8192
+        max_tokens: 16384
 
   design.auditor:
     description: design auditor; guidelines check (file:line), DESIGN.md token adherence, 3-viewport screenshot review (vision)

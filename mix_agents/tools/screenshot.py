@@ -69,9 +69,10 @@ def _wrapper(page: Path, width: int, height: int, *, copy_probe: bool = False) -
     viewport. With copy_probe the wrapper copies the framed page's probe output into its own DOM for --dump-dom."""
     script = ""
     if copy_probe:
-        script = """<script>var f=document.getElementById('f');f.addEventListener('load',function(){var pre=document.createElement('pre');pre.id='__mix_probe';
-try{var t=f.contentDocument.getElementById('__mix_probe');pre.textContent=t?t.textContent:'{"error":"no probe output in frame"}'}catch(e){pre.textContent='{"error":"'+String(e).replace(/"/g,"'")+'"}'}
-document.body.appendChild(pre)});</script>"""
+        # the framed page runs its probe after load (+400 ms, so deferred libraries are present): poll for it, up to ~3 s
+        script = """<script>var f=document.getElementById('f');f.addEventListener('load',function(){var tries=0;var pre=document.createElement('pre');pre.id='__mix_probe';
+var iv=setInterval(function(){tries++;var txt=null;try{var t=f.contentDocument.getElementById('__mix_probe');if(t)txt=t.textContent}catch(e){txt='{"error":"'+String(e).replace(/"/g,"'")+'"}'}
+if(txt||tries>30){clearInterval(iv);pre.textContent=txt||'{"error":"no probe output in frame"}';document.body.appendChild(pre)}},100)});</script>"""
     html = (f'<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;padding:0;background:#fff;overflow:hidden}}</style></head>'
             f'<body><iframe id="f" src="{page.name}" style="display:block;width:{width}px;height:{height}px;border:0"></iframe>{script}</body></html>')
     tmp = page.with_name(f".mixwrap-{os.getpid()}-{width}-{page.stem}.html")
