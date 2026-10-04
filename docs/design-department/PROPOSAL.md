@@ -204,3 +204,9 @@ Decisions needed:
   attached; stray radii downgraded to minor; evidence browser at `/design/evidence`; blind taste judge (secondary metric)
   and three more uidesign tasks (docs page, settings screen, long-form article); headless interview smoke: the Opus lead
   rewrite is now accepted and validated (specific, checkable do's and don'ts, ~$0.14 nominal).
+- 2026-10-04: **Scroll craft round.** Vendored GSAP 3.15 (all plugins, standard no-charge licence), Lenis, Vanta with
+  licences and a libraries checklist (dial -> toolset); react-bits as concept names; probe reports live libraries and
+  pinned scenes; dial 7+ requires a scroll scene; lead pass 2 on PromoPlay delivered pinned hero, rail, pile, reveals,
+  count-ups; motion frames for the judge attempted (unreliable for pinned scenes in headless Chrome, off by default);
+  model survey + `bench --worker-model`; truncated tool calls retried with a bigger budget (three candidate models had
+  failed on 8k-token single writes); living research log `RESEARCH.md`.
