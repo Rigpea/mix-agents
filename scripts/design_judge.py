@@ -72,7 +72,19 @@ def main() -> int:
     print(f"taste {sum(t)}/{len(TASTE)}: " + ", ".join(f"{'✓' if v else '✗'} {r[:40]}" for v, r in zip(t, TASTE)))
     print("note:", d.get("note", "")); print(f"judge nominal ~${res.nominal_cost_usd or 0:.3f}; screenshots in {work}")
     print(json.dumps({"fidelity": f, "taste": t, "note": d.get("note", "")}))
+    import time
+    from mix_agents import settings
+    log = settings.STATE_DIR / "design_judge.jsonl"
+    with log.open("a") as fh:
+        fh.write(json.dumps({"ts": time.time(), "repo": str(repo), "branch": _branch(repo), "pages": a.pages, "refs": [str(r) for r in refs],
+                             "fidelity": f, "taste": t, "note": d.get("note", ""), "nominal_usd": res.nominal_cost_usd, "model": rt.model}) + "\n")
     return 0
+
+
+def _branch(repo: Path) -> str:
+    import subprocess
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip() or "?"
 
 
 if __name__ == "__main__":

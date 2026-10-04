@@ -114,6 +114,12 @@ capabilities:
       - model: qwen/qwen3-coder-next
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 8192
+      - model: moonshotai/kimi-k2.7-code      # added 2026-10-04 (vision-capable coder); order is re-ranked from measured results
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 8192
+      - model: z-ai/glm-5.3-flashx            # added 2026-10-04 (cheap vision + tools)
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 8192
       - model: qwen/qwen3-coder-flash
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 8192
@@ -123,10 +129,16 @@ capabilities:
         max_tokens: 8192
 
   design.frontend_vision:
-    description: frontend fix attempts with the audit screenshots attached (vision + tools); used after an audit FAIL
+    description: frontend builds with reference images or audit screenshots attached (vision + tools)
     candidates:
       - model: google/gemini-3.8-flash
         key_env: OPENROUTER_KEY_VISUAL
+        max_tokens: 8192
+      - model: moonshotai/kimi-k2.7-code
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 8192
+      - model: z-ai/glm-5.3-flashx
+        key_env: OPENROUTER_KEY_CODING
         max_tokens: 8192
       - model: google/gemini-3.1-flash-lite
         key_env: OPENROUTER_KEY_VISUAL

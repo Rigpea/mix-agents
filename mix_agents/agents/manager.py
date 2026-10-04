@@ -563,6 +563,19 @@ class ManagerAgent(BaseAgent):
                             pack.mkdir(parents=True, exist_ok=True)
                             for f in ("motion.css", "motion.js"):
                                 (pack / f).write_text((src / f).read_text(encoding="utf-8"), encoding="utf-8")
+                            for f in ("motion.md", "libraries.md"):
+                                cl = self.dept.rubrics_dir / "checklists" / f
+                                if cl.exists():
+                                    (pack / f).write_text(cl.read_text(encoding="utf-8"), encoding="utf-8")
+                    if motion >= 7 and self.dept.rubrics_dir and (self.dept.rubrics_dir / "vendor" / "libs").exists():
+                        vend = sandbox.root / "design" / "vendor"
+                        if not vend.exists():
+                            import shutil
+                            shutil.copytree(self.dept.rubrics_dir / "vendor" / "libs", vend)
+                        task["prompt"] += ("\n\nMotion libraries are vendored in design/vendor (gsap + ScrollTrigger, SplitText, DrawSVG, MotionPath, Flip, "
+                                           "Observer, ScrollSmoother; lenis; vanta + three): copy the files you use into assets/vendor/ and load them with "
+                                           "<script defer> before the project script; the recipes and rules are in design/motion/libraries.md. At this dial the "
+                                           "audit expects a scroll-linked scene (ScrollTrigger pin or scrub) and, for dial 9-10, an ambient background.")
                     task["prompt"] += (f"\n\nMotion is required (brief dial {motion}/10) and the audit measures it: a scroll-reveal system "
                                        "(IntersectionObserver + .reveal targets), transitions on interactive elements, a prefers-reduced-motion block"
                                        + (", and CSS animations on decorative elements (drift, draw-on scribbles, pile entrance)" if motion >= 7 else "")

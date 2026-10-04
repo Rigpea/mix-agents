@@ -280,12 +280,15 @@ _PENDING_TIER: dict[str, str] = {}
 _PENDING_SHOTS: dict[str, list] = {}
 
 
+WORKER_MODEL_OVERRIDE: dict[str, str] = {}   # {"model": id, "key_env": env} set by `fleet.py bench --worker-model`
+
+
 def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
-    """One cheap model, no manager, no review."""
-    model = "qwen/qwen3-coder-next" if task.scoring in SANDBOXED else "deepseek/deepseek-v4.1-flash"
+    """One cheap model, no manager, no review. --worker-model measures a specific model on the same tasks."""
+    model = WORKER_MODEL_OVERRIDE.get("model") or ("qwen/qwen3-coder-next" if task.scoring in SANDBOXED else "deepseek/deepseek-v4.1-flash")
     # reasoning only for maths (and with headroom), otherwise the whole budget can go to thinking and the content comes back empty.
     # Sandboxed design tasks need output headroom too: a whole page in one write_file call (measured: 4096 truncated the file).
-    cand = Candidate(model=model, key_env="OPENROUTER_KEY_EVAL", reasoning=(True if task.category == "maths" else False) if not sb else None,
+    cand = Candidate(model=model, key_env=WORKER_MODEL_OVERRIDE.get("key_env") or "OPENROUTER_KEY_EVAL", reasoning=(True if task.category == "maths" else False) if not sb else None,
                      max_tokens=max(task.max_tokens, 8192) if (task.category == "maths" or task.scoring == "design_audit") else task.max_tokens)
     sys_prompt = ROLE_PROMPTS["coding_worker"] if sb else "You are a precise expert. Answer fully and correctly."
     if sb:
@@ -484,6 +487,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
     passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer", "design_audit") else (score >= 0.8)
     scorer = RUBRIC_SCORER if task.scoring == "rubric" else DESIGN_SCORER if task.scoring == "design_audit" else task.scoring
     tier_used = _PENDING_TIER.pop(task.id, "") if arm == "fleet" else ""
+    if arm == "worker_direct" and WORKER_MODEL_OVERRIDE.get("model"):
+        arm = f"worker_direct:{WORKER_MODEL_OVERRIDE['model']}"
     return BenchResult(suite=suite, task_id=task.id, category=task.category, arm=arm, score=round(score, 3), passed=bool(passed_flag),
                        status=status, latency_s=round(latency, 1), api_cost_usd=round(api, 6), nominal_subscription_usd=round(nominal, 4),
                        tokens_frontier=tf, tokens_cheap=tc, lines=lines, detail=detail[:400], answer_excerpt=(out or "")[:600], scorer=scorer, tier=tier_used,

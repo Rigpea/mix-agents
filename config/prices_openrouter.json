@@ -1,11 +1,16 @@
 {
   "_source": "https://openrouter.ai/api/v1/models",
-  "_fetched_at": "2026-10-01T03:21:31Z",
+  "_fetched_at": "2026-10-04T04:06:35Z",
   "_note": "USD per 1M tokens, listed price (actual charge may be lower via caching/discounts). Guard uses these as worst-case.",
   "models": {
+    "z-ai/glm-5.3-flashx": {
+      "input_per_1m": 0.37,
+      "output_per_1m": 1.25,
+      "context_length": 1048576
+    },
     "deepseek/deepseek-v4.1-flash": {
-      "input_per_1m": 0.015543,
-      "output_per_1m": 0.396,
+      "input_per_1m": 0.003,
+      "output_per_1m": 2.4,
       "context_length": 1048576
     },
     "google/gemini-3.8-flash": {
@@ -23,14 +28,19 @@
       "output_per_1m": 0.13,
       "context_length": 1000000
     },
+    "moonshotai/kimi-k2.7-code": {
+      "input_per_1m": 0.6712,
+      "output_per_1m": 3.35,
+      "context_length": 262144
+    },
     "google/gemini-3.1-flash-lite": {
       "input_per_1m": 0.25,
       "output_per_1m": 1.5,
       "context_length": 1048576
     },
     "deepseek/deepseek-v4-pro": {
-      "input_per_1m": 0.255084,
-      "output_per_1m": 0.510168,
+      "input_per_1m": 0.2088,
+      "output_per_1m": 0.4176,
       "context_length": 1048576
     },
     "minimax/minimax-m2.7": {

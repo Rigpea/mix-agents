@@ -497,7 +497,9 @@ def test_motion_findings_follow_the_brief_dial(tmp_path):
     (root / "style.css").write_text("@media (prefers-reduced-motion: reduce){*{animation:none}} .x{transition:transform .2s}")
     (root / "main.js").write_text("new IntersectionObserver(function(){})")
     good = {"index.html": {1440: {"animated": 4, "transitions": 6, "badTransitions": 0, "revealTargets": 9}}}
-    assert motion_findings(good, root, ["style.css", "main.js"], 8) == []
+    assert motion_findings(good, root, ["style.css", "main.js"], 6) == []            # dial 6: CSS motion pack is enough
+    f8 = motion_findings(good, root, ["style.css", "main.js"], 8)
+    assert len(f8) == 1 and "scroll-linked scene" in f8[0]                            # dial 8 wants a ScrollTrigger scene
     assert motion_findings(lay, root, ["style.css", "main.js"], 2) == []   # low dial: motion is not required
 
 
@@ -505,3 +507,25 @@ def test_design_pack_ships_motion_blocks_and_checklists():
     d = load_department("design")
     assert "Scroll reveal" in d.rubric("motion/motion.css") and "IntersectionObserver" in d.rubric("motion/motion.js")
     assert "hero/centred-cinematic" in d.rubric("checklists/blocks.md") and "motion dial" in d.rubric("checklists/motion.md")
+
+
+def test_motion_findings_accept_gsap_scenes_and_demand_scroll_scene_at_high_dial(tmp_path):
+    from mix_agents.departments.design.audit import motion_findings
+    root = tmp_path; (root / "style.css").write_text("@media (prefers-reduced-motion: reduce){*{animation:none}} .x{transition:transform .2s}")
+    (root / "main.js").write_text("gsap.registerPlugin(ScrollTrigger); ScrollTrigger.create({})")
+    gsap_page = {"index.html": {1440: {"animated": 0, "transitions": 5, "badTransitions": 0, "revealTargets": 0, "libs": {"gsap": True, "scrollTrigger": True}, "pinned": 1}}}
+    assert motion_findings(gsap_page, root, ["style.css", "main.js"], 9) == []
+    css_only = {"index.html": {1440: {"animated": 3, "transitions": 5, "badTransitions": 0, "revealTargets": 6, "libs": {}, "pinned": 0}}}
+    (root / "main.js").write_text("new IntersectionObserver(function(){})")
+    f = motion_findings(css_only, root, ["style.css", "main.js"], 8)
+    assert len(f) == 1 and "scroll-linked scene" in f[0]
+    assert motion_findings(css_only, root, ["style.css", "main.js"], 6) == []
+
+
+def test_design_pack_ships_vendored_libraries_with_licences():
+    d = load_department("design")
+    libs = d.rubrics_dir / "vendor" / "libs"
+    for sub, must in (("gsap", ("gsap.min.js", "ScrollTrigger.min.js", "SplitText.min.js")), ("lenis", ("lenis.min.js", "lenis.css")), ("vanta", ("vanta.net.min.js", "three.r134.min.js"))):
+        assert all((libs / sub / f).exists() for f in must), sub
+        assert (libs / sub / "SOURCE.txt").exists() and (libs / sub / "LICENSE").exists()
+    assert "ScrollTrigger" in d.rubric("checklists/libraries.md") and "react-bits" in d.rubric("checklists/libraries.md")

@@ -1,0 +1,2 @@
+GSAP 3.15.0 (greensock/GSAP master 13e2b790546426a1a2e0e9b409f3f8dc6d6611f2)
+https://gsap.com/standard-license : no-charge standard licence incl. all plugins, commercial use allowed, AI-generated code allowed; prohibited: building no-code animation tools competing with Webflow.

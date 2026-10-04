@@ -100,6 +100,10 @@ are reported but do not fail an audit; stray colours and fonts do.
   motion pack (`design/motion/motion.css`, `motion.js`: scroll reveal, text effects, counters, parallax drift, glossy CSS
   shapes, pill pile, marquee, draw-on scribbles) and the audit measures motion (reveal system, transitions, animations,
   reduced-motion block). Section archetypes for plans are in the design pack's `blocks.md`.
+- Motion dial 7+ also ships vendored GSAP 3.15 (all plugins, standard no-charge licence), Lenis and Vanta into the sandbox
+  (`design/vendor/`) with `libraries.md` (when to use which, recipes, rules); the audit then expects a scroll-linked scene.
+- `fleet.py bench --categories uidesign --arms worker_direct --worker-model MODEL [--worker-key ENV]` measures one model on the
+  design tasks; rows are labelled `worker_direct:<model>` so `learn` and the report keep them apart.
 - `scripts/design_judge.py --repo DIR --ref IMG... --pages ...`: the design lead scores fidelity to reference images and
   taste from final-state screenshots (secondary, subjective; about $0.2 nominal).
 - `scripts/design_lead_pass.py --repo DIR --brief "..." [--ref IMG...]`: Opus works directly in the repo on the parts that

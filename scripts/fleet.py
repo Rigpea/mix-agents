@@ -289,6 +289,10 @@ def cmd_bench(a: argparse.Namespace) -> int:
     ids = set(a.tasks.split(",")) if a.tasks else None
     tasks = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", cats, ids)
     arms = tuple(a.arms.split(",")) if a.arms else ARMS
+    if getattr(a, "worker_model", None):
+        from mix_agents.bench import harness as _h
+        _h.WORKER_MODEL_OVERRIDE.update(model=a.worker_model, key_env=a.worker_key or "OPENROUTER_KEY_EVAL")
+        print(f"worker arm forced to {a.worker_model} ({a.worker_key or 'OPENROUTER_KEY_EVAL'})")
     print(f"bench: {len(tasks)} tasks x arms {arms} -> {settings.STATE_DIR / 'bench_results.jsonl'}")
     results = run_bench(fleet, policy, tasks, arms, results_path=settings.STATE_DIR / "bench_results.jsonl", suite=a.suite)
     print(f"\n{len(results)} runs recorded")
@@ -450,7 +454,9 @@ def main() -> int:
     db = sub.add_parser("dashboard"); db.add_argument("--port", type=int, default=8765); db.set_defaults(fn=cmd_dashboard)
     rl = sub.add_parser("reliability"); rl.add_argument("--live", type=int, default=0); rl.set_defaults(fn=cmd_reliability)
     ch = sub.add_parser("chat"); ch.add_argument("--repo"); ch.add_argument("-p", "--prompt"); ch.set_defaults(fn=cmd_chat)
-    be = sub.add_parser("bench"); be.add_argument("--arms"); be.add_argument("--categories"); be.add_argument("--tasks"); be.add_argument("--suite"); be.set_defaults(fn=cmd_bench)
+    be = sub.add_parser("bench"); be.add_argument("--arms"); be.add_argument("--categories"); be.add_argument("--tasks"); be.add_argument("--suite")
+    be.add_argument("--worker-model", help="force the worker_direct arm to this OpenRouter model (rows are labelled worker_direct:<model>)")
+    be.add_argument("--worker-key", help="env var of the key to bill (default OPENROUTER_KEY_EVAL)"); be.set_defaults(fn=cmd_bench)
     ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
     im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)

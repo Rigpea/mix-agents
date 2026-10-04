@@ -194,10 +194,14 @@ def motion_findings(layout: dict, sb_root: Path, files: list[str], motion: int) 
         if not pr or "animated" not in pr:
             continue
         animated, trans, bad, reveal = int(pr.get("animated") or 0), int(pr.get("transitions") or 0), int(pr.get("badTransitions") or 0), int(pr.get("revealTargets") or 0)
-        if reveal == 0 and "IntersectionObserver" not in js:
-            out.append(f"{page}: brief motion {motion}/10 but no scroll-reveal system (no IntersectionObserver, no .reveal targets)")
-        if motion >= 7 and animated == 0:
-            out.append(f"{page}: brief motion {motion}/10 but no element has a CSS animation (ambient drift, draw-on scribbles or pile entrance expected)")
+        libs = pr.get("libs") or {}
+        scroll_lib = bool(libs.get("scrollTrigger")) or "IntersectionObserver" in js
+        if reveal == 0 and not scroll_lib:
+            out.append(f"{page}: brief motion {motion}/10 but no scroll-reveal system (no IntersectionObserver or ScrollTrigger, no .reveal targets)")
+        if motion >= 7 and animated == 0 and not libs.get("gsap"):
+            out.append(f"{page}: brief motion {motion}/10 but no element has a CSS animation and GSAP is not loaded (scroll-linked scenes, drift, draw-on scribbles expected)")
+        if motion >= 7 and not libs.get("scrollTrigger") and int(pr.get("pinned") or 0) == 0 and "ScrollTrigger" not in js:
+            out.append(f"{page}: brief motion {motion}/10 but no scroll-linked scene (ScrollTrigger pin/scrub expected; see design/vendor and libraries.md)")
         if trans == 0:
             out.append(f"{page}: no transitions on any element (hover and state changes are instant)")
         if bad:
