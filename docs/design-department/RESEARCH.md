@@ -35,6 +35,14 @@ Candidates to measure for design work: google/gemini-3.8-flash ($0.75/$3.75, cur
 ($0.30/$1.20), deepseek/deepseek-v4.1-flash (vision now listed). OpenAI and Anthropic models through OpenRouter exist but
 are paid frontier APIs and stay out unless explicitly configured. Results of the measurement are appended below.
 
+## Model measurement (what the harness taught us before the models could)
+Three attempts at comparing design models as lone workers failed on the harness, not the models: (1) a shell quoting slip
+passed model and key as one string; (2) whole-page `write_file` calls were cut at the 8k output limit and never retried, and
+assistant turns were replayed without `reasoning_details`, which Gemini 3, GLM and Kimi require with tool calls; (3) the
+worker arm reused one task id across suites, so the $0.25 per-task cap counted earlier spend. Each is fixed (truncation
+retry with a bigger budget, reasoning replay, unique ids, a $1 per-task floor for design) and every affected row is caveated.
+Lesson for the department: a new model is only "worse" after the harness has been proven on it with a trivial task first.
+
 ## Next iteration candidates (ordered by expected value)
 1. Make the lead pass a standard stage after the pipeline's audit passes, with a budget cap per page (measured: $3.6 and $7.5 nominal per pass).
 2. Copy-fidelity check as mechanical evidence (every paragraph traceable to CONTENT.md) so copy drift stops consuming reviews.
