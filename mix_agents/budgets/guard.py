@@ -76,6 +76,19 @@ class BudgetGuard:
         self._reserved_by_objective: dict[str, float] = {}
         self._reservation_objective: dict[str, str] = {}
         self._objective_caps: dict[str, float] = {}      # per-objective override (budget profiles)
+        self._task_caps: dict[str, float] = {}           # per-task override (department floors, e.g. design pages)
+
+    def set_task_cap(self, task_id: str, cap_usd: float | None) -> None:
+        """Raise (or clear) the per-task cap for one task id. Departments use it where a single task legitimately costs
+        more than the global per-task cap; the objective and project caps still bound the total."""
+        with self._lock:
+            if cap_usd is None:
+                self._task_caps.pop(task_id, None)
+            else:
+                self._task_caps[task_id] = float(cap_usd)
+
+    def task_cap(self, task_id: str) -> float:
+        return self._task_caps.get(task_id, self.per_task_cap)
 
     def set_objective_cap(self, objective_id: str, cap_usd: float | None) -> None:
         with self._lock:
@@ -122,8 +135,9 @@ class BudgetGuard:
             if project_spent + est > self.hard_cap:
                 raise BudgetExceeded("project", est, project_spent, self.hard_cap)
             task_spent = self.spent_for_task(task_id) + self._reserved_by_task.get(task_id, 0.0)
-            if task_spent + est > self.per_task_cap:
-                raise BudgetExceeded(f"task {task_id}", est, task_spent, self.per_task_cap)
+            tcap = self._task_caps.get(task_id, self.per_task_cap)
+            if task_spent + est > tcap:
+                raise BudgetExceeded(f"task {task_id}", est, task_spent, tcap)
             cap = self.objective_cap(objective_id)
             if objective_id and cap is not None:
                 obj_spent = self.spent_for_objective(objective_id) + self._reserved_by_objective.get(objective_id, 0.0)

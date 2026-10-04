@@ -293,8 +293,8 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     sys_prompt = ROLE_PROMPTS["coding_worker"] if sb else "You are a precise expert. Answer fully and correctly."
     if sb:
         cap = "coding_worker"
+        from mix_agents.departments import load_department
         if task.scoring == "design_audit":
-            from mix_agents.departments import load_department
             from mix_agents.departments.design.worker_tools import design_tools
             cap, sys_prompt = "design.frontend", load_department("design").prompt("design.frontend")
             tr = ToolRunner(sb, extra_tools=design_tools(sb))
@@ -304,8 +304,11 @@ def _arm_worker(fleet, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
             tr = ToolRunner(sb)
             sys_prompt += ("\n\nYou have tools to list, read, search and write files and run commands inside a workspace. "
                            "Implement the task in the workspace files and run your tests before finishing.")
+        wid = f"bench-{task.id}-worker-{uuid.uuid4().hex[:6]}"   # unique per run: the per-task cap must not inherit earlier suites' spend
+        if task.scoring == "design_audit" and hasattr(fleet.router.guard, "set_task_cap"):
+            fleet.router.guard.set_task_cap(wid, max(fleet.router.guard.per_task_cap, load_department("design").min_task_cap_usd))
         res, rec = fleet.router.complete_with_tools(cap, [Message("system", sys_prompt), Message("user", task.prompt)], tools=tr.specs(),
-                                                    tool_executor=tr.call, task_id=f"bench-{task.id}-worker", task_class=task.task_class,
+                                                    tool_executor=tr.call, task_id=wid, task_class=task.task_class,
                                                     max_rounds=task.max_rounds, forced=cand, source="eval")
         # complete_with_tools returns the summary row but does not persist it (the fleet's WorkerAgent does that).
         # run_one writes it once the hidden tests have scored it, exactly like the eval harness does.

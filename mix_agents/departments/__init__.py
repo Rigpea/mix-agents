@@ -33,6 +33,7 @@ class Department:
     catalogue_dir: Path | None = None               # design: DESIGN.md catalogue
     prompt_fns: dict[str, Callable] = field(default_factory=dict)   # decompose/review/replan/... builders
     min_rounds: int = 0                             # tool-loop rounds a worker task gets at least (design pages need more than small code tasks)
+    min_task_cap_usd: float = 0.0                   # per-task API cap floor (design pages with 16k-token writes measured above the $0.25 engineering cap)
 
     def prompt(self, role: str) -> str:
         return self.role_prompts.get(role) or ""

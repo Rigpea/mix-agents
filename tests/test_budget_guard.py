@@ -50,3 +50,20 @@ def test_record_without_gateway_cost_uses_estimate(guard):
     rows = guard._read_ledger()
     assert rows[-1]["cost_source"] == "estimate"
     assert rows[-1]["cost_usd"] == pytest.approx(prices_est := (1000 * 0.10 + 100 * 0.50) / 1e6)
+
+
+def test_per_task_cap_override_raises_one_task_only(guard):
+    """A department floor raises the per-task cap for that task id; other tasks keep the global cap."""
+    guard.per_task_cap = 0.10
+    guard.set_task_cap("design-1", 1.00)
+    assert guard.task_cap("design-1") == 1.00 and guard.task_cap("other") == 0.10
+    big_in = int(0.5e6)   # ~$0.50 of input at $1/M
+    guard.prices._p["m"] = type(guard.prices.get(next(iter(guard.prices._p))))(1.0, 1.0)
+    rid = guard.reserve(task_id="design-1", model="m", input_tokens=big_in, max_output_tokens=10)
+    guard.release(rid)
+    import pytest as _pt
+    from mix_agents.budgets import BudgetExceeded
+    with _pt.raises(BudgetExceeded):
+        guard.reserve(task_id="other", model="m", input_tokens=big_in, max_output_tokens=10)
+    guard.set_task_cap("design-1", None)
+    assert guard.task_cap("design-1") == 0.10

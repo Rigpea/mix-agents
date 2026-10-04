@@ -12,3 +12,4 @@ reassign_chain:
   senior_engineer: []
 evidence: audit                        # design/audits/<task>.md + design/shots/<task>/*.png instead of pytest
 min_rounds: 24                         # a page build reads DESIGN.md + brief and writes 2-3 whole files; 12 (small profile) measured as too few
+min_task_cap_usd: 1.00                 # a page build with 16k-token writes and a vision retry measured above the $0.25 engineering cap (2026-10-04)

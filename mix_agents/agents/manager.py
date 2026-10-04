@@ -545,6 +545,9 @@ class ManagerAgent(BaseAgent):
 
     def _task_dict(self, spec, t, obj_id, role, attempt, feedback, prior, done, sandbox, wmap, profile) -> dict:
         upstream = {k: done[k] for k in (spec.get("depends_on") or []) if k in done}
+        if self.dept.min_task_cap_usd and hasattr(self.fleet.router.guard, "set_task_cap"):
+            g = self.fleet.router.guard   # department floor for one task's API spend; objective and project caps still apply
+            g.set_task_cap(t.id, max(g.per_task_cap, self.dept.min_task_cap_usd))
         task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
                 "system": self.dept.prompt(role) + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
                 "allowed_tools": spec.get("allowed_tools") or None,
