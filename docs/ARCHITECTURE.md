@@ -769,3 +769,18 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   transitions, 0 layout-property transitions); judge fidelity 3/6 -> 5/6,
   taste 2/4 -> 3/4. Screenshots now force prefers-reduced-motion so pages
   are captured in their final states (the first judge run saw blank heroes).
+- **2026-10-04** **Scroll craft round (owner: "AI-looking, no scroll
+  animation; sharper, more creative with scroll"):** vendored GSAP 3.15 with
+  every plugin (standard no-charge licence, AI-generated code allowed), Lenis
+  1.3 (MIT) and Vanta (MIT) into the department with a libraries checklist
+  mapping the motion dial to a toolset; react-bits taken as concept names only
+  (MIT + Commons Clause). The probe runs after load and reports which
+  libraries are live and how many scenes are pinned; dial 7+ requires a
+  scroll-linked scene. Lead pass 2 on PromoPlay (132 turns, $7.54 nominal):
+  pinned scrubbed hero, horizontal rail, bounce-in pile, word reveals,
+  count-ups, section nav, progress bar; audit PASS 0/0; judge unchanged at
+  5/6 and 3/4 because static screenshots cannot see scroll work; mid-scroll
+  frame capture attempted and found unreliable for pinned scenes in headless
+  Chrome (kept as an option, off by default). Living research log started
+  (docs/design-department/RESEARCH.md) with the iteration table and rules;
+  judge runs are appended to state/local/design_judge.jsonl.

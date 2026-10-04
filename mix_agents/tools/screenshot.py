@@ -79,13 +79,13 @@ document.body.appendChild(pre)});</script>"""
     return tmp
 
 
-def _run(chrome: str, args: list[str], timeout: float) -> None:
+def _run(chrome: str, args: list[str], timeout: float, base_motion: bool = False) -> None:
     with tempfile.TemporaryDirectory(prefix="mix-chrome-") as prof:
-        # screenshots force prefers-reduced-motion so pages show their final states (measured 2026-10-03: a judge saw blank
-        # heroes because reveal animations had not fired at capture time); the layout probe does NOT force it, so motion is measured
+        # screenshots force prefers-reduced-motion (passed by the caller) so pages show their final states (measured
+        # 2026-10-03: a judge saw blank heroes because reveal animations had not fired at capture time); motion frames do not
+        base = ["--virtual-time-budget=6000"] if not base_motion else []
         cmd = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-               "--disable-sync", "--incognito", "--hide-scrollbars", "--mute-audio", f"--user-data-dir={prof}",
-               "--force-prefers-reduced-motion", "--virtual-time-budget=6000", *args]
+               "--disable-sync", "--incognito", "--hide-scrollbars", "--mute-audio", f"--user-data-dir={prof}", *base, *args]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
@@ -95,27 +95,56 @@ def _run(chrome: str, args: list[str], timeout: float) -> None:
 
 
 def capture(target: str | Path, out_png: Path, *, width: int = 1440, height: int = 2400,
-            allowed_roots: tuple[Path, ...] = (), timeout: float = 60.0, chrome: str | None = None) -> Shot:
+            allowed_roots: tuple[Path, ...] = (), timeout: float = 60.0, chrome: str | None = None,
+            scroll_y: int | None = None, motion: bool = False) -> Shot:
+    """Screenshot. By default reduced motion is forced (final states). With motion=True and scroll_y the page is captured
+    mid-scroll with animations running: a local copy gets a script that scrolls to scroll_y and waits ~1.5 s, so
+    scroll-linked scenes (pinned heroes, rails, reveals) are visible to a judge."""
     chrome = chrome or find_chrome()
     if not chrome:
         raise ScreenshotError("no Chrome/Chromium binary found")
     out_png = Path(out_png); out_png.parent.mkdir(parents=True, exist_ok=True)
     url = _target(target, allowed_roots)
     wrapper = None
+    frame_copy = None
+    if (scroll_y or motion) and url.startswith("file://"):
+        page = Path(urlparse(url).path)
+        src = page.read_text(encoding="utf-8", errors="replace")
+        # headless virtual time does not play rAF-driven tweens: finish entrance tweens (not scroll-scrubbed ones), mark
+        # reveal targets visible, then scroll and let ScrollTrigger place its scenes for that offset
+        inject = ("<script>window.addEventListener('load',function(){setTimeout(function(){var y=%d;"
+                  "try{if(window.gsap){window.gsap.ticker.tick();window.gsap.globalTimeline.getChildren(true,true,true).forEach(function(t){"
+                  "if(!t.scrollTrigger&&!(t.vars&&t.vars.repeat===-1)){t.progress(1)}});}}catch(e){}"
+                  "document.querySelectorAll('.reveal,[data-text-effect],.pile,[data-reveal]').forEach(function(e){e.classList.add('is-visible')});"
+                  "try{if(window.ScrollTrigger){window.ScrollTrigger.refresh(true)}}catch(e){}"
+                  "var steps=Math.max(1,Math.round(y/150));for(var i=1;i<=steps;i++){var yy=Math.round(y*i/steps);"
+                  "try{if(window.lenis&&window.lenis.scrollTo){window.lenis.scrollTo(yy,{immediate:true,force:true})}}catch(e){}"
+                  "window.scrollTo(0,yy);document.documentElement.scrollTop=yy;window.dispatchEvent(new Event('scroll'));"
+                  "try{if(window.ScrollTrigger){window.ScrollTrigger.update();window.gsap.ticker.tick();}}catch(e){}}"
+                  "try{window.gsap.globalTimeline.getChildren(true,true,true).forEach(function(t){if(t.scrollTrigger&&!t.scrollTrigger.vars.scrub&&t.scrollTrigger.isActive!==undefined&&t.progress()>0){t.progress(1)}});}catch(e){}"
+                  "document.querySelectorAll('.reveal,[data-text-effect],.pile,[data-reveal]').forEach(function(e){e.classList.add('is-visible')});"
+                  "document.querySelectorAll('body *').forEach(function(e){var cs=getComputedStyle(e);if(cs.opacity==='0'&&e.getBoundingClientRect().top<innerHeight*1.2){e.style.opacity='1';if(cs.visibility==='hidden')e.style.visibility='visible'}});"
+                  "},600);});</script>" % int(scroll_y or 0))
+        low = src.lower(); i = low.rfind("</body>")
+        frame_copy = page.with_name(f".mixframe-{os.getpid()}-{int(scroll_y or 0)}-{page.stem}.html")
+        frame_copy.write_text((src[:i] + inject + src[i:]) if i >= 0 else src + inject, encoding="utf-8")
+        url = frame_copy.as_uri()
     try:
+        extra = ["--force-prefers-reduced-motion"] if not motion else ["--virtual-time-budget=4500"]
         if width < MIN_WINDOW_WIDTH and url.startswith("file://"):
             wrapper = _wrapper(Path(urlparse(url).path), width, height)
             url = wrapper.as_uri()
-            _run(chrome, [f"--screenshot={out_png}", f"--window-size={MIN_WINDOW_WIDTH},{height}", "--allow-file-access-from-files", url], timeout)
+            _run(chrome, [f"--screenshot={out_png}", f"--window-size={MIN_WINDOW_WIDTH},{height}", "--allow-file-access-from-files", *extra, url], timeout, base_motion=motion)
             _crop_png(out_png, width)
         else:
-            _run(chrome, [f"--screenshot={out_png}", f"--window-size={width},{height}", url], timeout)
+            _run(chrome, [f"--screenshot={out_png}", f"--window-size={width},{height}", *extra, url], timeout, base_motion=motion)
     finally:
-        if wrapper is not None:
-            try:
-                wrapper.unlink()
-            except OSError:
-                pass
+        for f in (wrapper, frame_copy):
+            if f is not None:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
     if not out_png.exists() or out_png.stat().st_size == 0:
         raise ScreenshotError("chrome produced no screenshot")
     return Shot(name=out_png.stem, path=out_png, width=width, height=height)
@@ -163,7 +192,7 @@ def dump_dom(target: str | Path, *, allowed_roots: tuple[Path, ...] = (), timeou
 
 # ---- layout probe ------------------------------------------------------------------------------------------------------
 PROBE_JS = r"""
-(function(){function sel(e){var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&typeof e.className==='string'&&e.className.trim())s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');return s}
+(function(){function run(){function sel(e){var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&typeof e.className==='string'&&e.className.trim())s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');return s}
 var w=window.innerWidth,sw=document.documentElement.scrollWidth,all=[];
 document.querySelectorAll('body *').forEach(function(e){if(e.id==='__mix_probe')return;var r=e.getBoundingClientRect();if(r.width>0&&r.height>0&&r.right>w+1)all.push(e)});
 var leaf=all.filter(function(e){return !all.some(function(x){return x!==e&&e.contains(x)})});
@@ -175,7 +204,8 @@ var anim=0,trans=0,bad=0;document.querySelectorAll('body *').forEach(function(e)
 var reveal=document.querySelectorAll('.reveal,[data-reveal],[data-text-effect],[data-count],.pile').length;
 var libs={gsap:!!window.gsap,scrollTrigger:!!window.ScrollTrigger,lenis:!!window.Lenis,vanta:!!window.VANTA,three:!!window.THREE};
 var pinned=document.querySelectorAll('.pin-spacer').length;
-var pre=document.createElement('pre');pre.id='__mix_probe';pre.textContent=JSON.stringify({innerWidth:w,scrollWidth:sw,overflow:o,h1Lines:h1l,smallText:small,decoratedLists:bullets,docHeight:document.documentElement.scrollHeight,animated:anim,transitions:trans,badTransitions:bad,revealTargets:reveal,libs:libs,pinned:pinned});document.body.appendChild(pre)})();
+var pre=document.createElement('pre');pre.id='__mix_probe';pre.textContent=JSON.stringify({innerWidth:w,scrollWidth:sw,overflow:o,h1Lines:h1l,smallText:small,decoratedLists:bullets,docHeight:document.documentElement.scrollHeight,animated:anim,transitions:trans,badTransitions:bad,revealTargets:reveal,libs:libs,pinned:pinned});document.body.appendChild(pre)}
+if(document.readyState==='complete'){setTimeout(run,400)}else{window.addEventListener('load',function(){setTimeout(run,400)})}})();
 """
 
 

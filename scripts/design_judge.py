@@ -16,6 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+MOTION = [
+    "Scroll choreography is visible in the frames: scenes change with scroll (pinned hero, reveals, a rail or a pile entering), not a static page",
+    "The motion serves the content: things settle into readable states; nothing is mid-animation garbage or overlapping text",
+]
 FIDELITY = [
     "Canvas and mood match the reference (background tone, contrast, overall atmosphere)",
     "Type treatment matches: display face character, weight, scale and any decorative devices (underlines, mixed-colour words)",
@@ -32,12 +36,13 @@ TASTE = [
 ]
 SYSTEM = ("You are a senior product designer judging a built page against a reference concept, blind to who built it. Read every "
           "image with your Read tool. For EACH rubric item answer 1 (clearly true) or 0. Be strict. Answer with ONLY a JSON object: "
-          "{\"fidelity\": [0 or 1, ...], \"taste\": [0 or 1, ...], \"note\": \"<= 60 words: the biggest gap and the biggest win\"}")
+          "{\"fidelity\": [0 or 1, ...], \"taste\": [0 or 1, ...], \"motion\": [0 or 1, ...] (only when a motion rubric is given), \"note\": \"<= 60 words: the biggest gap and the biggest win\"}")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(); ap.add_argument("--repo", required=True); ap.add_argument("--ref", action="append", required=True)
     ap.add_argument("--pages", nargs="*", default=["index.html"]); ap.add_argument("--judge", default="technical_manager")
+    ap.add_argument("--scroll-frames", type=int, default=0, help="also capture N mid-scroll frames of the first page with animations running (judge sees scroll scenes)")
     a = ap.parse_args()
     from mix_agents.bench.harness import _judge_copies
     from mix_agents.orchestrator.app import build_fleet_context
@@ -51,12 +56,20 @@ def main() -> int:
     for page in a.pages:
         for name, w, h in (("desktop", 1440, 2600), ("mobile", 390, 3200)):
             shots.append(capture(repo / page, work / f"{Path(page).stem}-{name}.png", width=w, height=h, allowed_roots=(repo,)).path)
+    frames = []
+    if a.scroll_frames:
+        page = repo / a.pages[0]
+        for k in range(1, a.scroll_frames + 1):
+            frames.append(capture(page, work / f"{page.stem}-scroll{k}.png", width=1440, height=900, allowed_roots=(repo,), scroll_y=k * 700, motion=True).path)
     refs = [Path(r).resolve() for r in a.ref]
-    small_refs = _judge_copies(refs); small_shots = _judge_copies(shots)
+    small_refs = _judge_copies(refs); small_shots = _judge_copies(shots); small_frames = _judge_copies(frames)
     prompt = ("Reference concept images (read all):\n" + "\n".join(f"- {p}" for p in small_refs) +
               "\n\nBuilt pages (read all):\n" + "\n".join(f"- {p}" for p in small_shots) +
+              ("\n\nMid-scroll frames of the home page with animations running (judge the scroll choreography: pinned scenes, reveals, rails):\n"
+               + "\n".join(f"- {p}" for p in small_frames) if small_frames else "") +
               "\n\nFidelity rubric:\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(FIDELITY)) +
-              "\n\nTaste rubric:\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(TASTE)))
+              "\n\nTaste rubric:\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(TASTE)) +
+              ("\n\nMotion rubric (only from the mid-scroll frames):\n" + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(MOTION)) if small_frames else ""))
     rt = fleet.runtimes[a.judge]
     rec = ExecutionRecord(task_id=f"judge-{repo.name}", agent_role=a.judge, capability="judge:fidelity", model=rt.model, provider="claude_code",
                           task_class="fidelity_judge", runtime_kind="subscription", cost_source="subscription", source="design_judge")
@@ -68,16 +81,19 @@ def main() -> int:
         fleet.telemetry.write(rec.finish("failed", error="unparseable")); print(res.text[:800]); return 1
     fleet.telemetry.write(rec.finish("succeeded"))
     f, t = [int(bool(x)) for x in d.get("fidelity", [])], [int(bool(x)) for x in d.get("taste", [])]
+    mo = [int(bool(x)) for x in d.get("motion", [])]
+    if mo:
+        print(f"motion {sum(mo)}/{len(MOTION)}: " + ", ".join(f"{'✓' if v else '✗'} {r[:48]}" for v, r in zip(mo, MOTION)))
     print(f"fidelity {sum(f)}/{len(FIDELITY)}: " + ", ".join(f"{'✓' if v else '✗'} {r[:48]}" for v, r in zip(f, FIDELITY)))
     print(f"taste {sum(t)}/{len(TASTE)}: " + ", ".join(f"{'✓' if v else '✗'} {r[:40]}" for v, r in zip(t, TASTE)))
     print("note:", d.get("note", "")); print(f"judge nominal ~${res.nominal_cost_usd or 0:.3f}; screenshots in {work}")
-    print(json.dumps({"fidelity": f, "taste": t, "note": d.get("note", "")}))
+    print(json.dumps({"fidelity": f, "taste": t, "motion": mo, "note": d.get("note", "")}))
     import time
     from mix_agents import settings
     log = settings.STATE_DIR / "design_judge.jsonl"
     with log.open("a") as fh:
         fh.write(json.dumps({"ts": time.time(), "repo": str(repo), "branch": _branch(repo), "pages": a.pages, "refs": [str(r) for r in refs],
-                             "fidelity": f, "taste": t, "note": d.get("note", ""), "nominal_usd": res.nominal_cost_usd, "model": rt.model}) + "\n")
+                             "fidelity": f, "taste": t, "motion": mo, "note": d.get("note", ""), "nominal_usd": res.nominal_cost_usd, "model": rt.model}) + "\n")
     return 0
 
 

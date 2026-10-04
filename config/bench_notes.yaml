@@ -147,3 +147,33 @@ notes:
   note: 'budget_blocked: the small profile''s $0.50 per-objective cap was reached after vision-fixer retries on a complex form screen; the partial page scored 0.8. Not a capability gap of the models; a
     profile-sizing finding (use medium for app screens).'
   exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_home
+  arm: worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_settings
+  arm: worker_direct:google/gemini-3.8-flash OPENROUTER_KEY_VISUAL
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_home
+  arm: worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_settings
+  arm: worker_direct:moonshotai/kimi-k2.7-code OPENROUTER_KEY_CODING
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_home
+  arm: worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
+- suite: models1
+  task_id: uidesign_settings
+  arm: worker_direct:z-ai/glm-5.3-flashx OPENROUTER_KEY_CODING
+  note: 'Harness invocation error, not a model result: the shell loop passed model and key as one string, so the price lookup failed before any call (0 tokens, $0). Re-run as suite models2.'
+  exclude_from_learning: true
