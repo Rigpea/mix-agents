@@ -89,6 +89,7 @@
     <h2>Measured outcomes per model</h2><div id="summary"></div>
   </div>
   <div>
+    <h2>Board decisions (Claude + Codex)</h2><div id="board"></div>
     <h2>Adaptive routing order (from measurements)</h2><div id="routing"></div>
     <h2>Lessons injected into worker prompts</h2><div id="lessons"></div>
   </div>
@@ -152,6 +153,16 @@ function summary(st) {
     st.summary.map(r => `<tr><td>${esc(r.capability)}</td><td>${esc(r.model)}</td><td class="num">${r.runs}</td><td class="num ${r.success_rate >= .8 ? "ok" : r.success_rate < .5 ? "bad" : ""}">${(100 * r.success_rate).toFixed(0)}%</td><td class="num">${r.avg_cost_usd ? usd(r.avg_cost_usd, 6) : "subscription"}</td><td class="num">${(r.avg_latency_s ?? 0).toFixed(1)}</td><td class="num">${r.tests_passed || 0}/${r.tests_failed || 0}</td></tr>`).join("") + `</table>`;
 }
 
+function board(st) {
+  const b = st.board || { by_stage: [], recent: [] };
+  if (!b.by_stage.length) { $("board").innerHTML = `<div class="empty">no joint decisions recorded (single seat configured, or none yet)</div>`; return; }
+  const cls = o => o === "unanimous" ? "ok" : o === "arbitrated" ? "bad" : "";
+  $("board").innerHTML = `<table><tr><th>stage</th><th>outcome</th><th class="num">decisions</th><th class="num">avg rounds</th></tr>` +
+    b.by_stage.map(r => `<tr><td>${esc(r.stage)}</td><td class="${cls(r.outcome)}">${esc(r.outcome)}</td><td class="num">${r.n}</td><td class="num">${(r.avg_rounds ?? 0).toFixed(1)}</td></tr>`).join("") +
+    `</table><div style="margin-top:8px">` + b.recent.map(r => `<div><span class="tag">${esc(r.stage)}</span> <span class="${cls(r.outcome)}">${esc(r.outcome)}</span>` +
+      (r.rounds ? ` ${r.rounds} round${r.rounds > 1 ? "s" : ""}` : "") + ` <span class="muted">${esc(r.parent_task_id || r.task_id)}${r.note ? " · " + esc(r.note) : ""}</span></div>`).join("") + `</div>`;
+}
+
 function routing(st) {
   if (!st.routing.length) { $("routing").innerHTML = `<div class="empty">adaptive routing disabled</div>`; return; }
   $("routing").innerHTML = st.routing.map(r => `<div style="margin-bottom:8px"><b>${esc(r.capability)}</b> <span class="tag">basis: ${esc(r.basis)}</span>
@@ -172,7 +183,7 @@ function tasks(st) {
 async function refresh() {
   try {
     const st = await (await fetch("/api/state", { cache: "no-store" })).json();
-    tiles(st); floors(st); costChart(st); summary(st); routing(st); lessons(st); tasks(st);
+    tiles(st); floors(st); costChart(st); summary(st); board(st); routing(st); lessons(st); tasks(st);
     $("stamp").textContent = "updated " + new Date(st.generated_at * 1000).toLocaleTimeString() + " · refreshes every 3s";
   } catch (e) { $("stamp").textContent = "disconnected: " + e; }
 }

@@ -17,7 +17,7 @@ from mix_agents import settings
 
 STATIC = Path(__file__).parent / "static" / "index.html"
 FLOORS = {
-    "technical_ceo": "ceo", "technical_manager": "management",
+    "technical_ceo": "ceo", "technical_manager": "management", "codex_chair": "ceo", "codex_manager": "management", "board": "management",
     "senior_engineer": "workers", "coding_worker": "workers", "debug_worker": "workers",
     "visual_worker": "workers", "eval_worker": "workers",
 }
@@ -46,6 +46,13 @@ def build_state(fleet, *, now: float | None = None) -> dict[str, Any]:
     lessons = ts._rows("SELECT capability, task_class, text, count, origin FROM lessons ORDER BY count DESC, updated_at DESC LIMIT 12") \
         if hasattr(ts, "_rows") else []
     summary = ts.summary() if hasattr(ts, "summary") else []
+    board = {"by_stage": [], "recent": []}
+    if hasattr(ts, "_rows"):
+        # the board's own rows: one per joint decision (runtime_kind=board, task_class=stage, manager_verdict=outcome, retries=rounds)
+        board["by_stage"] = ts._rows("""SELECT task_class AS stage, manager_verdict AS outcome, COUNT(*) AS n, AVG(retries) AS avg_rounds
+                                       FROM executions WHERE runtime_kind='board' GROUP BY task_class, manager_verdict ORDER BY task_class, n DESC""")
+        board["recent"] = ts._rows("""SELECT task_id, parent_task_id, task_class AS stage, manager_verdict AS outcome, retries AS rounds, error AS note, started_at
+                                     FROM executions WHERE runtime_kind='board' ORDER BY id DESC LIMIT 12""")
     objectives = ts.by_objective()[:10] if hasattr(ts, "by_objective") else []
     return {
         "generated_at": now,
@@ -58,6 +65,7 @@ def build_state(fleet, *, now: float | None = None) -> dict[str, Any]:
         "objectives": objectives,
         "routing": routing,
         "lessons": lessons,
+        "board": board,
         "recent": ts.recent(25) if hasattr(ts, "recent") else [],
     }
 

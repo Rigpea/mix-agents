@@ -226,14 +226,14 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
     if tier == "frontier" and "technical_manager" in fleet.runtimes:
         _PENDING_TIER[task.id] = "frontier"
         status, text = await _arm_direct(fleet, "technical_manager", "claude-opus-5-5", task, None)
-        return status, text
+        return status, await _board_check(fleet, policy, task, text)
     _PENDING_TIER[task.id] = "cheap"
     if task.category == "maths":
         # production path for quantitative questions: compute in a scratch sandbox (tools/compute.py), same as the chat front desk
         from mix_agents.tools import answer_with_compute
         text, _ = answer_with_compute(fleet.router, task.prompt, task_id=f"bench-{task.id}", task_class=task.task_class,
                                       max_tokens=max(task.max_tokens, 8192), source="bench")
-        return "succeeded", text
+        return "succeeded", await _board_check(fleet, policy, task, text)
     cap = "front_desk"
     qa_max = task.max_tokens
     from mix_agents.agents.prompts import ANSWER_SYSTEM
@@ -247,7 +247,24 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
                                           answer_capability=cap, reviewer_capability=policy.screener_capability, max_tokens=qa_max, source="bench")
     except (NoEligibleCandidate, ProviderError, ValueError):
         pass
-    return "succeeded", answer
+    return "succeeded", await _board_check(fleet, policy, task, answer)
+
+
+async def _board_check(fleet, policy, task: BenchTask, answer: str) -> str:
+    """Same as the chat path (owner's direction 2026-10-07, scope all): both managers check the answer; the full board is needed,
+    otherwise the answer stands. The board's own telemetry row records the agreement."""
+    if not (answer or "").strip():
+        return answer
+    try:
+        from mix_agents.agents.board import Board, runtime_call
+        from mix_agents.departments import load_department
+        dept = load_department("engineering")
+        board = Board(fleet, policy.consensus, dept, runtime_call(fleet, dept))
+        checked, _ag = await board.check_answer(task.prompt, answer, task_id=f"bench-{task.id}-board")
+        return checked
+    except Exception as e:  # noqa: BLE001 - the check never loses the answer
+        print(f"board check skipped: {e}")
+        return answer
 
 
 async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:

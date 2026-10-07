@@ -229,7 +229,79 @@ def scenario_many_objectives_soak(tmp: Path, n: int = 10) -> ScenarioResult:
     return ScenarioResult("soak_10_objectives", ok and not v, f"objectives={statuses.count('succeeded')}/{n} tasks={len(tasks)} spend={fleet.router.guard.status()['spent_usd']}", v)
 
 
-SCENARIOS = [scenario_provider_outage, scenario_provider_down_fallthrough, scenario_budget_stop_mid_objective, scenario_gateway_402_is_final,
+class CodexSeat(ScriptedRuntime):
+    """Scripted Codex seat (provider=codex, name codex:<model>) for the board scenarios."""
+    provider = "codex"
+
+    def __init__(self, role: str, outcomes: list, model: str = "gpt-6.1-sol"):
+        ScriptedRuntime.__init__(self, role, outcomes, model=model)
+        self.name = f"codex:{model}"
+
+
+def _board_rows(fleet) -> list[dict]:
+    return fleet.telemetry._rows("SELECT task_class AS stage, manager_verdict AS outcome, retries AS rounds, error AS note FROM executions WHERE runtime_kind='board' ORDER BY id")
+
+
+def scenario_board_two_seats_agree(tmp: Path) -> ScenarioResult:
+    """Both seats available: plan reconciled in one round, both reviews unanimous, sign-off unanimous; every decision recorded."""
+    clients = {"cheap/model": ScriptedClient([result("t1 done"), result("t2 done")]), "pricey/model": ScriptedClient([])}
+    approve = json.dumps({"approve": True, "concerns": []})
+    fleet = make_fleet(tmp, clients=clients, manager=[PLAN2, verdict("accept"), verdict("accept"), approve])
+    fleet.runtimes["codex_manager"] = CodexSeat("codex_manager", [PLAN2, json.dumps({"agree": True}), verdict("accept"), verdict("accept"), approve])
+    state, _ = asyncio.run(submit(fleet, {"objective": "build it", "sandbox_temp": True}, _policy())); r = state["objective_result"]
+    rows = _board_rows(fleet)
+    outcomes = [(x["stage"], x["outcome"]) for x in rows]
+    ok = r.get("status") == "succeeded" and outcomes == [("plan", "unanimous"), ("evaluate", "unanimous"), ("evaluate", "unanimous"), ("sign_off", "unanimous")] \
+        and fleet.runtimes["codex_manager"].outcomes == [] and (r.get("board") or [])[0] == "plan: unanimous (1 round)"
+    return ScenarioResult("board_two_seats_agree", bool(ok), f"status={r.get('status')} outcomes={outcomes} board={r.get('board')}", check_invariants(fleet))
+
+
+def scenario_board_codex_limited_single_vendor_then_back(tmp: Path) -> ScenarioResult:
+    """The Codex seat is usage-limited (reset 1s away): the objective runs single-vendor on Claude, says so per decision, never
+    calls Codex; after the reset the seat is available again and the next objective is decided jointly."""
+    clients = {"cheap/model": ScriptedClient([result("t1 done"), result("t2 done"), result("t1 done"), result("t2 done")]), "pricey/model": ScriptedClient([])}
+    approve = json.dumps({"approve": True, "concerns": []})
+    fleet = make_fleet(tmp, clients=clients, manager=[PLAN2, verdict("accept"), verdict("accept"),            # objective 1: alone
+                                                      PLAN2, verdict("accept"), verdict("accept"), approve])  # objective 2: with Codex
+    codex = CodexSeat("codex_manager", [PLAN2, json.dumps({"agree": True}), verdict("accept"), verdict("accept"), approve])
+    fleet.runtimes["codex_manager"] = codex
+    fleet.availability.mark_limited(codex.name, resets_at=time.time() + 1.0, limit_type="weekly", reason="scenario")
+    st1, _ = asyncio.run(submit(fleet, {"objective": "build it", "sandbox_temp": True}, _policy())); r1 = st1["objective_result"]
+    rows1 = _board_rows(fleet)
+    alone = r1.get("status") == "succeeded" and rows1 and all(x["outcome"] == "single_vendor" for x in rows1) \
+        and all("codex_manager" in (x["note"] or "") for x in rows1) and codex.prompts == []
+    time.sleep(1.1)
+    st2, _ = asyncio.run(submit(fleet, {"objective": "build it again", "sandbox_temp": True}, _policy())); r2 = st2["objective_result"]
+    rows2 = _board_rows(fleet)[len(rows1):]
+    joint = r2.get("status") == "succeeded" and rows2 and all(x["outcome"] == "unanimous" for x in rows2) and len(codex.prompts) == 5
+    ok = bool(alone and joint and fleet.availability.available(codex.name))
+    return ScenarioResult("board_codex_limited_single_vendor_then_back", ok,
+                          f"alone={[x['outcome'] for x in rows1]} joint={[x['outcome'] for x in rows2]} codex_calls={len(codex.prompts)}",
+                          check_invariants(fleet))
+
+
+def scenario_board_split_arbitrated_by_chairs(tmp: Path) -> ScenarioResult:
+    """Managers split on a worker's output and keep disagreeing after reconsidering; both chairs accept; the task is accepted
+    and the decision is recorded as arbitrated."""
+    clients = {"cheap/model": ScriptedClient([result("t1 done"), result("t2 done")]), "pricey/model": ScriptedClient([])}
+    approve = json.dumps({"approve": True, "concerns": []})
+    fleet = make_fleet(tmp, clients=clients,
+                       manager=[PLAN2, verdict("accept", 0.9), verdict("accept", 0.9), verdict("accept"), approve],
+                       ceo=[verdict("accept", 0.85)])
+    fleet.runtimes["codex_manager"] = CodexSeat("codex_manager", [PLAN2, json.dumps({"agree": True}), verdict("retry", 0.3, "x"), verdict("retry", 0.3, "x"),
+                                                                   verdict("accept"), approve])
+    fleet.runtimes["codex_chair"] = CodexSeat("codex_chair", [verdict("accept", 0.8)], model="gpt-6-astra")
+    state, _ = asyncio.run(submit(fleet, {"objective": "build it", "sandbox_temp": True}, _policy())); r = state["objective_result"]
+    rows = _board_rows(fleet)
+    ev = [x for x in rows if x["stage"] == "evaluate"]
+    ok = r.get("status") == "succeeded" and ev and ev[0]["outcome"] == "arbitrated" and ev[0]["rounds"] == 1 and "chairs agreed" in (ev[0]["note"] or "") \
+        and r["tasks"]["t1"]["attempts"] == 1
+    return ScenarioResult("board_split_arbitrated_by_chairs", bool(ok), f"status={r.get('status')} evaluate={[(x['outcome'], x['rounds'], x['note']) for x in ev]}",
+                          check_invariants(fleet))
+
+
+SCENARIOS = [scenario_board_two_seats_agree, scenario_board_codex_limited_single_vendor_then_back, scenario_board_split_arbitrated_by_chairs,
+             scenario_provider_outage, scenario_provider_down_fallthrough, scenario_budget_stop_mid_objective, scenario_gateway_402_is_final,
              scenario_usage_limit_and_resume, scenario_unknown_reset_no_polling, scenario_review_rejection_cycle, scenario_reassign_then_escalate,
              scenario_approval_gate, scenario_many_objectives_soak]
 
