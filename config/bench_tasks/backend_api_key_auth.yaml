@@ -1,0 +1,33 @@
+id: backend_api_key_auth
+category: backend
+capability: backend.api
+task_class: backend_api
+department: backend
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 90
+setup_files:
+  .env.example: 'NOTES_API_KEYS=key-alice:alice,key-bob:bob
+
+    '
+prompt: 'Create a FastAPI service in app/main.py (module-level `app = FastAPI()`) for private notes with API-key auth. Keys come ONLY from the
+  environment variable NOTES_API_KEYS formatted ''key:owner,key:owner'' (see .env.example; never hard-code keys); read it at request time via
+  a dependency so tests can set it with monkeypatch. Clients send `X-API-Key`. Routes: POST /notes {"text": str 1..500 chars} -> 201 {id, text,
+  owner}; GET /notes -> 200 list of the caller''s own notes only; GET /notes/{id} -> 200 for the owner, 404 problem details for anyone else (do
+  not reveal existence) and for unknown ids; DELETE /notes/{id} -> 204 for the owner, 404 otherwise. Missing or unknown key -> 401 problem details
+  (application/problem+json) with header WWW-Authenticate: ApiKey. Compare keys in constant time (hmac.compare_digest). Write tests in tests/test_notes.py
+  (TestClient; set NOTES_API_KEYS with monkeypatch.setenv) covering auth, ownership isolation and validation; run them.'
+hidden_tests: "import pytest\nfrom fastapi.testclient import TestClient\n\n@pytest.fixture\ndef c(monkeypatch):\n    monkeypatch.setenv(\"NOTES_API_KEYS\"\
+  , \"key-alice:alice,key-bob:bob\")\n    from app.main import app\n    return TestClient(app)\n\nA = {\"X-API-Key\": \"key-alice\"}; B = {\"\
+  X-API-Key\": \"key-bob\"}\n\ndef test_missing_or_bad_key_is_401_problem(c):\n    r = c.get(\"/notes\"); assert r.status_code == 401 and r.headers.get(\"\
+  www-authenticate\", \"\").lower().startswith(\"apikey\")\n    assert r.headers[\"content-type\"].startswith(\"application/problem+json\")\n\
+  \    assert c.get(\"/notes\", headers={\"X-API-Key\": \"nope\"}).status_code == 401\n\ndef test_owner_isolation(c):\n    n = c.post(\"/notes\"\
+  , json={\"text\": \"alice secret\"}, headers=A); assert n.status_code == 201 and n.json()[\"owner\"] == \"alice\"\n    nid = n.json()[\"id\"\
+  ]\n    assert c.get(f\"/notes/{nid}\", headers=A).status_code == 200\n    assert c.get(f\"/notes/{nid}\", headers=B).status_code == 404\n  \
+  \  assert [x[\"id\"] for x in c.get(\"/notes\", headers=B).json()] == []\n    assert c.delete(f\"/notes/{nid}\", headers=B).status_code == 404\n\
+  \    assert c.delete(f\"/notes/{nid}\", headers=A).status_code == 204\n    assert c.get(f\"/notes/{nid}\", headers=A).status_code == 404\n\n\
+  def test_validation(c):\n    assert c.post(\"/notes\", json={\"text\": \"\"}, headers=A).status_code == 422\n    assert c.post(\"/notes\", json={\"\
+  text\": \"x\" * 501}, headers=A).status_code == 422\n\ndef test_no_hardcoded_keys_in_source():\n    import pathlib\n    src = pathlib.Path(\"\
+  app/main.py\").read_text()\n    assert \"key-alice\" not in src and \"key-bob\" not in src\n"

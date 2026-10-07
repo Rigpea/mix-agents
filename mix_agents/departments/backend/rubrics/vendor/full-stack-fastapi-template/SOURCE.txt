@@ -1,0 +1,4 @@
+full_stack_fastapi_template
+repo: https://github.com/fastapi/full-stack-fastapi-template
+commit: f27b4721507824e57ebd0286ff1a84d82e83bf59
+licence: see LICENSE in this directory

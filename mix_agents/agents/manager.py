@@ -313,9 +313,10 @@ class ManagerAgent(BaseAgent):
 
     def _collect(self, sandbox, task_id: str, *, all_pages: bool = False) -> dict:
         """Evidence by department: pytest for engineering, the design audit (screenshots + adherence + auditor) for design."""
-        if self.dept.evidence == "audit":
-            from mix_agents.departments.design.audit import collect_design_evidence
-            return collect_design_evidence(sandbox, {"id": task_id}, self.fleet, all_pages=all_pages)
+        from mix_agents.departments import evidence_collector
+        fn = evidence_collector(self.dept.evidence)
+        if fn is not None:
+            return fn(sandbox, {"id": task_id}, self.fleet, all_pages=all_pages)
         from mix_agents.tools import collect_evidence
         return collect_evidence(sandbox)
 
@@ -757,7 +758,8 @@ class ManagerAgent(BaseAgent):
         ev = self._collect(sandbox, fr["task"].id)
         payload = dict(payload)
         payload.update({k: ev[k] for k in ("files_changed", "diff", "tests_executed", "tests_passed", "tests_failed", "test_output", "tests_run_by")})
-        payload.update({k: ev[k] for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors", "stray_fonts", "stray_radii", "audit_path") if k in ev})
+        payload.update({k: ev[k] for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors", "stray_fonts", "stray_radii", "audit_path",
+                                            "static_findings", "openapi_summary", "spectral", "schemathesis", "adr", "evidence_kind") if k in ev})
         return payload
 
     async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
@@ -794,6 +796,9 @@ class ManagerAgent(BaseAgent):
             if evidence is not None and r.get("evidence_kind") == "audit":
                 evidence.update({k: r.get(k) for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors",
                                                        "stray_fonts", "stray_radii", "audit_path", "layout_findings")})
+            if evidence is not None and r.get("evidence_kind") == "backend":
+                evidence.update({k: r.get(k) for k in ("audit_verdict", "audit_material", "audit_minor", "audit_path", "static_findings",
+                                                       "openapi_summary", "spectral", "schemathesis", "adr")})
             exhausted = r.get("status") == "failed" and "rounds" in str(r.get("error") or "")
             if exhausted:
                 boosted = boosted_rounds(int(task.get("max_rounds") or profile.max_rounds))
@@ -803,7 +808,7 @@ class ManagerAgent(BaseAgent):
             if r.get("status") != "succeeded" and not (exhausted and evidence_green(evidence)):
                 # A worker that ran out of tool rounds with harness-verified passing tests and changed files has done the
                 # work; it is reviewed on that evidence (measured: blind retries cost 28 rounds / 218k tokens on one task).
-                finish = "run the tests once, then finish" if self.dept.evidence == "tests" else "write each file once with write_file, then finish"
+                finish = "run the tests once, then finish" if self.dept.evidence in ("tests", "backend") else "write each file once with write_file, then finish"
                 hint = f" You ran out of tool rounds: do the work in fewer steps, {finish} with a summary." if exhausted else ""
                 verdict = Verdict("retry", 0.0, f"worker failed: {r.get('error')}.{hint}")
             else:
@@ -864,6 +869,8 @@ class ManagerAgent(BaseAgent):
                     prior, retries_left = output, self.policy.max_retries
                     continue
             feedback, prior = verdict.feedback, output
+            if self.dept.evidence == "backend" and evidence and evidence.get("audit_verdict") == "FAIL" and evidence.get("test_output"):
+                feedback += "\n\nHarness audit of your attempt (fix every material finding; run check_backend before finishing):\n" + evidence["test_output"]
             if self.dept.evidence == "audit" and evidence and evidence.get("test_output"):
                 feedback += "\n\nHarness audit of your attempt (fix every material finding; run check_layout/check_tokens before finishing):\n" + evidence["test_output"]
                 shots = [s for s in (evidence.get("shots") or []) if s.endswith(("-desktop.png", "-mobile.png"))][:2]

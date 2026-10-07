@@ -1,0 +1,17 @@
+# Backend department roles. Capabilities are department-prefixed in config/capabilities.yaml.
+lead_role: technical_manager          # Opus (+ the Codex manager seat on the board): plan, evaluate every accepted task
+oversight_role: technical_ceo         # Fable (+ the Codex chair): reviews plans, guides struggling tasks, arbitrates, judges disputes
+plan_roles: [backend.api, backend.data, debug_worker, senior_engineer]   # the auditor is evidence, never a planned task
+worker_roles: [backend.api, backend.data, backend.auditor]
+claude_roles: [technical_ceo, technical_manager, senior_engineer]
+default_worker_role: backend.api
+reassign_chain:
+  backend.api: [senior_engineer]
+  backend.data: [backend.api, senior_engineer]
+  backend.auditor: [backend.api]
+  debug_worker: [backend.api, senior_engineer]
+  senior_engineer: []
+evidence: backend                      # pytest run by the harness + backend audit (static security scan, OpenAPI export, Spectral,
+                                       # Schemathesis when a spec exists, ADR check, cheap auditor applying the checklists)
+min_rounds: 16                         # an endpoint + schema + tests task reads 3-4 files and writes 2-3; 12 (small profile) is tight
+min_task_cap_usd: 0.50                 # measured design pages needed $1; API tasks are smaller but carry contract tests

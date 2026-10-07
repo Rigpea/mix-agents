@@ -1,0 +1,4 @@
+madr
+repo: https://github.com/adr/madr
+commit: ba75bb1b20d42af5746b246ad348c202419ae681
+licence: see LICENSE in this directory

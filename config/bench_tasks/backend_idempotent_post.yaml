@@ -1,0 +1,30 @@
+id: backend_idempotent_post
+category: backend
+capability: backend.api
+task_class: backend_api
+department: backend
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 90
+prompt: 'Create a FastAPI service in app/main.py (module-level `app = FastAPI()`) with POST /payments that creates a payment {id: str (uuid4),
+  amount: int cents > 0, currency: 3-letter uppercase code} from a JSON body {"amount": int, "currency": str} and returns 201 with the payment.
+  Implement Stripe-style idempotency: the request MUST carry an `Idempotency-Key` header (missing -> 400 problem details, application/problem+json);
+  the first request with a key is processed and its response stored (in memory); a repeat with the same key AND the same body returns the SAME
+  status and body (same id) without creating a new payment; the same key with a DIFFERENT body returns 422 with problem details whose detail mentions
+  the key. Validation: amount <= 0 or currency not 3 uppercase letters -> 422 (Pydantic). GET /payments/{id} returns the payment or 404 problem
+  details. Write tests in tests/test_payments.py (TestClient) covering create, replay, conflict and validation; run them.'
+hidden_tests: "from fastapi.testclient import TestClient\nfrom app.main import app\nc = TestClient(app)\n\ndef test_create_and_get():\n    r =\
+  \ c.post(\"/payments\", json={\"amount\": 500, \"currency\": \"USD\"}, headers={\"Idempotency-Key\": \"k1\"})\n    assert r.status_code == 201;\
+  \ p = r.json(); assert p[\"amount\"] == 500 and p[\"currency\"] == \"USD\" and p[\"id\"]\n    assert c.get(f\"/payments/{p['id']}\").json()[\"\
+  id\"] == p[\"id\"]\n\ndef test_replay_same_key_same_body_returns_same_payment():\n    h = {\"Idempotency-Key\": \"k2\"}\n    a = c.post(\"/payments\"\
+  , json={\"amount\": 100, \"currency\": \"EUR\"}, headers=h)\n    b = c.post(\"/payments\", json={\"amount\": 100, \"currency\": \"EUR\"}, headers=h)\n\
+  \    assert a.status_code == b.status_code == 201 and a.json() == b.json()\n\ndef test_same_key_different_body_conflicts():\n    h = {\"Idempotency-Key\"\
+  : \"k3\"}\n    c.post(\"/payments\", json={\"amount\": 100, \"currency\": \"EUR\"}, headers=h)\n    r = c.post(\"/payments\", json={\"amount\"\
+  : 200, \"currency\": \"EUR\"}, headers=h)\n    assert r.status_code == 422 and r.headers[\"content-type\"].startswith(\"application/problem+json\"\
+  ) and \"k3\" in r.json()[\"detail\"]\n\ndef test_missing_key_and_validation():\n    assert c.post(\"/payments\", json={\"amount\": 100, \"currency\"\
+  : \"EUR\"}).status_code == 400\n    assert c.post(\"/payments\", json={\"amount\": 0, \"currency\": \"EUR\"}, headers={\"Idempotency-Key\":\
+  \ \"k4\"}).status_code == 422\n    assert c.post(\"/payments\", json={\"amount\": 10, \"currency\": \"eur\"}, headers={\"Idempotency-Key\":\
+  \ \"k5\"}).status_code == 422\n\ndef test_unknown_payment_is_problem_details():\n    r = c.get(\"/payments/nope\"); assert r.status_code ==\
+  \ 404 and r.json()[\"status\"] == 404\n"

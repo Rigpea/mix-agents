@@ -1,0 +1,142 @@
+# Third-party backend knowledge vendored into this department, pinned to the commits read on 2026-10-07. Bump a sha and
+# re-run scripts/vendor_backend_assets.py to refresh. Vendored files are never edited in place: our own distillations live in
+# rubrics/checklists/. Each source's licence file sits beside its files as LICENSE (plus SOURCE.txt with repo + commit).
+# Attribution: CC BY 4.0 sources (Zalando, System Design Primer, OpenTelemetry docs) and CC BY-SA 4.0 sources (OWASP ASVS,
+# OWASP Cheat Sheets) require attribution when their text is quoted or adapted; share-alike applies to derivatives of the
+# OWASP texts, so our checklists cite them and restate rules in our own words rather than copying paragraphs.
+sources:
+  zalando_restful_api_guidelines:
+    repo: zalando/restful-api-guidelines
+    sha: 19a1905ad50ad71968c473009b157fd9245f5c66
+    dest: rubrics/vendor/zalando-api-guidelines
+    license: LICENSE                      # Creative Commons Attribution 4.0 International
+    keep_paths: true
+    files: [README.adoc, chapters/general-guidelines.adoc, chapters/design-principles.adoc, chapters/meta-information.adoc,
+            chapters/security.adoc, chapters/compatibility.adoc, chapters/deprecation.adoc, chapters/json-guidelines.adoc,
+            chapters/data-formats.adoc, chapters/urls.adoc, chapters/http-requests.adoc, chapters/http-status-codes-and-errors.adoc,
+            chapters/performance.adoc, chapters/pagination.adoc, chapters/hyper-media.adoc, chapters/http-headers.adoc,
+            chapters/api-operation.adoc, chapters/events.adoc, chapters/best-practices.adoc]
+  owasp_asvs_5_0:
+    repo: OWASP/ASVS
+    sha: 9b5da3168d5079248abfb6adb77bebc2b5fcf321
+    dest: rubrics/vendor/owasp-asvs
+    license: LICENSE.md                   # Creative Commons Attribution-ShareAlike 4.0 International
+    keep_paths: true
+    files: [5.0/en/0x03-What-is-the-ASVS.md, 5.0/en/0x10-V1-Encoding-and-Sanitization.md, 5.0/en/0x11-V2-Validation-and-Business-Logic.md,
+            5.0/en/0x13-V4-API-and-Web-Service.md, 5.0/en/0x14-V5-File-Handling.md, 5.0/en/0x15-V6-Authentication.md,
+            5.0/en/0x16-V7-Session-Management.md, 5.0/en/0x17-V8-Authorization.md, 5.0/en/0x18-V9-Self-contained-Tokens.md,
+            5.0/en/0x20-V11-Cryptography.md, 5.0/en/0x21-V12-Secure-Communication.md, 5.0/en/0x22-V13-Configuration.md,
+            5.0/en/0x23-V14-Data-Protection.md, 5.0/en/0x24-V15-Secure-Coding-and-Architecture.md,
+            5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md]
+  owasp_cheat_sheets:
+    repo: OWASP/CheatSheetSeries
+    sha: 29994dd8a2e6f50fa3d5607b046b54d7c6945afd
+    dest: rubrics/vendor/owasp-cheatsheets
+    license: LICENSE.md                   # Creative Commons Attribution-ShareAlike 4.0 International
+    files: [cheatsheets/REST_Security_Cheat_Sheet.md, cheatsheets/Input_Validation_Cheat_Sheet.md, cheatsheets/Authentication_Cheat_Sheet.md,
+            cheatsheets/Authorization_Cheat_Sheet.md, cheatsheets/Logging_Cheat_Sheet.md, cheatsheets/Secrets_Management_Cheat_Sheet.md,
+            cheatsheets/Error_Handling_Cheat_Sheet.md, cheatsheets/Database_Security_Cheat_Sheet.md]
+  full_stack_fastapi_template:
+    repo: fastapi/full-stack-fastapi-template
+    sha: f27b4721507824e57ebd0286ff1a84d82e83bf59
+    dest: rubrics/vendor/full-stack-fastapi-template
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [README.md, development.md, deployment.md, backend/README.md, backend/app/main.py, backend/app/core/config.py,
+            backend/app/core/db.py, backend/app/core/security.py, backend/app/api/deps.py, backend/tests/conftest.py]
+            # reading examples only: nothing under vendor/ is ever imported or executed by the fleet
+  system_design_primer:
+    repo: donnemartin/system-design-primer
+    sha: ae9bbd7b02d90b9866215de185217d33f39ab733
+    dest: rubrics/vendor/system-design-primer
+    license: LICENSE.txt                  # Creative Commons Attribution 4.0 International (code: Apache 2.0, per the file)
+    files: [README.md]                    # the whole primer (110 KB); read by managers and the CEO, never pasted into worker prompts
+  madr:
+    repo: adr/madr
+    sha: ba75bb1b20d42af5746b246ad348c202419ae681
+    dest: rubrics/vendor/madr
+    license: LICENSE.MIT                  # repo LICENSE says "MIT OR CC0-1.0"; we take MIT
+    keep_paths: true
+    files: [README.md, template/README.md, template/adr-template.md, template/adr-template-minimal.md, template/adr-template-bare.md,
+            template/adr-template-bare-minimal.md, docs/decisions/0000-use-markdown-architectural-decision-records.md,
+            docs/decisions/0008-add-status-field.md, docs/decisions/0013-use-yaml-front-matter-for-meta-data.md,
+            docs/decisions/0014-allow-neutral-arguments.md, docs/decisions/0016-outcome-before-detailed-pros-cons.md]
+  superpowers:
+    repo: obra/superpowers
+    sha: 8ca22dba9a94f28898bbce59f2537ff4d87c747d
+    dest: rubrics/vendor/superpowers
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [README.md, skills/test-driven-development/SKILL.md, skills/systematic-debugging/SKILL.md,
+            skills/verification-before-completion/SKILL.md, skills/requesting-code-review/SKILL.md,
+            skills/receiving-code-review/SKILL.md, skills/brainstorming/SKILL.md, skills/writing-plans/SKILL.md,
+            skills/executing-plans/SKILL.md, skills/finishing-a-development-branch/SKILL.md]
+  spectral:
+    repo: stoplightio/spectral
+    sha: 62527eec1143a7f7b013aa605b5cab4e1e466aee
+    dest: rubrics/vendor/spectral
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [docs/getting-started/1-concepts.md, docs/getting-started/3-rulesets.md, docs/getting-started/4-openapi.md,
+            docs/reference/openapi-rules.md, docs/reference/error-handling.md]
+    tool: "npx -y @stoplight/spectral-cli lint openapi.json   (verified present on this machine: spectral-cli 6.17.0; the harness runs it when a repo exports an OpenAPI document)"
+  schemathesis:
+    repo: schemathesis/schemathesis
+    sha: bfde538ce2a927ba5875f7ae2e22d7142d56e5d1
+    dest: rubrics/vendor/schemathesis
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [README.md, docs/quick-start.md, docs/reference/cli.md, docs/reference/checks.md, docs/guides/python-apps.md,
+            docs/explanations/pytest.md, docs/guides/schema-conformance.md, docs/guides/cicd.md]
+    tool: "uv run --with schemathesis st run <openapi.json or URL> --checks all   (not installed in the fleet venv as of 2026-10-07; contract tests run only when a task or project opts in)"
+  testcontainers_python:
+    repo: testcontainers/testcontainers-python
+    sha: 6146aa1170f415fcc825ed9bddc4eacbeb937a12
+    dest: rubrics/vendor/testcontainers-python
+    license: LICENSE.txt                  # Apache License 2.0
+    keep_paths: true
+    files: [README.md, docs/modules/postgres.md]
+    tool: "needs Docker (present at /usr/local/bin/docker); integration tests with a real PostgreSQL container are opt-in per project"
+  opentelemetry_docs:
+    repo: open-telemetry/opentelemetry.io
+    sha: 1338cb2423fbaba7da27b8e94d00293aac6922cc
+    dest: rubrics/vendor/opentelemetry
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (docs); LICENSE-CODE is Apache 2.0
+    keep_paths: true
+    files: [LICENSE-CODE, content/en/docs/concepts/observability-primer.md, content/en/docs/concepts/signals/_index.md,
+            content/en/docs/concepts/signals/traces.md, content/en/docs/concepts/signals/metrics.md, content/en/docs/concepts/signals/logs.md,
+            content/en/docs/concepts/semantic-conventions.md, content/en/docs/languages/python/getting-started.md,
+            content/en/docs/languages/python/instrumentation.md, content/en/docs/languages/python/libraries.md]
+  twelve_factor:
+    repo: heroku/12factor
+    sha: 1385d2c80bac38c25647651f6f5ec769561828dc
+    dest: rubrics/vendor/twelve-factor
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [content/en/intro.md, content/en/codebase.md, content/en/dependencies.md, content/en/config.md, content/en/backing-services.md,
+            content/en/build-release-run.md, content/en/processes.md, content/en/port-binding.md, content/en/concurrency.md,
+            content/en/disposability.md, content/en/dev-prod-parity.md, content/en/logs.md, content/en/admin-processes.md]
+
+# Read, not vendored: no licence, or a licence that forbids copies/derivatives. Each has a NOTES.md (URL, licence statement,
+# summary in our own words) under rubrics/vendor/<dest>/. Checklists may cite them and restate ideas, never copy text.
+notes_only:
+  fastapi_best_practices:
+    url: https://github.com/zhanymkanov/fastapi-best-practices   # README.md + AGENTS.md, commit 5e00aa6095521f0d00e4eec2ef0afa44cd566af4
+    licence: none declared (no LICENSE file, no licence statement in README or AGENTS.md as of 2026-10-07) -> all rights reserved by default
+    dest: rubrics/vendor/fastapi-best-practices
+    why: top-priority source for FastAPI conventions, but without a licence its text cannot be copied; its conventions are restated in rubrics/checklists/fastapi.md in our own words
+  google_sre_workbook:
+    url: https://sre.google/workbook/implementing-slos/ ; https://sre.google/workbook/alerting-on-slos/
+    licence: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)
+    dest: rubrics/vendor/sre-workbook
+    why: NoDerivatives and NonCommercial forbid vendoring or adapting the text; ideas summarised in NOTES.md
+  fowler_monolith_first:
+    url: https://martinfowler.com/bliki/MonolithFirst.html
+    licence: copyright Martin Fowler, no licence displayed
+    dest: rubrics/vendor/fowler-monolith-first
+    why: architectural judgment reference for the planner and CEO; summarised in NOTES.md
+  stripe_idempotency:
+    url: https://stripe.com/blog/idempotency
+    licence: copyright Stripe, LLC, no licence displayed
+    dest: rubrics/vendor/stripe-idempotency
+    why: the idempotency-key protocol every mutating endpoint follows; summarised in NOTES.md

@@ -151,6 +151,49 @@ capabilities:
 # Subscription runtimes by role (read by orchestrator/app.py). runtime: claude_code (Claude Agent SDK, Claude Code login)
 # or codex (openai-codex SDK, ChatGPT login). Codex seats are the board peers of the Claude roles (policies.yaml consensus);
 # window_cap_percent is the owner's local cap on the weekly Codex window (decision 2026-10-07: 80%).
+  # ---- backend department (department-prefixed capabilities; see mix_agents/departments/backend) ----
+  backend.api:
+    description: backend API worker; endpoints, schemas, services and their tests (FastAPI/Pydantic/SQLAlchemy unless the repo differs)
+    candidates:
+      - model: qwen/qwen3-coder-next           # the measured coding leader (feature_coding 0.93 alone, 1.0 in the pipeline)
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 12288
+      - model: moonshotai/kimi-k2.7-code      # strong lone builder in the design measurement; unmeasured on backend yet
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 12288
+      - model: qwen/qwen3-coder-flash
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 12288
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: false
+        max_tokens: 12288
+
+  backend.data:
+    description: backend data worker; models, repositories, expand/contract migrations and their tests
+    candidates:
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 12288
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: false
+        max_tokens: 12288
+      - model: moonshotai/kimi-k2.7-code
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 12288
+
+  backend.auditor:
+    description: backend auditor; applies the security/API/testing/operations checklist to a diff and the exported OpenAPI (text only)
+    candidates:
+      - model: deepseek/deepseek-v4.1-flash    # reasoning on, text only; the design auditor measured flash-lite as too nitpicky
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: true
+        max_tokens: 6144
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 4096
+
 runtimes:
   technical_ceo:
     runtime: claude_code

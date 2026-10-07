@@ -1,0 +1,4 @@
+owasp_asvs_5_0
+repo: https://github.com/OWASP/ASVS
+commit: 9b5da3168d5079248abfb6adb77bebc2b5fcf321
+licence: see LICENSE in this directory

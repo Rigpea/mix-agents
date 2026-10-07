@@ -132,11 +132,14 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
         from mix_agents.tools import Sandbox, ToolRunner
         sb = Sandbox(root=Path(sandbox_path))
         _checkpoint_before_task(sb, task)
-        extra = None
-        if task.get("evidence_kind") == "audit":
-            from mix_agents.departments.design.worker_tools import design_tools
-            extra = design_tools(sb)
+        from mix_agents.departments import extra_worker_tools
+        extra = extra_worker_tools(task.get("evidence_kind") or "tests", sb)
         runner = ToolRunner(sb, allowed=set(task["allowed_tools"]) if task.get("allowed_tools") else None, extra_tools=extra)
+        if task.get("evidence_kind") == "backend":
+            messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files inside a workspace, run "
+                                  "allow-listed commands (pytest, python), plus check_backend (the harness's own checks: static security scan of "
+                                  "changed Python files, OpenAPI export of the FastAPI app with a Spectral lint). Work test-first, run the suite, then "
+                                  "run check_backend and fix every material finding before you finish; write complete files.")
         if task.get("evidence_kind") == "audit":
             messages[0] = Message("system", messages[0].text + "\n\nYou have tools to list, read and write files inside a "
                                   "workspace, plus check_layout (renders a page at 390/834/1440 and measures overflow, headline lines, tiny "
@@ -194,9 +197,10 @@ async def execute_worker_task(fleet, capability: str, task: dict) -> dict:
         # tests pass, were rejected repeatedly and escalated). Non-test edits since the pre-task checkpoint are discarded
         # BEFORE the tests run, so the evidence reflects the original code; failing tests then expose the bug.
         pre = await loop.run_in_executor(None, lambda: _guard_test_writing(runner.sb, task, {}))
-        if task.get("evidence_kind") == "audit":
-            from mix_agents.departments.design.audit import collect_design_evidence
-            ev = await loop.run_in_executor(None, lambda: collect_design_evidence(runner.sb, task, fleet))
+        from mix_agents.departments import evidence_collector
+        _fn = evidence_collector(task.get("evidence_kind") or "tests")
+        if _fn is not None:
+            ev = await loop.run_in_executor(None, lambda: _fn(runner.sb, task, fleet))
         else:
             ev = await loop.run_in_executor(None, lambda: collect_evidence(runner.sb, runner.stats))
         ev = _guard_test_writing(runner.sb, task, ev, reverted=pre.get("reverted_non_test_files", []))
@@ -303,9 +307,10 @@ class ClaudeRoleAgent(BaseAgent):
             loop = asyncio.get_running_loop()
             sb = Sandbox(root=Path(task["sandbox"]))
             pre = await loop.run_in_executor(None, lambda: _guard_test_writing(sb, task, {}))
-            if task.get("evidence_kind") == "audit":
-                from mix_agents.departments.design.audit import collect_design_evidence
-                ev = await loop.run_in_executor(None, lambda: collect_design_evidence(sb, task, self.fleet))
+            from mix_agents.departments import evidence_collector
+            _fn = evidence_collector(task.get("evidence_kind") or "tests")
+            if _fn is not None:
+                ev = await loop.run_in_executor(None, lambda: _fn(sb, task, self.fleet))
             else:
                 ev = await loop.run_in_executor(None, lambda: collect_evidence(sb))
             ev = _guard_test_writing(sb, task, ev, reverted=pre.get("reverted_non_test_files", []))

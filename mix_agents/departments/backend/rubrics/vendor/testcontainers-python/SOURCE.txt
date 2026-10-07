@@ -1,0 +1,4 @@
+testcontainers_python
+repo: https://github.com/testcontainers/testcontainers-python
+commit: 6146aa1170f415fcc825ed9bddc4eacbeb937a12
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+system_design_primer
+repo: https://github.com/donnemartin/system-design-primer
+commit: ae9bbd7b02d90b9866215de185217d33f39ab733
+licence: see LICENSE in this directory

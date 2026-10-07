@@ -1,0 +1,4 @@
+spectral
+repo: https://github.com/stoplightio/spectral
+commit: 62527eec1143a7f7b013aa605b5cab4e1e466aee
+licence: see LICENSE in this directory

@@ -1,0 +1,27 @@
+id: backend_health_adr
+category: backend
+capability: backend.api
+task_class: backend_api
+department: backend
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 90
+prompt: 'Create a FastAPI service in app/main.py (module-level `app = FastAPI()`) with operations endpoints and a configuration module: app/config.py
+  defines `Settings` (pydantic-settings BaseSettings or a plain class reading os.environ) with APP_NAME (default ''svc''), DB_URL (default ''sqlite:///./svc.db''),
+  READINESS_DEPENDENCY_OK (bool, default true) and a `settings()` function reading the environment at call time. GET /health -> 200 {"status":
+  "ok", "app": APP_NAME} always; GET /ready -> 200 {"status": "ready"} when READINESS_DEPENDENCY_OK is true, else 503 problem details (application/problem+json)
+  with detail naming the dependency. Every response carries an `X-Request-Id` header: echo the incoming one or generate a uuid4 (middleware).
+  Also write docs/adr/0001-health-and-readiness.md in MADR format (title, Status, ## Context and Problem Statement, ## Considered Options, ##
+  Decision Outcome, ## Consequences) recording why liveness and readiness are separate endpoints. Write tests in tests/test_ops.py (TestClient,
+  monkeypatch.setenv) and run them.'
+hidden_tests: "import pathlib, re\nfrom fastapi.testclient import TestClient\n\ndef client(monkeypatch, **env):\n    for k, v in env.items():\
+  \ monkeypatch.setenv(k, v)\n    from app.main import app\n    return TestClient(app)\n\ndef test_health_and_request_id(monkeypatch):\n    c\
+  \ = client(monkeypatch, APP_NAME=\"orders\")\n    r = c.get(\"/health\"); assert r.status_code == 200 and r.json() == {\"status\": \"ok\", \"\
+  app\": \"orders\"}\n    assert re.fullmatch(r\"[0-9a-f-]{36}\", r.headers[\"x-request-id\"])\n    r2 = c.get(\"/health\", headers={\"X-Request-Id\"\
+  : \"abc-123\"}); assert r2.headers[\"x-request-id\"] == \"abc-123\"\n\ndef test_ready_toggle(monkeypatch):\n    c = client(monkeypatch, READINESS_DEPENDENCY_OK=\"\
+  true\"); assert c.get(\"/ready\").status_code == 200\n    c = client(monkeypatch, READINESS_DEPENDENCY_OK=\"false\"); r = c.get(\"/ready\")\n\
+  \    assert r.status_code == 503 and r.headers[\"content-type\"].startswith(\"application/problem+json\") and r.json()[\"status\"] == 503\n\n\
+  def test_adr_exists_in_madr_shape():\n    p = pathlib.Path(\"docs/adr/0001-health-and-readiness.md\"); assert p.exists()\n    body = p.read_text().lower()\n\
+  \    assert \"context\" in body and \"decision\" in body and \"consequence\" in body and \"option\" in body\n"

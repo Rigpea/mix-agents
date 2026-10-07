@@ -1,0 +1,4 @@
+superpowers
+repo: https://github.com/obra/superpowers
+commit: 8ca22dba9a94f28898bbce59f2537ff4d87c747d
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+schemathesis
+repo: https://github.com/schemathesis/schemathesis
+commit: bfde538ce2a927ba5875f7ae2e22d7142d56e5d1
+licence: see LICENSE in this directory

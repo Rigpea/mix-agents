@@ -38,7 +38,7 @@ Always answer with ONLY a JSON object:
  "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
  "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
  "size": "small | medium | large  (small = one file / minutes; medium = a feature; large = multi-module work)",
- "department": "for kind=build: engineering | design  (design = pages, screens, components, styling, layout, visual polish of a web UI; engineering = everything else)",
+ "department": "for kind=build: engineering | design | backend  (design = pages, screens, components, styling, layout, visual polish of a web UI; backend = HTTP APIs, endpoints, services, databases, models, migrations, auth, background jobs, observability, deployment config; engineering = everything else)",
  "task_class": "for kind=answer: explanation | design | maths_reasoning | status | other",
  "needs_approval": false}
 Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
@@ -223,7 +223,7 @@ class ChatSession:
         req: dict[str, Any] = {"objective": objective}
         if profile in ("small", "medium", "large"):
             req["profile"] = profile
-        if department in ("engineering", "design"):
+        if department in ("engineering", "design", "backend"):
             req["department"] = department
         if self.repo:
             req["repo"] = str(self.repo)
@@ -275,7 +275,7 @@ class ChatSession:
                 self.log(f"  board: {fd['board']}")
             self.history += [Message("user", prompt), Message("assistant", reply)]
             return reply, self._receipt(prompt, "answer", started, since, ids=(pid,))
-        department = fd.get("department") if fd.get("department") in ("engineering", "design") else "engineering"
+        department = fd.get("department") if fd.get("department") in ("engineering", "design", "backend") else "engineering"
         if department == "design" and (not self.repo or not (Path(self.repo) / "DESIGN.md").exists()):
             reply = DESIGN_NEEDS_BRIEF.format(repo=self.repo or "/path/to/project")
             self.history += [Message("user", prompt), Message("assistant", reply)]

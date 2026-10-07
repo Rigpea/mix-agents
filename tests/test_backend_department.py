@@ -1,0 +1,142 @@
+"""Backend department: pack, prompts with checklists, harness evidence (static scan, OpenAPI export + Spectral, ADR check, auditor)."""
+import json
+from pathlib import Path
+
+import pytest
+
+from mix_agents.departments import evidence_collector, extra_worker_tools, load_department
+from mix_agents.departments.backend.audit import (adr_check, collect_backend_evidence, export_openapi, find_app_target, self_check,
+                                                 static_scan)
+from mix_agents.tools import Sandbox
+
+APP = '''from fastapi import FastAPI
+app = FastAPI(title="svc")
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+'''
+BAD = '''import subprocess, sqlite3
+API_KEY = "sk-live-abcdefghijklmnop1234"
+def q(conn, name):
+    return conn.execute(f"SELECT * FROM users WHERE name = '{name}'")
+def run(cmd):
+    return subprocess.run(cmd, shell=True)
+'''
+
+
+def test_pack_roles_prompts_and_plan_rules():
+    d = load_department("backend")
+    assert d.name == "backend" and d.evidence == "backend" and d.lead_role == "technical_manager"
+    assert set(d.worker_roles) == {"backend.api", "backend.data", "backend.auditor"} and d.default_worker_role == "backend.api"
+    assert "backend.api" in d.plan_roles and "backend.auditor" not in d.plan_roles
+    assert "check_backend" in d.prompt("backend.api") and "VERDICT: PASS" in d.prompt("backend.auditor")
+    plan = d.prompt_fns["decompose"]("add an API", None, 6)
+    assert "BACKEND objective" in plan and "docs/adr/" in plan and "idempotency/key-store" in plan and "Monolith first" in plan
+    assert "backend" in __import__("mix_agents.departments", fromlist=["department_names"]).department_names()
+
+
+def test_static_scan_finds_the_honest_rules(tmp_path):
+    (tmp_path / "svc.py").write_text(BAD)
+    (tmp_path / "ok.py").write_text("import os\nKEY = os.environ.get('API_KEY')\n")
+    f = static_scan(tmp_path, ["svc.py", "ok.py"])
+    rules = {x["rule"] for x in f}
+    assert {"SEC-SECRET", "SEC-SQL-STR", "SEC-SHELL"} <= rules and all(x["file"] == "svc.py" for x in f)
+    assert all(x["severity"] == "material" for x in f)
+
+
+def test_openapi_export_from_the_workspace(tmp_path):
+    (tmp_path / "app").mkdir(); (tmp_path / "app" / "__init__.py").write_text(""); (tmp_path / "app" / "main.py").write_text(APP)
+    assert find_app_target(tmp_path) == "app.main:app"
+    out = export_openapi(tmp_path, "app.main:app", tmp_path / "openapi.json")
+    assert out["ok"] and out["paths"] == 1 and out["operations"] == 1
+    spec = json.loads((tmp_path / "openapi.json").read_text()); assert "/health" in spec["paths"]
+    assert find_app_target(tmp_path / "nothing-here") is None if not (tmp_path / "nothing-here").exists() else True
+
+
+def test_adr_check_requires_madr_shape_only_for_architecture_tasks(tmp_path):
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0001-x.md").write_text("# X\n## Context and Problem Statement\n..\n## Decision Outcome\n..\n## Consequences\n..\n")
+    assert adr_check(tmp_path, {"prompt": "add a new queue (decision/adr)"}, ["docs/adr/0001-x.md"])["ok"] is True
+    assert adr_check(tmp_path, {"prompt": "add a new queue (decision/adr)"}, ["app/main.py"])["ok"] is False
+    assert adr_check(tmp_path, {"prompt": "fix a typo"}, ["app/main.py"]) == {"required": False, "adrs": [], "madr_shape": [], "ok": True}
+
+
+class _Res:
+    def __init__(self, content): self.content = content
+
+
+class _Router:
+    def __init__(self, text): self.text, self.calls = text, []
+    def complete(self, cap, msgs, **kw):
+        self.calls.append((cap, kw.get("task_class")))
+        return _Res(self.text), None
+
+
+class _Fleet:
+    def __init__(self, text): self.router = _Router(text)
+
+
+def _git_sandbox(tmp_path: Path) -> Sandbox:
+    import subprocess
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitkeep").write_text("")
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    return Sandbox(root=tmp_path)
+
+
+def test_collect_backend_evidence_runs_tests_scan_openapi_and_auditor(tmp_path, monkeypatch):
+    monkeypatch.setenv("MIX_STATE_DIR_FOR_TESTS", str(tmp_path))
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "app").mkdir(); (tmp_path / "app" / "__init__.py").write_text(""); (tmp_path / "app" / "main.py").write_text(APP)
+    (tmp_path / "tests").mkdir(); (tmp_path / "tests" / "test_h.py").write_text(
+        "from fastapi.testclient import TestClient\nfrom app.main import app\ndef test_h(): assert TestClient(app).get('/health').json()['status']=='ok'\n")
+    (tmp_path / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["."]\n')
+    fleet = _Fleet("app/main.py:3 MINOR missing response_model\nVERDICT: PASS\nmaterial: 0, minor: 1")
+    ev = collect_backend_evidence(sb, {"id": "task-1", "parent_id": "obj-1", "title": "health", "prompt": "add /health"}, fleet)
+    assert ev["evidence_kind"] == "backend" and ev["tests_executed"] == 1 and ev["tests_failed"] == 0
+    assert ev["audit_verdict"] == "PASS" and ev["audit_minor"] == 1 and ev["static_findings"] == []
+    assert ev["openapi_summary"].startswith("1 paths, 1 operations") and ev["adr"]["required"] is False
+    assert fleet.router.calls == [("backend.auditor", "backend_audit")] and Path(ev["audit_path"]).exists()
+    assert "BACKEND AUDIT" in ev["test_output"] and "--- pytest ---" in ev["test_output"]
+
+
+def test_mechanical_findings_override_a_pass_verdict(tmp_path):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "svc.py").write_text(BAD)
+    fleet = _Fleet("looks fine\nVERDICT: PASS\nmaterial: 0, minor: 0")
+    ev = collect_backend_evidence(sb, {"id": "task-2", "title": "svc", "prompt": "add svc"}, fleet)
+    assert ev["audit_verdict"] == "FAIL" and ev["audit_material"] >= 3 and len(ev["static_findings"]) >= 3
+    assert "SEC-SQL-STR" in ev["test_output"]
+
+
+def test_auditor_unavailable_falls_back_to_mechanical_only(tmp_path):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "ok.py").write_text("X = 1\n")
+
+    class Boom:
+        class router:
+            @staticmethod
+            def complete(*a, **k): raise RuntimeError("no key")
+    ev = collect_backend_evidence(sb, {"id": "task-3", "title": "ok", "prompt": "x"}, Boom())
+    assert ev["audit_verdict"] == "PASS" and ev["tests_run_by"] == "mechanical-only"
+
+
+def test_self_check_tool_and_registry_dispatch(tmp_path):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "svc.py").write_text(BAD)
+    tools = extra_worker_tools("backend", sb)
+    assert set(tools) == {"check_backend"}
+    spec, fn = tools["check_backend"]
+    out = fn()
+    assert spec["function"]["name"] == "check_backend" and "SEC-SHELL" in out and out.rstrip().endswith("FAIL (fix the material findings)")
+    assert evidence_collector("backend") is collect_backend_evidence and evidence_collector("tests") is None
+    assert "no FastAPI app found" in self_check(tmp_path)
+
+
+def test_bench_tasks_for_backend_load_and_target_the_department():
+    from mix_agents import settings
+    from mix_agents.bench.harness import load_bench_tasks
+    ts = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", categories={"backend"})
+    assert len(ts) == 4 and all(t.department == "backend" and t.scoring == "hidden_tests" and t.capability == "backend.api" for t in ts)

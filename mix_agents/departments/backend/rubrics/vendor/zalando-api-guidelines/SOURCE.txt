@@ -1,0 +1,4 @@
+zalando_restful_api_guidelines
+repo: https://github.com/zalando/restful-api-guidelines
+commit: 19a1905ad50ad71968c473009b157fd9245f5c66
+licence: see LICENSE in this directory

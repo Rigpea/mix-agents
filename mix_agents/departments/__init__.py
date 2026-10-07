@@ -69,5 +69,28 @@ def load_department(name: str = "engineering") -> Department:
     return _REGISTRY[name]()
 
 
+def evidence_collector(kind: str):
+    """The harness-side evidence collector for a department's evidence kind: "audit" (design) or "backend"; None for "tests"
+    (the plain pytest evidence in tools.collect_evidence). Called by the worker agent, the Claude role agent and the Manager."""
+    if kind == "audit":
+        from mix_agents.departments.design.audit import collect_design_evidence
+        return collect_design_evidence
+    if kind == "backend":
+        from mix_agents.departments.backend.audit import collect_backend_evidence
+        return collect_backend_evidence
+    return None
+
+
+def extra_worker_tools(kind: str, sb):
+    """Department tools handed to API workers in a sandbox (design: check_layout/check_tokens/make_svg; backend: check_backend)."""
+    if kind == "audit":
+        from mix_agents.departments.design.worker_tools import design_tools
+        return design_tools(sb)
+    if kind == "backend":
+        from mix_agents.departments.backend.worker_tools import backend_tools
+        return backend_tools(sb)
+    return None
+
+
 def department_names() -> list[str]:
     return sorted(p.name for p in DEPARTMENTS_DIR.iterdir() if p.is_dir() and (p / "__init__.py").exists())

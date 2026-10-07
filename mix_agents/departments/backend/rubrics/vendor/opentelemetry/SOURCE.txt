@@ -1,0 +1,4 @@
+opentelemetry_docs
+repo: https://github.com/open-telemetry/opentelemetry.io
+commit: 1338cb2423fbaba7da27b8e94d00293aac6922cc
+licence: see LICENSE in this directory

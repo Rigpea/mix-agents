@@ -1,0 +1,26 @@
+id: backend_cursor_pagination
+category: backend
+capability: backend.api
+task_class: backend_api
+department: backend
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 90
+prompt: 'Create a FastAPI service in app/main.py (module-level `app = FastAPI()`) with an in-memory list of 57 items {id: int 1..57, name: f''item-{id}''}.
+  Implement GET /items with cursor pagination: query params `limit` (default 20, min 1, max 100; out of range -> 422) and `cursor` (optional opaque
+  string = the id of the last item seen, as a string). Response JSON: {"items": [...], "next_cursor": "<id>" | null} where next_cursor is null
+  on the last page. An unknown cursor returns 400 with an RFC 9457 problem-details body {"type": "about:blank", "title": "Bad Request", "status":
+  400, "detail": "unknown cursor"} and media type application/problem+json. Add GET /health returning {"status": "ok"}. Write tests in tests/test_items.py
+  with fastapi.testclient.TestClient and run them with ''python -m pytest -q -p no:cacheprovider''. Follow the API checklist (snake_case, status
+  codes, problem details).'
+hidden_tests: "from fastapi.testclient import TestClient\nfrom app.main import app\nc = TestClient(app)\n\ndef test_first_page_default_limit():\n\
+  \    r = c.get(\"/items\"); assert r.status_code == 200\n    b = r.json(); assert len(b[\"items\"]) == 20 and b[\"items\"][0][\"id\"] == 1 and\
+  \ b[\"next_cursor\"] == \"20\"\n\ndef test_walk_all_pages():\n    seen, cursor = [], None\n    for _ in range(10):\n        r = c.get(\"/items\"\
+  , params={\"limit\": 25, **({\"cursor\": cursor} if cursor else {})}); assert r.status_code == 200\n        b = r.json(); seen += [i[\"id\"\
+  ] for i in b[\"items\"]]; cursor = b[\"next_cursor\"]\n        if cursor is None: break\n    assert seen == list(range(1, 58))\n\ndef test_limit_bounds():\n\
+  \    assert c.get(\"/items\", params={\"limit\": 0}).status_code == 422\n    assert c.get(\"/items\", params={\"limit\": 101}).status_code ==\
+  \ 422\n\ndef test_unknown_cursor_is_problem_details():\n    r = c.get(\"/items\", params={\"cursor\": \"999\"}); assert r.status_code == 400\n\
+  \    assert r.headers[\"content-type\"].startswith(\"application/problem+json\")\n    b = r.json(); assert b[\"status\"] == 400 and b[\"title\"\
+  ] == \"Bad Request\" and \"cursor\" in b[\"detail\"]\n\ndef test_health():\n    assert c.get(\"/health\").json() == {\"status\": \"ok\"}\n"
