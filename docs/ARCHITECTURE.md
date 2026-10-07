@@ -908,3 +908,14 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   authoritative"); the harness is the authority, so its defects cost the
   most. Also noted: a worker's `uv run` left a uv.lock on the branch
   (project hygiene, not a fleet defect).
+- **2026-10-07 14:35** **Real-repo objective succeeded on the third resume (all
+  fixes in): 4 tasks accepted, sign-off unanimous, 10/10 tests on
+  `mix/obj-2775625` in ~/Desktop/board-trial.** The last task was accepted on
+  attempt 1 once the reviewers could see the unchanged files ("this attempt
+  changed no files, so I judged what is already in the workspace"). Three
+  pipeline defects found and fixed by one real objective: plan scope for
+  test tasks + CEO prerequisite tasks; pytest count parsing under double
+  `-q`; evidence for attempts that change nothing. Residual: a worker's `uv
+  run` left a uv.lock on the branch (project hygiene). Ready for daily use;
+  the coding suites keep running in the background and `learn` +
+  `report-build` run when they finish.

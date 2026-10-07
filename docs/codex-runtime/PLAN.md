@@ -232,6 +232,11 @@ comment for `MIX_ALLOW_OPENAI_API_FALLBACK` (already present), guide PDF regener
 4. Banked resets stay manual (recommended).
 
 ## 5. Status
+2026-10-07 14:35: in daily use. Board live (plan / evaluate / sign-off / answers), timeouts with diagnosis and repair,
+every evaluation logged (`fleet.py decisions`), first real-repo objective succeeded after three pipeline fixes, Q&A suite 21/21 on
+all arms, coding suites 37/37 so far across arms, Codex window 6% used. Remaining measurement: finish the coding/long suites,
+`learn`, `report-build` (automated when the processes end).
+
 2026-10-07 (evening): owner confirmed scope `all`, the model map and an 80% weekly-window cap. Phases 1-3 built: adapter
 (+9 unit tests, live smoke 5.7 s), board (+16 tests incl. one objective through the Manager loop with two seats), wiring
 (Manager, chat, runtime registry, status, bench arms, report, learner). Full suite green. Not yet measured: board vs old
