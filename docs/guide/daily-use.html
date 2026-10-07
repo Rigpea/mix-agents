@@ -48,6 +48,7 @@
 <div class="toc">
   <div>1. What the fleet is and when to use it</div>
   <div>2. Before your first session (checklist)</div>
+  <div>2b. The board: Claude and Codex decide together</div>
   <div>3. A normal day: the chat entry point</div>
   <div>4. Build requests: what happens and what you get back</div>
   <div>5. Reading a receipt</div>
@@ -75,12 +76,26 @@
 <h2>2. Before your first session (checklist)</h2>
 <ol>
   <li><b>Claude Code</b> installed and logged in on your subscription. The fleet drives the local <code>claude</code> binary through the Agent SDK. There is no Anthropic API key anywhere in this system, by design.</li>
+  <li><b>Codex</b> logged in on your ChatGPT plan (<code>codex login status</code> should say "Logged in using ChatGPT"). The GPT seats on the board use it through the <code>openai-codex</code> SDK; no OpenAI API key is involved. The fleet caps itself at 80% of the Codex weekly window.</li>
   <li><b>Dependencies</b>: <code>cd ~/Desktop/mix-agents &amp;&amp; uv sync</code>.</li>
   <li><b>OpenRouter keys</b> in <code>.env</code> (git-ignored, mode 600): <code>OPENROUTER_KEY_CODING</code>, <code>OPENROUTER_KEY_DEBUG</code>, <code>OPENROUTER_KEY_VISUAL</code>, <code>OPENROUTER_KEY_EVAL</code>, and <code>OPENROUTER_MANAGEMENT_KEY</code> for administering them. Store a key by copying it to the clipboard and running <code>scripts/store_secret.sh OPENROUTER_KEY_CODING</code>; the script writes it to <code>.env</code> and clears the clipboard. Never paste a key into a terminal command or a chat.</li>
-  <li><b>Budget caps</b> in <code>.env</code> (normal levels): hard cap $5.00, per objective $1.00, per task $0.25. Gateway caps per key (normal): coding $10, debug $5, visual $5, eval $5 per month.</li>
+  <li><b>Budget caps</b> in <code>.env</code> (normal levels): hard cap $15.00 per calendar month, per objective $1.00, per task $0.25. Gateway caps per key (normal): coding $10, debug $5, visual $5, eval $5 per month.</li>
   <li><b>Shell hygiene</b>: if your shell exports <code>ANTHROPIC_API_KEY</code>, prefix commands with <code>env -u ANTHROPIC_API_KEY env -u CLAUDECODE</code>. The fleet strips the key from every subprocess anyway unless you set <code>MIX_ALLOW_ANTHROPIC_API_FALLBACK=true</code>, which you should not.</li>
-  <li><b>Sanity check</b>: <code>uv run python scripts/fleet.py status</code> should print the budget line, the four keys with remaining credit, and the three runtimes as available.</li>
+  <li><b>Sanity check</b>: <code>uv run python scripts/fleet.py status</code> should print the budget line, the four keys with remaining credit, the runtimes, and the Codex weekly window with its reset time.</li>
 </ol>
+
+<h2>2b. The board: Claude and Codex decide together</h2>
+<p>Since 2026-10-07 two model families decide every prompt. The <b>managers</b> are Opus (Claude Code) and GPT-6.1 Sol (Codex). The <b>chairs</b> are Fable and GPT-6 Astra. Workers never decide anything.</p>
+<ol>
+  <li><b>Plan.</b> Both managers draft a task plan independently. The GPT seat judges Opus's plan first; they alternate for up to two rounds. A persistent split goes to the chairs; if the chairs split too, Fable decides.</li>
+  <li><b>Evaluate.</b> Both managers review every worker output against the diff and the harness's test run. Both must accept. A split gets one reconsider round, then the chairs. Rejection feedback to the worker is the union of both managers' objections.</li>
+  <li><b>Sign off.</b> Both managers approve the integrated result before you get the branch. A rejected sign-off re-plans on their concerns.</li>
+  <li><b>Answers.</b> Questions still get the cheap draft; both managers then check it for material errors. One correction is confirmed by the other seat; two different corrections are picked by the chairs.</li>
+</ol>
+<div class="box">If one vendor is usage-limited, or Codex has reached the 80% cap, the decision is taken by the other vendor and recorded as <i>single_vendor</i>, with the reason. The fleet never stalls waiting for one vendor (<code>consensus.strict</code> in policies.yaml changes that). With no Codex seat configured the pipeline behaves exactly as before the board.</div>
+<p><b>Every evaluation is saved.</b> <code>uv run python scripts/fleet.py decisions --last 30</code> (or <code>--objective obj-xxxx</code>, <code>--stage evaluate</code>) prints what was evaluated, each seat's position with its feedback, the rounds, the outcome and what was decided. The file is <code>state/local/board_decisions.jsonl</code>. Benchmark scores live in <code>state/local/bench_results.jsonl</code>, worker verdicts in the telemetry database, design audits in <code>state/local/design_evidence/</code>.</p>
+<p><b>Timeouts.</b> A runtime call over 20 minutes (60 for implementation work) is diagnosed (Codex limits read, Claude probe), repaired (fresh Codex client) and retried once with 1.5x the time. The terminal prints TIMEOUT, DIAGNOSIS and REPAIR lines. A second timeout fails that seat only.</p>
+<p><b>What this costs.</b> Measured on 2026-10-07: questions take 2 to 4 minutes instead of about 30 seconds; a 21-question slice used 3% of the Codex weekly window; API spend is unchanged (the workers are the same). The owner's rule: correctness against the guidelines matters, time does not.</p>
 
 <h2>3. A normal day: the chat entry point</h2>
 <pre>uv run python scripts/fleet.py dashboard &amp;      # optional live view: http://127.0.0.1:8765
@@ -138,6 +153,7 @@ LLMs that ran: claude-opus-5-5, deepseek/deepseek-v4.1-flash, qwen/qwen3.7-flash
   <li><b>subscription</b> rows are not billed. The "sub (~$)" figure is what the same tokens would have cost on the API, as reported by Claude Code; it is the comparable measure of how much of your subscription window the prompt consumed.</li>
   <li><b>cached</b> is Claude Code's prompt cache; large cached counts are cheap but still count toward usage limits.</li>
   <li>The subscription rows are where the senior models' oversight shows: Opus once for the plan and once per accepted task; Fable for the plan review (medium and large), for each struggling attempt it guides, and for each integration diagnosis.</li>
+  <li><b>board</b> rows (since the board): one line per prompt with the agreement outcomes, e.g. <code>agreement: plan=unanimous, review=unanimous, sign_off=unanimous</code>. Codex rows show tokens only ("sub"): Codex reports no cost estimate.</li>
 </ul>
 
 <h2>6. The dashboard and the report</h2>
