@@ -291,7 +291,8 @@ def scenario_board_split_arbitrated_by_chairs(tmp: Path) -> ScenarioResult:
     fleet.runtimes["codex_manager"] = CodexSeat("codex_manager", [PLAN2, json.dumps({"agree": True}), verdict("retry", 0.3, "x"), verdict("retry", 0.3, "x"),
                                                                    verdict("accept"), approve])
     fleet.runtimes["codex_chair"] = CodexSeat("codex_chair", [verdict("accept", 0.8)], model="gpt-6-astra")
-    state, _ = asyncio.run(submit(fleet, {"objective": "build it", "sandbox_temp": True}, _policy())); r = state["objective_result"]
+    pol = _policy(); pol.consensus.disputes_enabled = False      # this scenario tests the chairs' arbitration; disputes have their own tests
+    state, _ = asyncio.run(submit(fleet, {"objective": "build it", "sandbox_temp": True}, pol)); r = state["objective_result"]
     rows = _board_rows(fleet)
     ev = [x for x in rows if x["stage"] == "evaluate"]
     ok = r.get("status") == "succeeded" and ev and ev[0]["outcome"] == "arbitrated" and ev[0]["rounds"] == 1 and "chairs agreed" in (ev[0]["note"] or "") \
