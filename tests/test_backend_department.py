@@ -202,3 +202,25 @@ def test_codex_builder_is_dispatchable_and_audited(tmp_path):
     assert "test-first" in codex.prompts[0]                                   # backend builder guidance appended to the task prompt
     assert r["tests_executed"] == 1 and r["tests_failed"] == 0 and r["evidence_kind"] == "backend"   # harness evidence after the builder
     assert r["audit_verdict"] == "PASS" and r["tests_run_by"] in ("harness",)   # no API auditor here: mechanical-only, nothing flagged
+
+
+def test_contract_run_accepts_a_documented_400_for_a_valid_but_unknown_cursor(tmp_path):
+    """The opaque-cursor contract: a schema-valid string the service does not know MUST be a 400 (fleet rule). Schemathesis's
+    positive_data_acceptance opinion flagged exactly that as a violation five times on a correct service; the harness now runs
+    conformance checks only, and a documented 400 with problem details passes."""
+    from mix_agents.departments.backend.audit import schemathesis_run
+    (tmp_path / "app").mkdir(); (tmp_path / "app" / "__init__.py").write_text("")
+    (tmp_path / "app" / "main.py").write_text(
+        "from fastapi import FastAPI, Query\nfrom fastapi.responses import JSONResponse\n"
+        "app = FastAPI()\nITEMS = list(range(1, 11))\n\n"
+        "@app.get('/items', responses={400: {'description': 'unknown cursor', 'content': {'application/problem+json': {}}}})\n"
+        "def items(cursor: str | None = Query(None), limit: int = Query(5, ge=1, le=10)):\n"
+        "    start = 0\n"
+        "    if cursor is not None:\n"
+        "        if not cursor.isdigit() or int(cursor) not in ITEMS:\n"
+        "            return JSONResponse({'type': 'about:blank', 'title': 'Bad Request', 'status': 400, 'detail': 'unknown cursor'}, status_code=400, media_type='application/problem+json')\n"
+        "        start = ITEMS.index(int(cursor)) + 1\n"
+        "    page = ITEMS[start:start + limit]\n"
+        "    return {'items': page, 'next_cursor': str(page[-1]) if page and start + limit < len(ITEMS) else None}\n")
+    r = schemathesis_run(tmp_path, "app.main:app", tmp_path / "spec.json", max_examples=15)
+    assert r.get("skipped") is None and r["ok"] is True and r["failed"] == 0, r

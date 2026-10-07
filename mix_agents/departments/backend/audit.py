@@ -164,15 +164,21 @@ def spectral_lint(spec_path: Path, *, timeout_s: int = 120) -> dict:
 _CONTRACT_TEST = """
 import importlib, sys
 import schemathesis
+from schemathesis.checks import (content_type_conformance, not_a_server_error, response_headers_conformance,
+                                 response_schema_conformance, status_code_conformance)
 from hypothesis import HealthCheck, settings
 mod, attr = "{target}".split(":")
 app = getattr(importlib.import_module(mod), attr)
 schema = schemathesis.openapi.from_asgi("/openapi.json", app)
+# Conformance checks only. positive_data_acceptance / negative_data_rejection are opinions about inputs the schema cannot
+# express (an opaque cursor that is a valid string but unknown MUST be a 400; measured 2026-10-07: that check failed a correct
+# service five times in a row); ignored_auth etc. are heuristics. A violation of the app's OWN documented contract is material.
+CHECKS = [not_a_server_error, status_code_conformance, content_type_conformance, response_schema_conformance, response_headers_conformance]
 
 @schema.parametrize()
 @settings(max_examples={max_examples}, deadline=None, suppress_health_check=list(HealthCheck))
 def test_contract(case):
-    case.call_and_validate()
+    case.call_and_validate(checks=CHECKS)
 """
 
 

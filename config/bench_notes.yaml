@@ -432,3 +432,9 @@ notes:
     decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
     Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
   exclude_from_learning: false
+- suite: backend2
+  task_id: backend_cursor_pagination
+  arm: fleet
+  note: 'Harness defect, not a capability result: the Schemathesis contract run included positive_data_acceptance, which flags a 400 for a schema-valid but unknown opaque cursor (the task''s required behaviour)
+    as a contract violation; five correct builder attempts were rejected on it. Fixed 2026-10-07 19:40 (conformance checks only); the run was stopped and relaunched (suite resumes past completed tasks).'
+  exclude_from_learning: true
