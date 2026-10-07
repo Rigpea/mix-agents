@@ -205,6 +205,16 @@ class CodexRuntime:
                                      developer_instructions=system_prompt)
         return thread.run(prompt, effort=self.effort), getattr(thread, "id", None)
 
+    builder: bool = False      # set by the runtime registry for roles that implement tasks (capabilities.yaml builder: true)
+
+    def for_sandbox(self, cwd: Path) -> "CodexRuntime":
+        """A runtime of the same role/model/effort working inside a task sandbox (workspace_write when allowed_tools is non-empty)."""
+        rt = CodexRuntime(self.role, model=self.model, effort=self.effort, cwd=Path(cwd), client_factory=self._client_factory,
+                          allow_api_fallback=self.allow_api_fallback, window_cap_percent=self.window_cap_percent, max_turns=self.max_turns)
+        rt.builder = self.builder
+        rt.rate_limit = self.rate_limit
+        return rt
+
     async def run_async(self, prompt: str, *, system_prompt: str | None = None,
                         allowed_tools: list[str] | None = None, add_dirs: list[Path] | None = None) -> RuntimeResult:
         loop = asyncio.get_running_loop()

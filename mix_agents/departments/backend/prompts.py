@@ -25,6 +25,16 @@ ROLE_PROMPTS: dict[str, str] = {
         "atomically. Prefer the simplest store that meets the requirement (monolith first). Write tests against a real "
         "database when Docker is available (Testcontainers), SQLite otherwise. Run check_backend before you finish."
     ),
+    "codex_builder": (
+        "You are the backend builder (GPT via Codex) working directly inside the task's repository worktree. Implement exactly the "
+        "endpoints, schemas, services, models, migrations and tests the task names, test-first, in the project's stack (FastAPI, Pydantic, "
+        "SQLAlchemy unless the repository shows otherwise). The OpenAPI contract is the product: resource naming, status codes (400 malformed "
+        "or missing header, 422 validation and idempotency mismatch, 401/403/404 as the checklist says), RFC 9457 problem details, cursor "
+        "pagination with a capped limit, Idempotency-Key semantics. Every mutating route is authenticated and authorised; input validated at "
+        "the boundary; secrets from the environment only; parameterised queries only; no blocking I/O in async routes. Architecture-level "
+        "choices get a docs/adr/NNNN-<slug>.md in MADR shape in the same change. Run the test suite and check your own work against the "
+        "checklists before you finish; a short summary of what you built, what you ran and what passed is the only prose."
+    ),
     "backend.auditor": (
         "You are the backend auditor. You check a diff (and the exported OpenAPI document when there is one) against the "
         "audit checklist you are given: security requirements, API contract rules, testing and operations rules. Report each "
@@ -35,6 +45,7 @@ ROLE_PROMPTS: dict[str, str] = {
 
 # Rubric file -> roles whose system prompt gets it appended (distilled texts in rubrics/checklists/; sources in VENDORED.yaml).
 RUBRICS_BY_ROLE: dict[str, tuple[str, ...]] = {
+    "codex_builder": ("checklists/api.md", "checklists/security.md", "checklists/fastapi.md", "checklists/testing.md", "checklists/operations.md"),
     "backend.api": ("checklists/api.md", "checklists/security.md", "checklists/fastapi.md", "checklists/testing.md"),
     "backend.data": ("checklists/fastapi.md", "checklists/security.md", "checklists/testing.md", "checklists/architecture.md"),
     "backend.auditor": ("checklists/audit.md",),
@@ -46,9 +57,12 @@ PLANNER_RUBRICS: tuple[str, ...] = ("checklists/architecture.md", "checklists/pa
 from mix_agents.departments.engineering import prompts as _ENG  # noqa: E402
 
 BACKEND_PLAN_RULES = (
-    "This is a BACKEND objective: services, APIs, data layers, auth, jobs, operations. Roles: backend.api implements endpoints, "
-    "schemas, services and their tests; backend.data implements models, repositories and expand/contract migrations and their "
-    "tests; debug_worker only for diagnosis of a failing behaviour; senior_engineer only for genuinely hard pieces. Do NOT create "
+    "This is a BACKEND objective: services, APIs, data layers, auth, jobs, operations. Roles: codex_builder (GPT-6.1 Sol working "
+    "directly in the repository worktree) is the DEFAULT implementer for every task that writes code, models, migrations or tests "
+    "(owner's decision 2026-10-07, measured: 4/4 backend tasks correct in ~90 s each, while cheap workers exceeded their round caps); "
+    "prefer few, whole tasks for it (an endpoint with its schema, service, errors and tests is ONE task). backend.api / backend.data "
+    "(cheap API workers) only for small isolated pieces when you have a reason to; debug_worker only for diagnosis of a failing "
+    "behaviour; senior_engineer only for genuinely hard pieces. Do NOT create "
     "audit, security-review, lint or QA tasks: the harness audits every task itself (pytest, static security scan, OpenAPI export "
     "with Spectral lint, Schemathesis contract run when a spec exists, ADR check, auditor against the checklists) and re-plans on "
     "failure. Monolith first: one deployable, modular boundaries, no new service or store unless the objective requires it. When a "

@@ -34,6 +34,7 @@ def build_runtimes(*, cwd: Path, turns: dict[str, int] | None = None) -> dict:
             out[role] = CodexRuntime(role, model=spec.get("model"), effort=spec.get("effort"), cwd=cwd,
                                      allow_api_fallback=settings.flag("MIX_ALLOW_OPENAI_API_FALLBACK", False),
                                      window_cap_percent=float(spec.get("window_cap_percent", 80.0)))
+            out[role].builder = bool(spec.get("builder", False))     # implements tasks in a sandbox (dispatchable), not only a board seat
         except Exception as e:  # noqa: BLE001 - a missing Codex seat degrades the board, it does not stop the fleet
             print(f"[runtimes] codex seat {role} not available: {e}")
     return out

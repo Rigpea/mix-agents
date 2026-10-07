@@ -253,7 +253,12 @@ class ClaudeRoleAgent(BaseAgent):
         if act: act(task["id"], role=self.role, model=runtime.model, status="running", detail=task.get("title") or task["prompt"][:80], objective_id=task.get("parent_id"))
         try:
             kw: dict = {}
-            if task.get("sandbox"):
+            if task.get("sandbox") and getattr(runtime, "provider", "claude_code") == "codex":
+                # Codex builder (owner's decision 2026-10-07: GPT-6.1 Sol implements backend tasks directly; the board reviews the
+                # audited output). Codex brings its own shell and file tools; the sandbox is the confinement (workspace_write).
+                runtime = runtime.for_sandbox(Path(task["sandbox"]))
+                kw["allowed_tools"] = ["workspace_write"]
+            elif task.get("sandbox"):
                 from mix_agents.providers.claude_runtime import ClaudeRuntime as _CR
                 runtime = _CR(runtime.role, model=runtime.model, cwd=Path(task["sandbox"]), query_fn=runtime._query,
                               allow_api_fallback=runtime.allow_api_fallback, permission_mode="acceptEdits",
@@ -270,6 +275,13 @@ class ClaudeRoleAgent(BaseAgent):
                 from mix_agents.tools import Sandbox as _Sb
                 _checkpoint_before_task(_Sb(root=Path(task["sandbox"])), task)
             prompt = task["prompt"]
+            if task.get("sandbox") and task.get("evidence_kind") == "backend" and getattr(runtime, "provider", "") == "codex":
+                prompt += ("\n\nWork test-first in this repository: write the failing tests, implement, run `python -m pytest -q -p no:cacheprovider`, "
+                           "and before finishing run the harness's own checks yourself: scan your Python files for string-built SQL, shell=True, "
+                           "eval/exec, credential literals, wildcard CORS with credentials, debug mode, swallowed exceptions and blocking sleeps in "
+                           "async code; export the OpenAPI document (`python -c \"from app.main import app; import json; print(json.dumps(app.openapi()))\"`) "
+                           "and check every error you raise is documented. The harness re-runs pytest, the scan, Spectral and Schemathesis and attaches "
+                           "the result as evidence; a material finding sends the task back.")
             if task.get("sandbox") and task.get("evidence_kind") == "audit":
                 from mix_agents import settings as _settings
                 chk = _settings.ROOT / "scripts" / "design_check.py"
@@ -350,7 +362,7 @@ class FleetDirector(BaseAgent):
                 yield ev
             return
         role = req.get("required_role", "coding_worker")
-        if role not in all_worker_roles() + CLAUDE_ROLES:
+        if role not in all_worker_roles() + CLAUDE_ROLES + tuple(builder_roles(self.fleet)):
             yield _event(ctx, self.name, f"REJECTED: unknown required_role {role!r}")
             return
         task = Task(title=req.get("title", "untitled"), task_class=req.get("task_class", "unspecified"),
@@ -392,7 +404,14 @@ def _executor_agents(fleet: FleetContext) -> list[BaseAgent]:
     subs: list[BaseAgent] = [WorkerAgent(name=agent_name(r), capability=r, fleet=fleet, description=f"API worker: {r}") for r in all_worker_roles()]
     subs += [ClaudeRoleAgent(name=r, role=r, fleet=fleet, description=f"Claude Code subscription runtime: {r}")
              for r in CLAUDE_ROLES if r in fleet.runtimes]
+    subs += [ClaudeRoleAgent(name=r, role=r, fleet=fleet, description=f"Codex subscription builder: {r}")
+             for r in builder_roles(fleet)]
     return subs
+
+
+def builder_roles(fleet: FleetContext) -> list[str]:
+    """Subscription runtimes that implement tasks in a sandbox (capabilities.yaml `runtimes.<role>.builder: true`), e.g. codex_builder."""
+    return [r for r, rt in fleet.runtimes.items() if getattr(rt, "builder", False) and r not in CLAUDE_ROLES]
 
 
 def build_fleet_director(fleet: FleetContext, name: str = "fleet_director", policy: Any = None) -> FleetDirector:

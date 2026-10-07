@@ -189,7 +189,7 @@ capabilities:
       - model: deepseek/deepseek-v4.1-flash    # reasoning on, text only; the design auditor measured flash-lite as too nitpicky
         key_env: OPENROUTER_KEY_DEBUG
         reasoning: true
-        max_tokens: 6144
+        max_tokens: 10240                      # 6144 measured 2026-10-07: one audit returned empty (reasoning consumed the budget)
       - model: qwen/qwen3-coder-next
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 4096
@@ -213,4 +213,10 @@ runtimes:
     runtime: codex
     model: gpt-6.1-sol
     effort: high
+    window_cap_percent: 80
+  codex_builder:                       # implements tasks directly in the task worktree (owner 2026-10-07: measured 4/4 backend tasks in ~90 s
+    runtime: codex                     # each while cheap workers exceeded round caps); the board still plans, reviews the audited output and signs off
+    model: gpt-6.1-sol
+    effort: high
+    builder: true
     window_cap_percent: 80

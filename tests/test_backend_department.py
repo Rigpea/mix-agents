@@ -28,8 +28,9 @@ def run(cmd):
 def test_pack_roles_prompts_and_plan_rules():
     d = load_department("backend")
     assert d.name == "backend" and d.evidence == "backend" and d.lead_role == "technical_manager"
-    assert set(d.worker_roles) == {"backend.api", "backend.data", "backend.auditor"} and d.default_worker_role == "backend.api"
-    assert "backend.api" in d.plan_roles and "backend.auditor" not in d.plan_roles
+    assert set(d.worker_roles) == {"backend.api", "backend.data", "backend.auditor"} and d.default_worker_role == "codex_builder"
+    assert d.plan_roles[0] == "codex_builder" and "backend.api" in d.plan_roles and "backend.auditor" not in d.plan_roles
+    assert "DEFAULT implementer" in d.prompt_fns["decompose"]("x", None, 4) and "checklists" not in d.prompt("codex_builder")[:200]
     assert "check_backend" in d.prompt("backend.api") and "VERDICT: PASS" in d.prompt("backend.auditor")
     plan = d.prompt_fns["decompose"]("add an API", None, 6)
     assert "BACKEND objective" in plan and "docs/adr/" in plan and "idempotency/key-store" in plan and "Monolith first" in plan
@@ -140,3 +141,64 @@ def test_bench_tasks_for_backend_load_and_target_the_department():
     from mix_agents.bench.harness import load_bench_tasks
     ts = load_bench_tasks(settings.CONFIG_DIR / "bench_tasks", categories={"backend"})
     assert len(ts) == 4 and all(t.department == "backend" and t.scoring == "hidden_tests" and t.capability == "backend.api" for t in ts)
+
+
+# ---- the Codex builder: a subscription runtime that implements tasks in the sandbox; the board reviews its audited output ----
+import asyncio
+import time
+
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+
+from mix_agents.orchestrator.agents import FleetContext, build_fleet_director, builder_roles
+from mix_agents.state import RuntimeAvailability, TaskStore
+from mix_agents.telemetry import TelemetryStore
+from tests.test_orchestrator import FakeRuntime
+
+
+class CodexBuilderFake(FakeRuntime):
+    provider = "codex"
+    builder = True
+
+    def __init__(self, role, outcomes, model="gpt-6.1-sol"):
+        from mix_agents.providers.claude_runtime import ClaudeRuntime
+        ClaudeRuntime.__init__(self, role, model=model, query_fn=lambda p, o: None)
+        self.outcomes, self.prompts, self.sandboxes, self.kws = list(outcomes), [], [], []
+        self.name = f"codex:{model}"
+
+    def for_sandbox(self, cwd):
+        self.sandboxes.append(str(cwd)); return self
+
+    async def run_async(self, prompt, **kw):
+        self.kws.append(kw)
+        # "implement": write a module and a test into the sandbox like the real builder would
+        root = Path(self.sandboxes[-1])
+        (root / "svc.py").write_text("def ok():\n    return 1\n")
+        (root / "tests").mkdir(exist_ok=True); (root / "tests" / "test_svc.py").write_text("from svc import ok\ndef test_ok(): assert ok() == 1\n")
+        return await super().run_async(prompt, **kw)
+
+
+def test_codex_builder_is_dispatchable_and_audited(tmp_path):
+    sb = _git_sandbox(tmp_path)
+    store = TaskStore()
+    codex = CodexBuilderFake("codex_builder", ["built svc.ok with a test"])
+    fleet = FleetContext(router=type("R", (), {"cmap": type("C", (), {"capabilities": {}})(), "complete": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no api"))})(),
+                         store=store, availability=RuntimeAvailability(store), telemetry=TelemetryStore(), runtimes={"codex_builder": codex})
+    assert builder_roles(fleet) == ["codex_builder"]
+    director = build_fleet_director(fleet)
+    task = {"id": "task-cb1", "title": "svc", "required_role": "codex_builder", "task_class": "backend_api", "prompt": "build svc.ok with a test",
+            "sandbox": str(sb.root), "evidence_kind": "backend", "system": "you are the builder"}
+
+    async def run():
+        runner = InMemoryRunner(agent=director, app_name="t")
+        s = await runner.session_service.create_session(app_name="t", user_id="u")
+        msg = types.Content(role="user", parts=[types.Part(text=json.dumps(task))])
+        async for _ in runner.run_async(user_id="u", session_id=s.id, new_message=msg):
+            pass
+        s = await runner.session_service.get_session(app_name="t", user_id="u", session_id=s.id)
+        return s.state["task_result"]
+    r = asyncio.run(run())
+    assert r["status"] == "succeeded" and codex.sandboxes == [str(sb.root)] and codex.kws[0]["allowed_tools"] == ["workspace_write"]
+    assert "test-first" in codex.prompts[0]                                   # backend builder guidance appended to the task prompt
+    assert r["tests_executed"] == 1 and r["tests_failed"] == 0 and r["evidence_kind"] == "backend"   # harness evidence after the builder
+    assert r["audit_verdict"] == "PASS" and r["tests_run_by"] in ("harness",)   # no API auditor here: mechanical-only, nothing flagged

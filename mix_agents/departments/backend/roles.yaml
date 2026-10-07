@@ -1,15 +1,16 @@
 # Backend department roles. Capabilities are department-prefixed in config/capabilities.yaml.
 lead_role: technical_manager          # Opus (+ the Codex manager seat on the board): plan, evaluate every accepted task
 oversight_role: technical_ceo         # Fable (+ the Codex chair): reviews plans, guides struggling tasks, arbitrates, judges disputes
-plan_roles: [backend.api, backend.data, debug_worker, senior_engineer]   # the auditor is evidence, never a planned task
+plan_roles: [codex_builder, backend.api, backend.data, debug_worker, senior_engineer]   # the auditor is evidence, never a planned task
 worker_roles: [backend.api, backend.data, backend.auditor]
 claude_roles: [technical_ceo, technical_manager, senior_engineer]
-default_worker_role: backend.api
+default_worker_role: codex_builder    # GPT-6.1 Sol via Codex builds backend tasks directly (owner 2026-10-07)
 reassign_chain:
-  backend.api: [senior_engineer]
-  backend.data: [backend.api, senior_engineer]
-  backend.auditor: [backend.api]
-  debug_worker: [backend.api, senior_engineer]
+  codex_builder: [senior_engineer]
+  backend.api: [codex_builder, senior_engineer]
+  backend.data: [codex_builder, senior_engineer]
+  backend.auditor: [codex_builder]
+  debug_worker: [codex_builder, senior_engineer]
   senior_engineer: []
 evidence: backend                      # pytest run by the harness + backend audit (static security scan, OpenAPI export, Spectral,
                                        # Schemathesis when a spec exists, ADR check, cheap auditor applying the checklists)
