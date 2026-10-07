@@ -21,6 +21,12 @@ from mix_agents import settings
 DEFAULT_PATH = settings.STATE_DIR / "board_decisions.jsonl"
 
 
+def default_path() -> Path:
+    """MIX_DECISIONS_PATH overrides the location (the test suite points it at a temp dir so fakes never pollute the real log)."""
+    import os
+    return Path(os.environ["MIX_DECISIONS_PATH"]) if os.environ.get("MIX_DECISIONS_PATH") else DEFAULT_PATH
+
+
 def _trim(v: Any, n: int = 1500) -> Any:
     if isinstance(v, str):
         return v if len(v) <= n else v[:n] + f"... [{len(v) - n} more chars]"
@@ -33,7 +39,7 @@ def _trim(v: Any, n: int = 1500) -> Any:
 
 class DecisionLog:
     def __init__(self, path: Path | None = None):
-        self.path = Path(path) if path else DEFAULT_PATH
+        self.path = Path(path) if path else default_path()
         self._lock = threading.Lock()
 
     def write(self, *, stage: str, outcome: str, rounds: int, seats: dict[str, Any], subject: Any, final: Any,

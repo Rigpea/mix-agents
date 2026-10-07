@@ -71,3 +71,12 @@ def openrouter_response(cost=0.0000032, content="OK", provider="Parasail", model
         "usage": {"prompt_tokens": 13, "completion_tokens": 2, "cost": cost,
                   "prompt_tokens_details": {"cached_tokens": 0}},
     })
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _decisions_log_in_tmp(tmp_path_factory):
+    """Board decision logs written by fakes and scenarios go to a temp file, never to state/local/board_decisions.jsonl."""
+    import os
+    os.environ["MIX_DECISIONS_PATH"] = str(tmp_path_factory.mktemp("decisions") / "board_decisions.jsonl")
+    yield
+    os.environ.pop("MIX_DECISIONS_PATH", None)
