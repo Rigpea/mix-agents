@@ -47,6 +47,26 @@ window cap (80% of the weekly window, owner's decision).
   automatically).
 - Benchmark: `fleet.py bench --arms fleet,gpt_direct,gpt_astra_direct ...` measures GPT alone next to the board pipeline.
 
+### Working on a project with the board (checklist)
+
+1. `codex login status` and `claude --version` once; `uv run python scripts/fleet.py status` shows the API budget for the month,
+   the Codex weekly window (local cap 80%) and any usage-limited runtime.
+2. `uv run python scripts/fleet.py chat --repo /path/to/project` and ask in plain words. Questions: a cheap draft, then both
+   managers check it (2 to 4 minutes for long answers). Builds: the board agrees on a plan, workers implement in a worktree on a
+   `mix/<id>` branch, both managers review every task and sign off the result. The reply lists the board outcomes.
+3. Review the branch (`git -C /path/to/project log --oneline mix/<id>`, `git diff main...mix/<id>`) and merge when satisfied; the
+   fleet never touches your checkout.
+4. Read the evaluations: `uv run python scripts/fleet.py decisions --last 30` (or `--objective obj-xxxx`, `--stage evaluate`).
+   Every decision records what was evaluated (objective, task title and prompt head, or question and draft), each seat's position
+   (plan keys, verdict/score/feedback, approve/concerns, correction), the rounds, the outcome (unanimous / arbitrated /
+   single_vendor with the reason, e.g. a timeout diagnosis), and what was decided. File: `state/local/board_decisions.jsonl`.
+5. Where every other evaluation lives: benchmark runs with score, scorer and judge detail in `state/local/bench_results.jsonl`
+   (caveats in `config/bench_notes.yaml`); worker verdicts and scores per execution in `state/local/telemetry.sqlite3`
+   (dashboard "Measured outcomes" and "Board decisions"); design audits and screenshots in `state/local/design_evidence/`.
+6. Timeouts: a runtime call that exceeds 20 minutes (60 for implementation) is diagnosed (Codex limits read, Claude probe),
+   repaired (fresh Codex client) and retried once with 1.5x the time; the terminal prints TIMEOUT / DIAGNOSIS / REPAIR lines. A
+   second timeout fails that seat only; the other seat decides and the decision log says why.
+
 ## 2. Daily use: the chat entry point
 
 ```bash

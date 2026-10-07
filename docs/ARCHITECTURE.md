@@ -863,3 +863,17 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   letter = agreement), merged only when both have material errors. Rows
   caveated in bench_notes (scores valid; fleet latency/tokens inflated).
   Codex weekly window still 0% after 39 Codex calls.
+- **2026-10-07 13:50** **Q&A slice complete (suite board1: 21 questions x 3 arms):
+  21/21 pass on every arm.** Avg latency: board pipeline 133 s, GPT-6.1 Sol
+  alone 43 s, GPT-6 Astra alone 71 s; pipeline API $0.023 total; Codex
+  weekly window 0% -> 3% for ~68 Codex calls (first real allowance number).
+  Owner's directions the same afternoon: generous timeouts with diagnosis
+  and repair (`providers/guarded.py`: 20 min reasoning / 60 min
+  implementation, Codex limits read or Claude probe on timeout, fresh Codex
+  client, one retry at 1.5x, then the seat fails and the board continues
+  single-vendor with the reason); every evaluation saved in full
+  (`agents/decisions.py`, `state/local/board_decisions.jsonl`, `fleet.py
+  decisions`); time is not the constraint, correctness against the
+  guidelines is, so scope stays `all`. Coding/debugging/long suites started
+  in five parallel processes (one per arm) instead of overnight; first
+  real-repo objective started on ~/Desktop/board-trial (ledger library).
