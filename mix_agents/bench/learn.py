@@ -139,10 +139,11 @@ def learn_policy(results_path: Path, out_path: Path = POLICY_PATH, log=print) ->
     classes: dict[str, dict] = {}
     keys = {k.split("|")[0] for k in s["by_task_class"]}
     for tc in sorted(keys):
-        g = {arm: s["by_task_class"].get(f"{tc}|{arm}") for arm in ("fleet", "worker_direct", "fable_direct", "opus_direct")}
+        g = {arm: s["by_task_class"].get(f"{tc}|{arm}") for arm in ("fleet", "worker_direct", "fable_direct", "opus_direct", "gpt_direct", "gpt_astra_direct")}
         entry = {f"{arm}_pass_rate": (v or {}).get("pass_rate") for arm, v in g.items()}
         entry["evidence_runs"] = sum((v or {}).get("runs", 0) for v in g.values())
-        frontier = [v["pass_rate"] for arm, v in g.items() if arm in ("fable_direct", "opus_direct") and v and v["runs"] >= MIN_RUNS and v["pass_rate"] is not None]
+        frontier = [v["pass_rate"] for arm, v in g.items() if arm in ("fable_direct", "opus_direct", "gpt_direct", "gpt_astra_direct")
+                    and v and v["runs"] >= MIN_RUNS and v["pass_rate"] is not None]
         best_frontier = max(frontier) if frontier else None
         fleet = g["fleet"]
         qa = tc in QA_CLASSES

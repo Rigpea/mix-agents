@@ -26,6 +26,7 @@ from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event, EventActions
 from google.genai import types
 
+from mix_agents.agents.board import Agreement, Board, ConsensusPolicy
 from mix_agents.agents.lessons import lessons_block, record_rejection
 from mix_agents.departments import Department, load_department
 from mix_agents.agents.prompts import (ceo_integration_prompt, ceo_plan_review_prompt,
@@ -81,6 +82,7 @@ class Policy:
     plan_review_profiles: set[str] = field(default_factory=set)
     integration_advice: bool = True
     parallel_tasks: int = 1               # independent worker-tier tasks executed concurrently in private worktrees (1 = sequential)
+    consensus: ConsensusPolicy = field(default_factory=ConsensusPolicy)   # the board: Claude + Codex decide together (2026-10-07)
 
     @classmethod
     def load(cls, path: Path) -> "Policy":
@@ -102,7 +104,8 @@ class Policy:
                    profiles=profiles, default_profile=d.get("default_profile", "medium"),
                    review_first_pass=r.get("first_pass", "cheap"), review_final=r.get("final", "opus"),
                    screener_capability=r.get("screener_capability", "reviewer"),
-                   review_auto_accept=str(r.get("auto_accept", "off")), parallel_tasks=int(m.get("parallel_tasks", 1)))
+                   review_auto_accept=str(r.get("auto_accept", "off")), parallel_tasks=int(m.get("parallel_tasks", 1)),
+                   consensus=ConsensusPolicy.load(path))
 
     def profile(self, name: str | None) -> Profile:
         if name and name in self.profiles:
@@ -279,6 +282,14 @@ class ManagerAgent(BaseAgent):
     def dept(self) -> Department:
         return self.department or load_department("engineering")
 
+    @property
+    def board(self) -> Board:
+        b = getattr(self, "_board", None)
+        if b is None or b.dept is not self.dept:
+            b = Board(self.fleet, self.policy.consensus, self.dept, self._runtime_call)
+            object.__setattr__(self, "_board", b)
+        return b
+
     def _collect(self, sandbox, task_id: str, *, all_pages: bool = False) -> dict:
         """Evidence by department: pytest for engineering, the design audit (screenshots + adherence + auditor) for design."""
         if self.dept.evidence == "audit":
@@ -305,7 +316,8 @@ class ManagerAgent(BaseAgent):
         act = getattr(self.fleet.telemetry, "set_activity", None)
         if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="running", detail=task_class, objective_id=objective_id)
         rec = ExecutionRecord(task_id=task_id, parent_task_id=objective_id, agent_role=role, capability=role, model=rt.model,
-                              provider="claude_code", task_class=task_class, runtime_kind="subscription", cost_source="subscription")
+                              provider=getattr(rt, "provider", "claude_code"), task_class=task_class, runtime_kind="subscription",
+                              cost_source="subscription")
         if not self.fleet.availability.available(rt.name):
             st = self.fleet.store.runtime(rt.name)
             self.fleet.telemetry.write(rec.finish("escalated", error=st.human()))
@@ -325,6 +337,11 @@ class ManagerAgent(BaseAgent):
         self.fleet.telemetry.write(rec.finish("succeeded"))
         if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="succeeded", detail=task_class, tool_calls=res.num_turns)
         return res.text
+
+    @staticmethod
+    def _note_agreement(summary: dict, ag: Agreement) -> None:
+        if ag.outcome != "off":
+            summary.setdefault("board", []).append(ag.human())
 
     def _limited(self, e: RuntimeLimited) -> _Stop:
         st = self.fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
@@ -354,8 +371,9 @@ class ManagerAgent(BaseAgent):
         if screened is not None and self.policy.review_auto_accept == "evidence" and evidence_backed(evidence):
             screened.tier = "evidence"                # facts the harness measured agree with the screener: Opus not needed
             return screened
-        text = await self._manager_call(self.dept.prompt_fns["review"](task, output, attempt, evidence), task_id=task_id, task_class="review", objective_id=obj_id)
-        v = Verdict.parse(text, tier="final")
+        v, ag = await self.board.evaluate(self.dept.prompt_fns["review"](task, output, attempt, evidence), task_id=task_id, obj_id=obj_id)
+        if ag.outcome not in ("off",):
+            v.tier = f"board/{ag.outcome}"               # printed in the REVIEW line and recorded per decision by the board
         if screened is not None and screened.new_tasks and not v.new_tasks:
             v.new_tasks = screened.new_tasks
         return v
@@ -427,15 +445,19 @@ class ManagerAgent(BaseAgent):
                 yield _ev(ctx, self.name, f"RESUME {obj_id}: {len(done)}/{len(plan.tasks)} tasks already accepted", {"plan": plan.tasks})
             else:
                 try:
-                    plan = Plan.parse(await self._manager_call(self.dept.prompt_fns["decompose"](objective, context, profile.max_tasks),
-                                                               task_id=obj_id, task_class="decompose", objective_id=obj_id), profile.max_tasks, self.dept)
+                    plan, plan_ag = await self.board.decide_plan(objective, context, profile.max_tasks, task_id=obj_id, obj_id=obj_id)
                 except RuntimeLimited as e:
                     raise self._limited(e)
                 except ValueError as e:
                     raise _Stop("failed", f"decompose: {e}")
+                self._note_agreement(summary, plan_ag)
                 yield _ev(ctx, self.name, f"PLAN {len(plan.tasks)} tasks: " + ", ".join(t['key'] for t in plan.ordered())
-                          + (f"  (role coerced: {', '.join(plan.coerced)})" if plan.coerced else ""), {"plan": plan.tasks})
-                if profile.name in self.policy.plan_review_profiles and self.policy.escalate_to in self.fleet.runtimes:
+                          + (f"  (role coerced: {', '.join(plan.coerced)})" if plan.coerced else "")
+                          + (f"  [board {plan_ag.human()}]" if plan_ag.outcome != "off" else ""), {"plan": plan.tasks})
+                # The CTO's solo plan review stays for single-vendor decisions; a jointly agreed (or chair-arbitrated) plan was
+                # already reviewed by a second frontier model.
+                if (plan_ag.outcome in ("off", "single_vendor") and profile.name in self.policy.plan_review_profiles
+                        and self.policy.escalate_to in self.fleet.runtimes):
                     # the CTO reviews the plan before anyone starts; may approve with guidance or replace the task list
                     try:
                         text = await self._runtime_call(self.policy.escalate_to, ceo_plan_review_prompt(objective, plan.tasks),
@@ -473,6 +495,7 @@ class ManagerAgent(BaseAgent):
                         summary["integration"] = {k: ev.get(k) for k in ("tests_executed", "tests_passed", "tests_failed", "tests_run_by",
                                                                           "audit_verdict", "audit_material", "audit_path")}
                         if ev.get("tests_failed", 0) > 0:
+                            board_concerns = None
                             if replans >= profile.max_replans:
                                 raise _Stop("failed", f"integration failed after {replans} replans: {ev.get('tests_failed')} failing tests",
                                             integration=summary["integration"])
@@ -501,6 +524,38 @@ class ManagerAgent(BaseAgent):
                             yield _ev(ctx, self.name, f"REPLAN {replans}: {ev.get('tests_failed')} failing tests -> +{len(added)} tasks: " + ", ".join(t['key'] for t in added),
                                       {"plan": plan.tasks})
                             continue
+                    else:
+                        ev = None
+                    # 4. board sign-off: both managers approve the integrated result (two seats only; see Board.sign_off)
+                    try:
+                        approved, concerns, so_ag = await self.board.sign_off(objective, plan.tasks, done, ev, task_id=f"{obj_id}-signoff{replans + 1}", obj_id=obj_id)
+                    except RuntimeLimited as e:
+                        raise self._limited(e)
+                    self._note_agreement(summary, so_ag)
+                    if so_ag.outcome != "off":
+                        yield _ev(ctx, self.name, f"SIGN-OFF {'approved' if approved else 'rejected'} [board {so_ag.human()}]"
+                                  + (f": {'; '.join(concerns)[:200]}" if concerns else ""))
+                    if not approved:
+                        if replans >= profile.max_replans:
+                            raise _Stop("failed", f"board sign-off rejected after {replans} replans: {'; '.join(concerns)[:300]}",
+                                        integration=summary.get("integration"), board_concerns=concerns)
+                        replans += 1
+                        fake_ev = dict(ev or {}); fake_ev.setdefault("tests_failed", 0); fake_ev["board_concerns"] = concerns
+                        advice = "Board sign-off concerns (both managers reviewed the integrated result):\n- " + "\n- ".join(concerns)
+                        try:
+                            d = parse_json_block(await self._manager_call(replan_prompt(objective, plan.tasks, done, fake_ev, max_new=3, advice=advice),
+                                                                          task_id=f"{obj_id}-replan{replans}", task_class="replan", objective_id=obj_id))
+                        except RuntimeLimited as e:
+                            raise self._limited(e)
+                        except ValueError as e:
+                            raise _Stop("failed", f"replan after sign-off: {e}")
+                        added = plan.add(d.get("tasks") or [], profile.max_tasks, self.dept)
+                        if not added:
+                            raise _Stop("failed", "board sign-off rejected and the replan produced no new tasks", board_concerns=concerns)
+                        save("running", plan.tasks, sandbox)
+                        yield _ev(ctx, self.name, f"REPLAN {replans}: sign-off concerns -> +{len(added)} tasks: " + ", ".join(t['key'] for t in added),
+                                  {"plan": plan.tasks})
+                        continue
                     break
                 par = profile.parallel if profile.parallel is not None else self.policy.parallel_tasks
                 wave = []
@@ -703,6 +758,8 @@ class ManagerAgent(BaseAgent):
             if verdict.verdict in ("retry", "reassign") and (r.get("status") == "succeeded" or exhausted):
                 record_rejection(self.fleet.telemetry, role, spec.get("task_class"), verdict.feedback, origin=f"review:{role}:{verdict.tier}")
             yield _ev(ctx, self.name, f"REVIEW[{verdict.tier}] {t.id} attempt {attempt}: {verdict.verdict} score={verdict.score:.2f} {verdict.feedback[:100]}")
+            if verdict.tier.startswith("board/"):
+                summary.setdefault("board", []).append(f"evaluate {spec['key']} attempt {attempt}: {verdict.tier.split('/', 1)[1]}")
 
             if verdict.new_tasks:
                 added = plan.add(verdict.new_tasks, profile.max_tasks, self.dept)

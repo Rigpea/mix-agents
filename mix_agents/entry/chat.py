@@ -25,6 +25,7 @@ from google.genai import types
 from mix_agents.agents.manager import parse_json_block
 from mix_agents.budgets import BudgetExceeded
 from mix_agents.providers import Message
+from mix_agents.providers.claude_runtime import RuntimeLimited
 from mix_agents.providers.base import ProviderError
 from mix_agents.routing import NoEligibleCandidate
 from mix_agents.tools import Sandbox, ToolRunner
@@ -64,7 +65,10 @@ class Receipt:
         out = [f"--- receipt ({self.kind}, {dur:.1f}s) ---",
                f"{'runtime':12s} {'role':18s} {'model':32s} {'calls':>5s} {'in':>7s} {'cached':>7s} {'out':>6s} {'cost':>12s}"]
         for l in self.lines:
-            cost = f"${l['cost_usd']:.5f}" if l["runtime_kind"] == "api" else f"sub (~${l['nominal_usd']:.4f})"
+            if l["runtime_kind"] == "board":
+                cost = "agreement: " + ", ".join(l.get("outcomes") or [])
+            else:
+                cost = f"${l['cost_usd']:.5f}" if l["runtime_kind"] == "api" else f"sub (~${l['nominal_usd']:.4f})"
             out.append(f"{l['runtime_kind']:12s} {l['role']:18s} {l['model'][:32]:32s} {l['calls']:>5d} {l['input_tokens']:>7d} {l['cached_tokens']:>7d} {l['output_tokens']:>6d} {cost:>12s}")
         out.append(f"API cost this prompt: ${self.api_cost_usd:.5f}   subscription usage (nominal, not billed): ${self.nominal_subscription_usd:.4f}")
         out.append(f"LLMs that ran: {', '.join(self.models_ran) or 'none'}")
@@ -103,10 +107,12 @@ class ChatSession:
             a["calls"] += 1
             a["input_tokens"] += r["input_tokens"] or 0; a["cached_tokens"] += r["cached_tokens"] or 0; a["output_tokens"] += r["output_tokens"] or 0
             a["cost_usd"] += r["cost_usd"] or 0.0; a["nominal_usd"] += r.get("nominal_cost_usd") or 0.0
+            if r["runtime_kind"] == "board":
+                a.setdefault("outcomes", []).append(f"{r.get('task_class')}={r.get('manager_verdict')}")
         rc = Receipt(prompt=prompt, kind=kind, started_at=started, ended_at=time.time(), lines=list(agg.values()))
         rc.api_cost_usd = sum(l["cost_usd"] for l in rc.lines)
         rc.nominal_subscription_usd = sum(l["nominal_usd"] for l in rc.lines if l["runtime_kind"] == "subscription")
-        rc.models_ran = sorted({l["model"] for l in rc.lines})
+        rc.models_ran = sorted({l["model"] for l in rc.lines if l["runtime_kind"] != "board"})
         return rc
 
     # ---- front desk ------------------------------------------------------------------------------
@@ -169,7 +175,26 @@ class ChatSession:
                     pass
                 if (d.get("answer") or "").strip():
                     d["answer"], d["verify"] = verify_and_revise(self.fleet.router, prompt, d["answer"], task_id=prompt_id, task_class=tc)
+            if (d.get("answer") or "").strip():
+                d["answer"], ag = self._board_check(prompt, d["answer"], prompt_id)
+                if ag is not None:
+                    d["board"] = ag.human()
         return d
+
+    def _board_check(self, question: str, draft: str, prompt_id: str):
+        """Owner's direction 2026-10-07 (scope: all): both managers (Claude + Codex) check every answer. Needs the full board;
+        with one vendor available the verified cheap answer stands (the point of the check is the second model family)."""
+        from mix_agents.agents.board import Board, runtime_call
+        from mix_agents.departments import load_department
+        dept = load_department("engineering")
+        board = Board(self.fleet, self.policy.consensus, dept, runtime_call(self.fleet, dept))
+        try:
+            return asyncio.run(board.check_answer(question, draft, task_id=f"{prompt_id}-board"))
+        except RuntimeLimited:
+            return draft, None
+        except Exception as e:  # noqa: BLE001 - the check never loses the answer
+            self.log(f"  board check failed: {e}")
+            return draft, None
 
     # ---- objective with live status --------------------------------------------------------------
     async def _run_objective(self, objective: str, needs_approval: bool, profile: str | None = None, department: str | None = None) -> dict:
@@ -224,6 +249,8 @@ class ChatSession:
         kind = fd.get("kind", "answer")
         if kind != "build" or not fd.get("objective"):
             reply = fd.get("answer", "")
+            if fd.get("board"):
+                self.log(f"  board: {fd['board']}")
             self.history += [Message("user", prompt), Message("assistant", reply)]
             return reply, self._receipt(prompt, "answer", started, since)
         department = fd.get("department") if fd.get("department") in ("engineering", "design") else "engineering"
@@ -241,6 +268,8 @@ class ChatSession:
             parts.append(f"  files changed: {', '.join(result['files_changed'])}" + (f" (branch {result['branch']})" if result.get("branch") else ""))
         if result.get("message"):
             parts.append(f"  {result['message']}")
+        if result.get("board"):
+            parts.append("  board: " + "; ".join(result["board"]))
         if status not in ("succeeded",) and result.get("objective_id"):
             parts.append(f"  resume later with: fleet.py objective \"...\" --resume {result['objective_id']}")
         reply = "\n".join(p for p in parts if p)

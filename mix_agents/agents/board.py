@@ -1,0 +1,502 @@
+"""The board: Claude and Codex decide together (owner's direction 2026-10-07).
+
+Seats are subscription-runtime roles. Managers (the department's lead role + the Codex manager seat) must agree on the
+plan before workers start, must both accept each worker output, and must both sign off the integrated result. Chairs
+(the CEO tier: Fable + the Codex chair) arbitrate splits; the tie-breaker (Fable) has the last word, so the system still
+runs with Fable as sole CEO (ARCHITECTURE §1).
+
+Degraded modes never stall the fleet on one vendor: a seat whose runtime is usage-limited (or whose Codex turn cap is
+spent) drops out for that decision and the outcome is recorded as `single_vendor`; `strict: true` waits instead. With a
+single seat every method does exactly what the pre-board pipeline did (one call), so measurements before the board stay
+comparable and existing tests keep their call counts.
+
+Every decision returns an Agreement {stage, outcome: unanimous | arbitrated | single_vendor | off, rounds, seats} that
+the Manager records (telemetry row runtime_kind="board") and the receipt prints.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from mix_agents.providers.claude_runtime import RuntimeLimited
+
+# call(role, prompt, *, task_id, task_class, objective_id) -> str   (the Manager's _runtime_call: availability, telemetry)
+Call = Callable[..., Awaitable[str]]
+
+
+@dataclass
+class ConsensusPolicy:
+    enabled: bool = True
+    scope: str = "all"                  # all | builds
+    managers: list[str] = field(default_factory=lambda: ["technical_manager", "codex_manager"])
+    chairs: list[str] = field(default_factory=lambda: ["technical_ceo", "codex_chair"])
+    tie_breaker: str = "technical_ceo"
+    max_rounds: int = 2
+    strict: bool = False
+    codex_turns_per_objective: int = 30
+
+    @classmethod
+    def load(cls, path: Path) -> "ConsensusPolicy":
+        d = (yaml.safe_load(path.read_text()) or {}).get("consensus") or {}
+        seats = d.get("seats") or {}
+        return cls(enabled=bool(d.get("enabled", True)), scope=str(d.get("scope", "all")),
+                   managers=list(seats.get("managers") or ["technical_manager", "codex_manager"]),
+                   chairs=list(seats.get("chairs") or ["technical_ceo", "codex_chair"]),
+                   tie_breaker=str(d.get("tie_breaker", "technical_ceo")), max_rounds=int(d.get("max_rounds", 2)),
+                   strict=bool(d.get("strict", False)), codex_turns_per_objective=int(d.get("codex_turns_per_objective", 30)))
+
+
+@dataclass
+class Agreement:
+    stage: str                    # plan | evaluate | sign_off | answer
+    outcome: str                  # unanimous | arbitrated | single_vendor | off
+    rounds: int = 0
+    seats: list[str] = field(default_factory=list)
+    note: str = ""
+
+    def human(self) -> str:
+        s = f"{self.stage}: {self.outcome}"
+        if self.rounds:
+            s += f" ({self.rounds} round{'s' if self.rounds != 1 else ''})"
+        if self.note:
+            s += f" [{self.note}]"
+        return s
+
+
+def _json(text: str) -> dict:
+    from mix_agents.agents.manager import parse_json_block
+    return parse_json_block(text)
+
+
+def _truthy(v: Any) -> bool:
+    return v in (True, "true", "True", "yes", 1)
+
+
+def _plan_summary(tasks: list[dict]) -> str:
+    return "\n".join(f"- {t.get('key')} [{t.get('required_role')}] deps={t.get('depends_on') or []}: {t.get('title')}\n"
+                     f"    {str(t.get('prompt', ''))[:400]}\n    accept: {t.get('acceptance_criteria') or []}" for t in tasks)
+
+
+# ---- prompts -------------------------------------------------------------------------------------------------------
+def reconcile_plan_prompt(objective: str, mine: list[dict], theirs: list[dict], objections: list[str]) -> str:
+    return (f"Objective:\n{objective}\n\nYou are one of two Technical Managers (one Claude, one GPT) who must agree on the task plan "
+            f"before any worker starts.\n\nYour own plan ({len(mine)} tasks):\n{_plan_summary(mine)}\n\n"
+            f"The other manager's plan ({len(theirs)} tasks):\n{_plan_summary(theirs)}\n\n"
+            + (f"Open objections from the other manager:\n- " + "\n- ".join(objections) + "\n\n" if objections else "")
+            + "Decide: can the OTHER manager's plan be executed as it stands? Agree when it is small, self-contained, verifiable, "
+            "with correct dependencies, and no worse than yours; a different but equally sound decomposition is NOT a reason to "
+            "disagree. If you disagree, return the complete plan you endorse (worker tiers only; the same JSON task fields: key, "
+            "title, task_class, required_role, prompt, acceptance_criteria, depends_on) and the concrete objections.\n"
+            "Answer with ONLY a JSON object: {\"agree\": true | false, \"objections\": [\"...\"], \"guidance\": \"<= 120 words for the "
+            "workers, optional\", \"tasks\": [ ... only when agree is false ... ]}")
+
+
+def arbitrate_plan_prompt(objective: str, a: list[dict], b: list[dict], objections: list[str]) -> str:
+    return (f"Objective:\n{objective}\n\nThe two Technical Managers (Claude and GPT) could not agree on a plan. You are a chair of the "
+            f"board; decide.\n\nPlan A ({len(a)} tasks):\n{_plan_summary(a)}\n\nPlan B ({len(b)} tasks):\n{_plan_summary(b)}\n\n"
+            f"Objections raised:\n- " + "\n- ".join(objections or ["(none recorded)"]) + "\n\n"
+            "Pick A or B, or return a merged plan (worker tiers only, same JSON task fields). Prefer the plan whose tasks cheap "
+            "workers can finish and the harness can verify.\n"
+            "Answer with ONLY a JSON object: {\"choice\": \"A\" | \"B\" | \"merged\", \"tasks\": [ ... only for merged ... ], "
+            "\"guidance\": \"<= 120 words, optional\"}")
+
+
+def reconsider_verdict_prompt(own: dict, other: dict) -> str:
+    return (f"You reviewed a worker's attempt and gave this verdict:\n{json.dumps(own)}\n\nThe other manager (a different model "
+            f"family) reviewed the same attempt and evidence and gave:\n{json.dumps(other)}\n\n"
+            "Reconsider on the evidence only. Change your verdict if the other reviewer's reasons are correct; keep it if they "
+            "are not, and say why in feedback. Answer with ONLY the same JSON verdict object "
+            "({\"verdict\": accept|retry|reassign|escalate, \"score\": 0..1, \"feedback\": \"...\", \"escalation_reason\": null|..., "
+            "\"new_tasks\": []}).")
+
+
+def arbitrate_verdict_prompt(review_prompt: str, a: dict, b: dict) -> str:
+    return (review_prompt + "\n\nThe two Technical Managers split on this attempt:\nVerdict A: " + json.dumps(a) +
+            "\nVerdict B: " + json.dumps(b) + "\n\nYou are a chair of the board. Decide on the evidence; answer with ONLY the same "
+            "JSON verdict object.")
+
+
+def sign_off_prompt(objective: str, tasks: list[dict], done: dict[str, str], evidence: dict | None) -> str:
+    outs = "\n".join(f"- {k}: {str(v)[:500]}" for k, v in done.items())
+    ev = ""
+    if evidence:
+        ev = (f"\nIntegration evidence (harness): tests executed={evidence.get('tests_executed', 0)} passed={evidence.get('tests_passed', 0)} "
+              f"failed={evidence.get('tests_failed', 0)}" + (f"; audit {evidence.get('audit_verdict')}" if evidence.get("audit_verdict") else "")
+              + (f"\nFiles changed: {', '.join(evidence.get('files_changed') or [])}" if evidence.get("files_changed") else "")
+              + (f"\nDiff (truncated):\n{str(evidence.get('diff'))[:6000]}" if evidence.get("diff") else ""))
+    return (f"Objective:\n{objective}\n\nPlan ({len(tasks)} tasks):\n{_plan_summary(tasks)}\n\nAccepted outputs:\n{outs}\n{ev}\n\n"
+            "Final sign-off as a Technical Manager: does the integrated result deliver the objective? Judge the evidence, not the "
+            "summaries. Approve unless something material is missing or wrong; list only concrete, fixable concerns.\n"
+            "Answer with ONLY a JSON object: {\"approve\": true | false, \"concerns\": [\"...\"]}")
+
+
+def answer_check_prompt(question: str, draft: str) -> str:
+    return (f"User's question:\n{question}\n\nDraft answer (from a cheaper model):\n{draft}\n\n"
+            "You are one of two reviewing managers (Claude and GPT). Approve the draft if it is correct and complete for the "
+            "question; otherwise return the corrected answer in full. Do not add padding.\n"
+            "Answer with ONLY a JSON object: {\"approve\": true | false, \"issues\": [\"...\"], \"answer\": \"full corrected answer, only when approve is false\"}")
+
+
+def pick_answer_prompt(question: str, a: str, b: str) -> str:
+    return (f"User's question:\n{question}\n\nTwo reviewers corrected a draft differently.\nAnswer A:\n{a}\n\nAnswer B:\n{b}\n\n"
+            "You are a chair of the board. Return the single best final answer (A, B, or a merge of the correct parts), as plain text.")
+
+
+def runtime_call(fleet: Any, dept: Any = None) -> Call:
+    """A Board `call` for callers that are not the Manager (the chat entry point): availability check, telemetry row with the
+    runtime's provider, limits re-raised. The Manager passes its own `_runtime_call` (same behaviour plus activity lines)."""
+    async def _call(role: str, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
+        from mix_agents.telemetry import ExecutionRecord
+        rt = fleet.runtimes[role]
+        rec = ExecutionRecord(task_id=task_id, parent_task_id=objective_id, agent_role=role, capability=role, model=rt.model,
+                              provider=getattr(rt, "provider", "claude_code"), task_class=task_class, runtime_kind="subscription",
+                              cost_source="subscription")
+        if not fleet.availability.available(rt.name):
+            st = fleet.store.runtime(rt.name)
+            fleet.telemetry.write(rec.finish("escalated", error=st.human()))
+            raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
+        system = (dept.prompt(role) if dept is not None else "") or ""
+        try:
+            res = await rt.run_async(prompt, system_prompt=system or None, allowed_tools=[])
+        except RuntimeLimited as e:
+            fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
+            fleet.telemetry.write(rec.finish("escalated", error=str(e)))
+            raise
+        except Exception as e:  # noqa: BLE001
+            fleet.telemetry.write(rec.finish("failed", error=str(e)))
+            raise
+        rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
+        fleet.telemetry.write(rec.finish("succeeded"))
+        return res.text
+    return _call
+
+
+# ---- board ---------------------------------------------------------------------------------------------------------
+class Board:
+    def __init__(self, fleet: Any, policy: ConsensusPolicy, dept: Any, call: Call):
+        self.fleet, self.policy, self.dept, self.call = fleet, policy, dept, call
+        self.codex_turns: dict[str, int] = {}        # objective_id -> Codex seat calls so far
+        self.agreements: list[Agreement] = []
+
+    # ---- seats -----------------------------------------------------------------------------------------------------
+    def _is_codex(self, role: str) -> bool:
+        rt = self.fleet.runtimes.get(role)
+        return getattr(rt, "provider", "claude_code") == "codex"
+
+    def seats(self, kind: str, obj_id: str | None = None) -> tuple[list[str], list[str]]:
+        """(available, dropped-with-reason). The department's lead/oversight role is always the first manager/chair seat."""
+        want = list(self.policy.managers if kind == "managers" else self.policy.chairs)
+        lead = self.dept.lead_role if kind == "managers" else self.dept.oversight_role
+        if lead not in want:
+            want.insert(0, lead)
+        avail, dropped = [], []
+        for role in want:
+            rt = self.fleet.runtimes.get(role)
+            if rt is None:
+                continue                                   # not configured: not a seat, not a degradation
+            if self._is_codex(role) and obj_id is not None and self.codex_turns.get(obj_id, 0) >= self.policy.codex_turns_per_objective:
+                dropped.append(f"{role}: codex turn cap {self.policy.codex_turns_per_objective} reached")
+                continue
+            if not self.fleet.availability.available(rt.name):
+                st = self.fleet.store.runtime(rt.name)
+                if self.policy.strict:
+                    raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
+                dropped.append(f"{role}: {st.human()}")
+                continue
+            avail.append(role)
+        return avail, dropped
+
+    async def _ask(self, role: str, prompt: str, *, task_id: str, task_class: str, obj_id: str | None) -> str:
+        if self._is_codex(role) and obj_id is not None:
+            self.codex_turns[obj_id] = self.codex_turns.get(obj_id, 0) + 1
+        return await self.call(role, prompt, task_id=task_id, task_class=task_class, objective_id=obj_id)
+
+    async def _ask_both(self, roles: list[str], prompts: list[str], *, task_id: str, task_class: str, obj_id: str | None) -> list[str]:
+        return list(await asyncio.gather(*[self._ask(r, p, task_id=f"{task_id}-{r}", task_class=task_class, obj_id=obj_id)
+                                           for r, p in zip(roles, prompts)]))
+
+    def _record(self, ag: Agreement, *, task_id: str, obj_id: str | None) -> Agreement:
+        self.agreements.append(ag)
+        if ag.outcome == "off":
+            return ag                                  # the board was not in play (one seat configured): nothing to record
+        try:
+            from mix_agents.telemetry import ExecutionRecord
+            rec = ExecutionRecord(task_id=task_id, parent_task_id=obj_id, agent_role="board", capability=f"board:{ag.stage}", model="board",
+                                  provider="board", task_class=ag.stage, runtime_kind="board", cost_source="none", retries=ag.rounds,
+                                  manager_verdict=ag.outcome)
+            self.fleet.telemetry.write(rec.finish("succeeded", error=ag.note or None))
+        except Exception:  # noqa: BLE001 - recording never breaks a decision
+            pass
+        return ag
+
+    def _single(self, stage: str, seats: list[str], dropped: list[str]) -> Agreement:
+        """One seat decided. single_vendor when a configured peer dropped out (limited / capped); off when no peer is configured."""
+        if not self.policy.enabled or not dropped:
+            return Agreement(stage, "off", 0, seats)
+        return Agreement(stage, "single_vendor", 0, seats, "; ".join(dropped))
+
+    async def _chair_arbitration(self, prompt_for: Callable[[str], str], parse: Callable[[str], Any], *, task_id: str,
+                                 task_class: str, obj_id: str | None, agree: Callable[[Any, Any], bool]) -> tuple[Any | None, str]:
+        """Each available chair decides; agreement between chairs wins, else the tie-breaker's decision. (None, note) when no chair."""
+        chairs, dropped = self.seats("chairs", obj_id)
+        if not chairs:
+            return None, "no chair available" + (f" ({'; '.join(dropped)})" if dropped else "")
+        texts = await self._ask_both(chairs, [prompt_for(c) for c in chairs], task_id=task_id, task_class=task_class, obj_id=obj_id)
+        decisions = []
+        for c, t in zip(chairs, texts):
+            try:
+                decisions.append((c, parse(t)))
+            except ValueError:
+                continue
+        if not decisions:
+            return None, "chairs' answers unparseable"
+        if len(decisions) == 1:
+            return decisions[0][1], f"chair {decisions[0][0]} decided"
+        if agree(decisions[0][1], decisions[1][1]):
+            return decisions[0][1], "chairs agreed"
+        tb = next((d for c, d in decisions if c == self.policy.tie_breaker), decisions[0][1])
+        return tb, f"chairs split; {self.policy.tie_breaker} decided"
+
+    # ---- 1. plan -----------------------------------------------------------------------------------------------------
+    async def decide_plan(self, objective: str, context: str | None, max_tasks: int, *, task_id: str, obj_id: str):
+        """-> (Plan, Agreement). Single seat: one decompose call, exactly the pre-board pipeline."""
+        from mix_agents.agents.manager import Plan
+        decompose = self.dept.prompt_fns["decompose"]
+        managers, dropped = self.seats("managers", obj_id)
+        if not managers:
+            raise RuntimeLimited("board", None, None, "no manager seat available: " + "; ".join(dropped))
+        if len(managers) == 1 or not self.policy.enabled:
+            text = await self._ask(managers[0], decompose(objective, context, max_tasks), task_id=task_id, task_class="decompose", obj_id=obj_id)
+            return Plan.parse(text, max_tasks, self.dept), self._record(self._single("plan", managers, dropped), task_id=task_id, obj_id=obj_id)
+        lead, peer = managers[0], managers[1]
+        texts = await self._ask_both([lead, peer], [decompose(objective, context, max_tasks)] * 2, task_id=task_id, task_class="decompose", obj_id=obj_id)
+        plans: dict[str, Plan | None] = {}
+        for role, t in zip((lead, peer), texts):
+            try:
+                plans[role] = Plan.parse(t, max_tasks, self.dept)
+            except ValueError:
+                plans[role] = None
+        if plans[lead] is None and plans[peer] is None:
+            raise ValueError("neither manager produced a parseable plan")
+        if plans[lead] is None or plans[peer] is None:
+            ok = lead if plans[lead] is not None else peer
+            return plans[ok], self._record(Agreement("plan", "single_vendor", 0, [ok], f"{peer if ok == lead else lead}: plan unparseable"),
+                                           task_id=task_id, obj_id=obj_id)
+        # reconcile: the peer judges the lead's plan first, then they alternate
+        current, current_owner = plans[lead], lead
+        other, other_owner = plans[peer], peer
+        objections: list[str] = []
+        guidance: list[str] = []
+        rounds = 0
+        for _ in range(self.policy.max_rounds):
+            rounds += 1
+            text = await self._ask(other_owner, reconcile_plan_prompt(objective, other.tasks, current.tasks, objections),
+                                   task_id=f"{task_id}-reconcile{rounds}", task_class="plan_reconcile", obj_id=obj_id)
+            try:
+                d = _json(text)
+            except ValueError:
+                d = {"agree": True}
+            if str(d.get("guidance") or "").strip():
+                guidance.append(str(d["guidance"]).strip())
+            if _truthy(d.get("agree")):
+                plan = current
+                self._apply_guidance(plan, guidance)
+                return plan, self._record(Agreement("plan", "unanimous", rounds, [lead, peer]), task_id=task_id, obj_id=obj_id)
+            objections = [str(o) for o in (d.get("objections") or [])][:8]
+            if d.get("tasks"):
+                try:
+                    revised = Plan.parse(json.dumps({"tasks": d["tasks"]}), max_tasks, self.dept)
+                except ValueError:
+                    revised = other
+            else:
+                revised = other
+            # the revision becomes the proposal; the previous proposer judges it next
+            current, current_owner, other, other_owner = revised, other_owner, current, current_owner
+        # arbitration
+        a, b = plans[lead], current if current_owner != lead else other
+        def parse_choice(t: str):
+            d = _json(t)
+            ch = str(d.get("choice", "")).upper()
+            if ch == "A":
+                return ("A", a)
+            if ch == "B":
+                return ("B", b)
+            if d.get("tasks"):
+                return ("merged", Plan.parse(json.dumps({"tasks": d["tasks"]}), max_tasks, self.dept))
+            raise ValueError("no choice")
+        decision, note = await self._chair_arbitration(lambda c: arbitrate_plan_prompt(objective, a.tasks, b.tasks, objections), parse_choice,
+                                                       task_id=f"{task_id}-arbitrate", task_class="plan_arbitration", obj_id=obj_id,
+                                                       agree=lambda x, y: x[0] == y[0] and x[0] != "merged")
+        plan = decision[1] if decision else a
+        self._apply_guidance(plan, guidance)
+        return plan, self._record(Agreement("plan", "arbitrated", rounds, [lead, peer], note if decision else f"{note}; lead's plan stands"),
+                                  task_id=task_id, obj_id=obj_id)
+
+    @staticmethod
+    def _apply_guidance(plan, guidance: list[str]) -> None:
+        g = "\n".join(dict.fromkeys(x for x in guidance if x))[:1200]
+        if g:
+            for t in plan.tasks:
+                t["prompt"] = t["prompt"] + f"\n\nBoard guidance for this plan:\n{g}"
+
+    # ---- 2. evaluate -------------------------------------------------------------------------------------------------
+    async def evaluate(self, review_prompt: str, *, task_id: str, obj_id: str):
+        """-> (Verdict, Agreement). Both managers review the same evidence; both must accept."""
+        from mix_agents.agents.manager import Verdict
+        managers, dropped = self.seats("managers", obj_id)
+        if not managers:
+            raise RuntimeLimited("board", None, None, "no manager seat available: " + "; ".join(dropped))
+        if len(managers) == 1 or not self.policy.enabled:
+            text = await self._ask(managers[0], review_prompt, task_id=task_id, task_class="review", obj_id=obj_id)
+            return Verdict.parse(text, tier="final"), self._record(self._single("evaluate", managers, dropped), task_id=task_id, obj_id=obj_id)
+        lead, peer = managers[0], managers[1]
+        texts = await self._ask_both([lead, peer], [review_prompt] * 2, task_id=task_id, task_class="review", obj_id=obj_id)
+        verdicts: dict[str, Verdict | None] = {}
+        for role, t in zip((lead, peer), texts):
+            try:
+                verdicts[role] = Verdict.parse(t, tier="board")
+            except ValueError:
+                verdicts[role] = None
+        if verdicts[lead] is None and verdicts[peer] is None:
+            raise ValueError("neither manager produced a parseable verdict")
+        if verdicts[lead] is None or verdicts[peer] is None:
+            ok = lead if verdicts[lead] is not None else peer
+            return verdicts[ok], self._record(Agreement("evaluate", "single_vendor", 0, [ok], f"{peer if ok == lead else lead}: verdict unparseable"),
+                                              task_id=task_id, obj_id=obj_id)
+        rounds = 0
+        if self._split(verdicts[lead], verdicts[peer]):
+            rounds = 1
+            own = {r: self._vdict(verdicts[r]) for r in (lead, peer)}
+            texts = await self._ask_both([lead, peer], [reconsider_verdict_prompt(own[lead], own[peer]), reconsider_verdict_prompt(own[peer], own[lead])],
+                                         task_id=f"{task_id}-reconsider", task_class="review_reconsider", obj_id=obj_id)
+            for role, t in zip((lead, peer), texts):
+                try:
+                    verdicts[role] = Verdict.parse(t, tier="board")
+                except ValueError:
+                    pass
+        if not self._split(verdicts[lead], verdicts[peer]):
+            return self._merge_verdicts(verdicts[lead], verdicts[peer]), self._record(Agreement("evaluate", "unanimous", rounds, [lead, peer]),
+                                                                                       task_id=task_id, obj_id=obj_id)
+        a, b = self._vdict(verdicts[lead]), self._vdict(verdicts[peer])
+        decision, note = await self._chair_arbitration(lambda c: arbitrate_verdict_prompt(review_prompt, a, b), lambda t: Verdict.parse(t, tier="chair"),
+                                                       task_id=f"{task_id}-arbitrate", task_class="review_arbitration", obj_id=obj_id,
+                                                       agree=lambda x, y: (x.verdict == "accept") == (y.verdict == "accept"))
+        v = decision if decision else verdicts[lead]
+        if decision is None:
+            note += "; lead's verdict stands"
+        v.new_tasks = v.new_tasks or verdicts[lead].new_tasks or verdicts[peer].new_tasks
+        return v, self._record(Agreement("evaluate", "arbitrated", rounds, [lead, peer], note), task_id=task_id, obj_id=obj_id)
+
+    @staticmethod
+    def _split(a, b) -> bool:
+        return (a.verdict == "accept") != (b.verdict == "accept")
+
+    @staticmethod
+    def _vdict(v) -> dict:
+        return {"verdict": v.verdict, "score": v.score, "feedback": v.feedback, "escalation_reason": v.escalation_reason, "new_tasks": v.new_tasks}
+
+    @staticmethod
+    def _merge_verdicts(a, b):
+        from mix_agents.agents.manager import Verdict
+        if a.verdict == "accept":
+            fb = a.feedback if a.feedback == b.feedback else " | ".join(x for x in (a.feedback, b.feedback) if x)
+            return Verdict("accept", min(a.score, b.score), fb[:2000], None, a.new_tasks or b.new_tasks, tier="board")
+        # both rejected: the lead's kind of rejection, the union of reasons (deduplicated, capped)
+        parts = [x.strip() for x in (a.feedback, b.feedback) if x and x.strip()]
+        fb = parts[0] if len(parts) == 1 or (len(parts) == 2 and parts[0] == parts[1]) else "\n".join(f"- {p}" for p in parts)
+        return Verdict(a.verdict, min(a.score, b.score), fb[:3000], a.escalation_reason or b.escalation_reason, a.new_tasks or b.new_tasks, tier="board")
+
+    # ---- 3. sign-off -------------------------------------------------------------------------------------------------
+    async def sign_off(self, objective: str, tasks: list[dict], done: dict[str, str], evidence: dict | None, *, task_id: str, obj_id: str):
+        """-> (approved: bool, concerns: list[str], Agreement). Runs only with two manager seats (single seat = today's pipeline,
+        where the lead already evaluated every task)."""
+        managers, dropped = self.seats("managers", obj_id)
+        if len(managers) < 2 or not self.policy.enabled:
+            return True, [], self._record(self._single("sign_off", managers, dropped), task_id=task_id, obj_id=obj_id)
+        lead, peer = managers[0], managers[1]
+        prompt = sign_off_prompt(objective, tasks, done, evidence)
+        texts = await self._ask_both([lead, peer], [prompt] * 2, task_id=task_id, task_class="sign_off", obj_id=obj_id)
+        votes: dict[str, tuple[bool, list[str]]] = {}
+        for role, t in zip((lead, peer), texts):
+            try:
+                d = _json(t)
+                votes[role] = (_truthy(d.get("approve")), [str(c) for c in (d.get("concerns") or [])][:8])
+            except ValueError:
+                votes[role] = (True, [])
+        rounds = 0
+        if votes[lead][0] != votes[peer][0]:
+            rounds = 1
+            concerns = votes[lead][1] + votes[peer][1]
+            follow = prompt + ("\n\nThe other manager raised these concerns:\n- " + "\n- ".join(concerns) +
+                               "\n\nReconsider on the evidence; approve only if they are not material.")
+            texts = await self._ask_both([lead, peer], [follow] * 2, task_id=f"{task_id}-reconsider", task_class="sign_off_reconsider", obj_id=obj_id)
+            for role, t in zip((lead, peer), texts):
+                try:
+                    d = _json(t)
+                    votes[role] = (_truthy(d.get("approve")), [str(c) for c in (d.get("concerns") or [])][:8])
+                except ValueError:
+                    pass
+        concerns = list(dict.fromkeys(votes[lead][1] + votes[peer][1]))
+        if votes[lead][0] == votes[peer][0]:
+            return votes[lead][0], concerns, self._record(Agreement("sign_off", "unanimous", rounds, [lead, peer]), task_id=task_id, obj_id=obj_id)
+        decision, note = await self._chair_arbitration(
+            lambda c: prompt + f"\n\nThe managers split: {lead} approve={votes[lead][0]}, {peer} approve={votes[peer][0]}; concerns: {concerns}. "
+                      "You are a chair of the board: decide. Answer with ONLY {\"approve\": true | false, \"concerns\": [...]}",
+            lambda t: _truthy(_json(t).get("approve")), task_id=f"{task_id}-arbitrate", task_class="sign_off_arbitration", obj_id=obj_id,
+            agree=lambda x, y: x == y)
+        approved = decision if decision is not None else votes[lead][0]
+        if decision is None:
+            note += "; lead's vote stands"
+        return approved, concerns, self._record(Agreement("sign_off", "arbitrated", rounds, [lead, peer], note), task_id=task_id, obj_id=obj_id)
+
+    # ---- 4. answers ----------------------------------------------------------------------------------------------------
+    async def check_answer(self, question: str, draft: str, *, task_id: str):
+        """-> (answer, Agreement | None). Both managers check a cheap draft; None when the full board is not available (the
+        cheap verified path stands: the point of the check is the cross-vendor second opinion)."""
+        if not self.policy.enabled or self.policy.scope != "all":
+            return draft, None
+        managers, dropped = self.seats("managers", None)
+        if len(managers) < 2:
+            return draft, None
+        lead, peer = managers[0], managers[1]
+        texts = await self._ask_both([lead, peer], [answer_check_prompt(question, draft)] * 2, task_id=task_id, task_class="answer_check", obj_id=None)
+        views: dict[str, tuple[bool, str]] = {}
+        for role, t in zip((lead, peer), texts):
+            try:
+                d = _json(t)
+                views[role] = (_truthy(d.get("approve")), str(d.get("answer") or "").strip())
+            except ValueError:
+                views[role] = (True, "")
+        if views[lead][0] and views[peer][0]:
+            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer]), task_id=task_id, obj_id=None)
+        corrections = {r: v[1] for r, v in views.items() if not v[0] and v[1]}
+        if len(corrections) == 1:
+            # one corrected: the other confirms the correction
+            who, text = next(iter(corrections.items()))
+            other = peer if who == lead else lead
+            t = await self._ask(other, answer_check_prompt(question, text), task_id=f"{task_id}-confirm", task_class="answer_check", obj_id=None)
+            try:
+                d = _json(t)
+                ok, alt = _truthy(d.get("approve")), str(d.get("answer") or "").strip()
+            except ValueError:
+                ok, alt = True, ""
+            if ok or not alt:
+                return text, self._record(Agreement("answer", "unanimous", 1, [lead, peer]), task_id=task_id, obj_id=None)
+            corrections = {who: text, other: alt}
+        if not corrections:
+            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer], "disapproved without a correction; draft kept"),
+                                       task_id=task_id, obj_id=None)
+        a, b = corrections.get(lead, draft), corrections.get(peer, draft)
+        decision, note = await self._chair_arbitration(lambda c: pick_answer_prompt(question, a, b), lambda t: t.strip(),
+                                                       task_id=f"{task_id}-arbitrate", task_class="answer_arbitration", obj_id=None,
+                                                       agree=lambda x, y: x == y)
+        final = decision if decision else a
+        if decision is None:
+            note += "; lead's answer stands"
+        return final, self._record(Agreement("answer", "arbitrated", 1, [lead, peer], note), task_id=task_id, obj_id=None)

@@ -41,8 +41,10 @@ from mix_agents.routing import Candidate, NoEligibleCandidate
 from mix_agents.telemetry import ExecutionRecord
 from mix_agents.tools import Sandbox, ToolRunner, collect_evidence
 
-ARMS = ("fleet", "fable_direct", "opus_direct", "worker_direct")
-ARM_MODELS = {"fable_direct": ("technical_ceo", "claude-fable-5-1"), "opus_direct": ("technical_manager", "claude-opus-5-5")}
+ARMS = ("fleet", "fable_direct", "opus_direct", "worker_direct")          # default run; GPT arms are opt-in (--arms)
+ARM_MODELS = {"fable_direct": ("technical_ceo", "claude-fable-5-1"), "opus_direct": ("technical_manager", "claude-opus-5-5"),
+              "gpt_direct": ("codex_manager", "gpt-6.1-sol"), "gpt_astra_direct": ("codex_chair", "gpt-6-astra")}   # Codex (ChatGPT) seats
+ALL_ARMS = ARMS + ("gpt_direct", "gpt_astra_direct")
 DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
                        "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
 _ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
@@ -250,9 +252,14 @@ async def _arm_fleet(fleet, policy, task: BenchTask, sb: Sandbox | None) -> tupl
 
 async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox | None) -> tuple[str, str]:
     """A frontier model alone via Claude Code (subscription)."""
-    rt = ClaudeRuntime(role, model=model, cwd=sb.root if sb else None, permission_mode="acceptEdits" if sb else "dontAsk",
-                       max_turns=task.direct_max_turns if sb else 6, allow_api_fallback=False)
-    rec = ExecutionRecord(task_id=f"bench-{task.id}-{role}", agent_role=role, capability=f"direct:{role}", model=model, provider="claude_code",
+    if role.startswith("codex"):
+        from mix_agents.providers.codex_runtime import CodexRuntime
+        rt = CodexRuntime(role, model=model, cwd=sb.root if sb else None, allow_api_fallback=False)
+    else:
+        rt = ClaudeRuntime(role, model=model, cwd=sb.root if sb else None, permission_mode="acceptEdits" if sb else "dontAsk",
+                           max_turns=task.direct_max_turns if sb else 6, allow_api_fallback=False)
+    rec = ExecutionRecord(task_id=f"bench-{task.id}-{role}", agent_role=role, capability=f"direct:{role}", model=model,
+                          provider=getattr(rt, "provider", "claude_code"),
                           task_class=task.task_class, runtime_kind="subscription", cost_source="subscription", source="bench")
     act = getattr(fleet.telemetry, "set_activity", None)
     if act: act(rec.task_id, role=role, model=model, status="running", detail=f"bench {task.id}")

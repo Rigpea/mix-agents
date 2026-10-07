@@ -96,3 +96,18 @@ review:
   # pass 12/12 -> 12/12, nominal $/task 0.212 -> 0.106, frontier tokens -33%, latency -30%. Owner's decision
   # 2026-10-01: the Manager evaluates every accepted task (auto_accept off); 'evidence' remains available as a cost mode.
   auto_accept: off
+
+# Board (owner's direction 2026-10-07): Claude and Codex decide together. Both managers must agree on the plan before
+# workers start, both must accept each worker output, both sign off the integrated result; the chairs (CEO tier) arbitrate
+# splits, Fable last. A seat whose runtime is usage-limited drops out and the decision is recorded as single_vendor
+# (strict: true waits for it instead). With one seat available the pipeline behaves exactly as before.
+consensus:
+  enabled: true
+  scope: all                    # all = questions are board-checked too | builds = objectives only
+  seats:
+    managers: [technical_manager, codex_manager]   # the department's lead role is always a manager seat; this adds the Codex seat
+    chairs:   [technical_ceo, codex_chair]
+  tie_breaker: technical_ceo    # when the chairs split too
+  max_rounds: 2                 # reconcile exchanges before the chairs arbitrate
+  strict: false
+  codex_turns_per_objective: 30 # hard local cap on Codex seat calls per objective; the only Codex window is weekly

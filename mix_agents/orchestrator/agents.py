@@ -62,7 +62,7 @@ class FleetContext:
     store: TaskStore
     availability: RuntimeAvailability
     telemetry: TelemetrySink
-    runtimes: dict[str, ClaudeRuntime]   # role -> runtime adapter
+    runtimes: dict[str, Any]             # role -> runtime adapter (ClaudeRuntime | CodexRuntime; same contract)
 
 
 def _event(ctx: InvocationContext, author: str, text: str, state_delta: dict | None = None, escalate: bool = False) -> Event:
@@ -234,7 +234,7 @@ class ClaudeRoleAgent(BaseAgent):
         task = _task_from_state(ctx)
         runtime = self.fleet.runtimes[self.role]
         rec = ExecutionRecord(task_id=task["id"], parent_task_id=task.get("parent_id"), agent_role=self.role,
-                              capability=self.role, model=runtime.model, provider="claude_code",
+                              capability=self.role, model=runtime.model, provider=getattr(runtime, "provider", "claude_code"),
                               task_class=task.get("task_class", "unspecified"), runtime_kind="subscription",
                               cost_source="subscription")
         act = getattr(self.fleet.telemetry, "set_activity", None)

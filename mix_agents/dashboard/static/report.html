@@ -165,8 +165,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const usd = (v, d = 4) => v == null ? "–" : "$" + Number(v).toFixed(d);
 const pct = (v) => v == null ? "–" : (100 * v).toFixed(0) + "%";
-const ARMS = ["fleet", "fable_direct", "opus_direct", "worker_direct"];
-const ARM_LABEL = { fleet: "Pipeline", fable_direct: "Fable alone", opus_direct: "Opus alone", worker_direct: "Cheap worker alone" };
+const ARMS = ["fleet", "fable_direct", "opus_direct", "gpt_direct", "gpt_astra_direct", "worker_direct"];
+const ARM_LABEL = { fleet: "Pipeline (board)", fable_direct: "Fable alone", opus_direct: "Opus alone", gpt_direct: "GPT-6.1 Sol alone (Codex)",
+                    gpt_astra_direct: "GPT-6 Astra alone (Codex)", worker_direct: "Cheap worker alone" };
 
 function render(d) {
   $("stamp").textContent = "Generated " + d.generated_at + " · " + d.test_count + " automated tests · " + d.commits.length + " commits";

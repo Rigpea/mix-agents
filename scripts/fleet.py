@@ -73,6 +73,21 @@ def cmd_status(_: argparse.Namespace) -> int:
                   f"used this month ${info.get('usage_monthly')}")
     for rs in fleet.store.runtimes():
         print("runtime:", rs.human())
+    for role, rt in fleet.runtimes.items():          # one ChatGPT login = one window; the first Codex seat that answers reports it
+        if getattr(rt, "provider", "") != "codex":
+            continue
+        try:
+            ws = rt.window_status()
+        except Exception as e:  # noqa: BLE001
+            print(f"codex ({role}): window unavailable: {e}"); continue
+        if not ws:
+            print(f"codex ({role}): no window data yet"); continue
+        for w in ws.get("windows") or []:
+            when = datetime.fromtimestamp(w["resets_at"]).strftime("%Y-%m-%d %H:%M") if w.get("resets_at") else "?"
+            print(f"codex window ({ws.get('plan_type')}): {w['kind']} used {w['used_percent']}% (local cap {ws.get('cap_percent')}%), resets {when}")
+        if ws.get("banked_resets"):
+            print(f"codex banked resets available: {ws['banked_resets']} (never consumed automatically)")
+        break
     tasks = fleet.store.list()[-10:]
     print(f"tasks ({len(fleet.store.list())} total, last {len(tasks)}):")
     for t in tasks:
@@ -426,6 +441,8 @@ def cmd_design(a: argparse.Namespace) -> int:
         print("\n--- receipt ---")
         api = 0.0; nominal = 0.0
         for r in rows:
+            if r["runtime_kind"] == "board":
+                print(f"{'board':12s} {r['agent_role']:18s} {str(r.get('task_class') or ''):32s} agreement={r.get('manager_verdict')}"); continue
             cost = f"${(r['cost_usd'] or 0):.5f}" if r["runtime_kind"] == "api" else f"sub (~${(r['nominal_cost_usd'] or 0):.4f})"
             print(f"{r['runtime_kind']:12s} {r['agent_role']:18s} {r['model'][:32]:32s} in={r['input_tokens'] or 0:>6} out={r['output_tokens'] or 0:>5} {cost}")
             api += (r["cost_usd"] or 0) if r["runtime_kind"] == "api" else 0; nominal += (r["nominal_cost_usd"] or 0) if r["runtime_kind"] != "api" else 0
