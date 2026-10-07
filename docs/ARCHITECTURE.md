@@ -836,3 +836,18 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   balance $43.15). Owner's decision: `MIX_BUDGET_HARD_CAP_USD=15.00` per
   calendar month (`BudgetGuard(window="month")`, default), aligned with the
   gateway's monthly per-key caps. Per-task and per-objective caps unchanged.
+- **2026-10-07 12:07** **First objective through the two-seat board (smoke, temp
+  sandbox, small profile: is_palindrome + tests).** Succeeded in 1 min 48 s,
+  10/10 tests. Plan: Opus and GPT-6.1 Sol drafted independently; GPT
+  disagreed with Opus's plan and proposed a revision; Opus agreed to it
+  (unanimous, 2 rounds). Both t1 and t2 accepted unanimously on the first
+  attempt (scores 0.97, 0.85); sign-off unanimous. Costs: API $0.0009 (two
+  DeepSeek worker calls, two screener calls); Claude nominal ~$0.19 (5 Opus
+  calls); Codex 5 calls, ~119k input tokens of which ~95k cached (the Codex
+  seat re-sends its system context on every call), weekly window still 0%.
+  Observation for the suites: the Codex seat's input volume per call is
+  ~16k tokens even for a one-line prompt; the window cost will show up in
+  per-suite used_percent deltas, which the overnight script records.
+  Overnight: `scripts/bench_overnight.sh 2300 board1` armed (proof task, 33
+  engineering tasks x {fleet, gpt_direct, gpt_astra_direct}, long tasks,
+  learn, report).

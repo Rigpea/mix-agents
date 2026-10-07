@@ -235,7 +235,8 @@ comment for `MIX_ALLOW_OPENAI_API_FALLBACK` (already present), guide PDF regener
 2026-10-07 (evening): owner confirmed scope `all`, the model map and an 80% weekly-window cap. Phases 1-3 built: adapter
 (+9 unit tests, live smoke 5.7 s), board (+16 tests incl. one objective through the Manager loop with two seats), wiring
 (Manager, chat, runtime registry, status, bench arms, report, learner). Full suite green. Not yet measured: board vs old
-pipeline on the benchmark suites (next).
+pipeline on the benchmark suites (next). 12:07: first live objective through the board succeeded (plan unanimous after 2
+rounds, reviews and sign-off unanimous, 10/10 tests, API $0.0009, Codex window still 0%). Overnight suite `board1` armed for 23:00.
 
 Earlier:
 
