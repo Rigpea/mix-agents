@@ -289,3 +289,25 @@ async def test_consult_cap_is_a_safety_stop(tmp_path, guard):
     state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
     r = state["objective_result"]
     assert r["status"] == "failed" and len(fleet.runtimes["technical_ceo"].prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_ceo_can_add_a_prerequisite_task_and_the_stuck_task_is_deferred(tmp_path, guard):
+    """t1 is rejected twice; the CTO's guidance says the task itself is wrong and adds prerequisite t0; t1 is deferred, t0 runs,
+    then t1 is retried as written and accepted (measured 2026-10-07: without this, a mis-scoped task burned 8 attempts)."""
+    pre = json.dumps({"new_tasks": [{"key": "t0", "title": "export", "task_class": "feature_coding", "required_role": "coding_worker",
+                                     "prompt": "add the export", "acceptance_criteria": ["exported"], "depends_on": []}]})
+    fleet, clients, policy = make(tmp_path, guard,
+                                  worker=[result(content="v1"), result(content="v2"), result(content="t0 done"), result(content="v3"), result(content="t2")],
+                                  manager=[PLAN2, verdict("retry", 0.2, "import fails"), verdict("retry", 0.2, "import still fails"),
+                                           verdict("accept", 0.9), verdict("accept", 0.9), verdict("accept", 0.9)],
+                                  ceo=["Root cause: the task depends on an export no task produces. Add it first.\n" + pre])
+    _cto_policy(policy); policy.plan_review_profiles = set(); policy.max_retries = 1
+    state, _ = await submit(fleet, {"objective": "x", "profile": "small"}, policy)
+    r = state["objective_result"]
+    assert r["status"] == "succeeded", r
+    assert set(r["outputs"]) == {"t0", "t1", "t2"} and r["tasks"]["t0"]["attempts"] == 1
+    assert r["tasks"]["t1"]["status"] == "succeeded" and r["tasks"]["t1"]["attempts"] == 1       # fresh attempt after the prerequisite
+    assert len(fleet.runtimes["technical_ceo"].prompts) == 1 and r["ceo_consults"] == 1
+    assert [m.content for m in clients["cheap/model"].requests[2].messages if m.role == "user"][-1].startswith("") and \
+        "add the export" in clients["cheap/model"].requests[2].messages[-1].content                 # t0 ran third, before t1's retry

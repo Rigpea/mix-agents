@@ -92,6 +92,8 @@ def reconcile_plan_prompt(objective: str, mine: list[dict], theirs: list[dict], 
             f"before any worker starts.\n\nYour own plan ({len(mine)} tasks):\n{_plan_summary(mine)}\n\n"
             f"The other manager's plan ({len(theirs)} tasks):\n{_plan_summary(theirs)}\n\n"
             + (f"Open objections from the other manager:\n- " + "\n- ".join(objections) + "\n\n" if objections else "")
+            + "Harness rule to check in BOTH plans: a test_writing task may only touch files under tests/ (library edits by a test task are "
+            "reverted); exports and wiring must sit in an implementation task the test task depends on. A plan that breaks this must not be agreed.\n"
             + "Decide: can the OTHER manager's plan be executed as it stands? Agree when it is small, self-contained, verifiable, "
             "with correct dependencies, and no worse than yours; a different but equally sound decomposition is NOT a reason to "
             "disagree. If you disagree, return the complete plan you endorse (worker tiers only; the same JSON task fields: key, "

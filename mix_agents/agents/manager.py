@@ -307,8 +307,46 @@ class ManagerAgent(BaseAgent):
         prompt = (f"Escalation reason: {reason}\nTask: {spec['title']}\nInstructions given to the worker:\n{spec['prompt']}\n\n"
                   f"Acceptance criteria:\n- " + "\n- ".join(spec.get("acceptance_criteria") or []) +
                   f"\n\nLatest worker output:\n{output[:4000]}\n\nManager's concern:\n{feedback}\n\n"
-                  "Give the decision and the concrete constraints the worker must follow, in under 250 words. Do not write the code.")
+                  "Give the decision and the concrete constraints the worker must follow, in under 250 words. Do not write the code.\n"
+                  "If the TASK ITSELF is wrong (it contradicts a harness rule, e.g. a test_writing task told to change library code, which "
+                  "the harness reverts; or it needs work that no task in the plan produces), do not ask the worker to try again: end your "
+                  "answer with one line of JSON naming the prerequisite task(s) to add, in the plan's task format, e.g.\n"
+                  '{"new_tasks": [{"key": "t2b", "title": "...", "task_class": "feature_coding", "required_role": "coding_worker", '
+                  '"prompt": "...", "acceptance_criteria": ["..."], "depends_on": []}]}\n'
+                  "The current task will be deferred until they are accepted, then retried as written.")
         return await self._runtime_call(self.policy.escalate_to, prompt, task_id=task_id, task_class="escalation", objective_id=objective_id)
+
+    @staticmethod
+    def _ceo_new_tasks(advice: str) -> list[dict]:
+        """Prerequisite tasks the CEO asked to add (last JSON object in the advice with a new_tasks list), else []."""
+        for m in reversed(list(re.finditer(r"\{[^{}]*\"new_tasks\"[\s\S]*\}", advice or ""))):
+            try:
+                d = json.loads(m.group(0))
+            except json.JSONDecodeError:
+                continue
+            nt = d.get("new_tasks")
+            if isinstance(nt, list) and nt:
+                return [x for x in nt if isinstance(x, dict)]
+        return []
+
+    def _defer_for(self, ctx, spec: dict, t, plan, profile, obj_id: str, advice: str, summary: dict):
+        """If the CEO's advice adds prerequisite tasks, append them to the plan, make this task depend on them and return the
+        DEFER event; the main loop runs the prerequisites first and comes back to this task. None when nothing was added."""
+        new = self._ceo_new_tasks(advice)
+        if not new:
+            return None
+        added = plan.add(new, profile.max_tasks, self.dept)
+        if not added:
+            return None
+        deps = spec.setdefault("depends_on", [])
+        for a in added:
+            if a["key"] not in deps:
+                deps.append(a["key"])
+        t.status, t.error = "queued", f"deferred: prerequisites {[a['key'] for a in added]} added by the CEO"
+        self.fleet.store.update(t)
+        summary["tasks"][spec["key"]] = {"status": "deferred", "task_id": t.id, "prerequisites": [a["key"] for a in added]}
+        return _ev(ctx, self.name, f"DEFER {t.id} ({spec['key']}): CEO added prerequisite task(s) " + ", ".join(a['key'] for a in added)
+                   + "; this task resumes after them", {"plan": plan.tasks})
 
     async def _runtime_call(self, role: str, prompt: str, *, task_id: str, task_class: str, objective_id: str | None = None) -> str:
         from mix_agents.telemetry import ExecutionRecord
@@ -791,6 +829,10 @@ class ManagerAgent(BaseAgent):
                         raise self._limited(e)
                     summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
                     yield _ev(ctx, self.name, f"CEO DECISION for {t.id} ({reason}): {advice[:120]}")
+                    deferred = self._defer_for(ctx, spec, t, plan, profile, obj_id, advice, summary)
+                    if deferred is not None:
+                        yield deferred
+                        return
                     feedback = f"Technical CEO decision ({reason}):\n{advice}\n\nReviewer feedback: {verdict.feedback}"
                     prior, retries_left = output, self.policy.max_retries
                     continue
@@ -818,6 +860,10 @@ class ManagerAgent(BaseAgent):
                     raise self._limited(e)
                 summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
                 yield _ev(ctx, self.name, f"CEO GUIDANCE for {t.id} (attempt {attempt}): {advice[:120]}")
+                deferred = self._defer_for(ctx, spec, t, plan, profile, obj_id, advice, summary)
+                if deferred is not None:
+                    yield deferred
+                    return
                 feedback = f"Technical CEO guidance (attempt {attempt}):\n{advice}\n\nReviewer feedback: {feedback}"
                 if verdict.verdict == "reassign" and chain:
                     role = chain.pop(0)
@@ -837,6 +883,10 @@ class ManagerAgent(BaseAgent):
                     raise self._limited(e)
                 summary["ceo_consults"] = summary.get("ceo_consults", 0) + 1
                 yield _ev(ctx, self.name, f"CEO DECISION for {t.id} (reassign_chain_exhausted): {advice[:120]}")
+                deferred = self._defer_for(ctx, spec, t, plan, profile, obj_id, advice, summary)
+                if deferred is not None:
+                    yield deferred
+                    return
                 feedback = f"Technical CEO decision (reassign chain exhausted):\n{advice}\n\nLast reviewer feedback: {feedback}"
                 ceo_available = False
                 retries_left = 0
