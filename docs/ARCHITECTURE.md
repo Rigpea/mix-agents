@@ -895,3 +895,16 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   objective resumed with the fix. Also this afternoon: coding/debugging/long
   suites in five parallel processes, 23/23 runs passing so far across arms;
   Codex window 5% after ~130 calls.
+- **2026-10-07 14:45** **Resume of the real-repo objective: the deferral worked
+  (CEO added t2b "export", accepted first time; exports landed), then the
+  test task failed 8 more attempts on "harness executed=0" while the
+  worktree's tests passed 10/10.** Cause: the harness counts pytest's "N
+  passed" summary; the project's pyproject already had `-q`, so with the
+  harness's `-q` pytest ran at verbosity -2 and printed only dots. Fix:
+  count progress glyphs when no summary is present; the harness run adds
+  `-v` so a summary is always printed. Lesson for the record: both review
+  seats and the CEO reasoned correctly from wrong evidence ("the ten-dot
+  output is compatible with ten passing tests, but executed=0 is
+  authoritative"); the harness is the authority, so its defects cost the
+  most. Also noted: a worker's `uv run` left a uv.lock on the branch
+  (project hygiene, not a fleet defect).
