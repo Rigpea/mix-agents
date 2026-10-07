@@ -919,3 +919,17 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   run` left a uv.lock on the branch (project hygiene). Ready for daily use;
   the coding suites keep running in the background and `learn` +
   `report-build` run when they finish.
+- **2026-10-07 14:50** **Suite board1 complete (same day, five parallel
+  processes instead of overnight): 33 tasks x 3 arms + 3 long tasks x 2 arms
+  = 105 runs, 105 passed.** Board pipeline 33/33 (avg score 0.994, 142 s,
+  API $0.55 total), GPT-6.1 Sol alone 33/33 (1.000, 60 s), GPT-6 Astra alone
+  33/33 (0.988, 88 s); long tasks 3/3 on both the pipeline (631 s) and Sol
+  alone (658 s). Codex weekly window ~6% for the whole day (~250 Codex
+  calls). Learned policy relearned with the GPT arms as frontier
+  references; report rebuilt (706 runs). Reading: on these suites GPT-6.1
+  Sol alone is as accurate as the pipeline and faster; the pipeline's
+  value showed on the real repo (cross-vendor catch on the header check)
+  and in the decision log (104 real decisions: 98 unanimous, 4 arbitrated
+  sign-offs, 0 single-vendor). Chat Q&A on an attached repo fixed the same
+  afternoon (answer from the files; board sees the files; receipts
+  isolated per prompt). Ready for daily use.

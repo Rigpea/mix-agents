@@ -1,10 +1,12 @@
 {
- "generated_at": "2026-10-04 01:38:59",
+ "generated_at": "2026-10-07 14:20:48",
  "bench": {
   "summary": {
-   "runs": 601,
+   "runs": 706,
    "excluded_runs": 47,
    "suites": [
+    "board1",
+    "board1-long",
     "improve-20261001-0232",
     "improve-20261001-0339",
     "improve-20261001-0355",
@@ -74,17 +76,43 @@
      }
     },
     "coding|fleet": {
-     "runs": 54,
-     "pass_rate": 0.981,
-     "avg_score": 0.981,
-     "avg_api_usd": 0.00718,
-     "avg_nominal_usd": 0.1244,
-     "avg_frontier_tokens": 9676,
-     "avg_cheap_tokens": 92983,
-     "avg_latency_s": 128.8,
+     "runs": 64,
+     "pass_rate": 0.984,
+     "avg_score": 0.984,
+     "avg_api_usd": 0.01368,
+     "avg_nominal_usd": 0.2611,
+     "avg_frontier_tokens": 233319,
+     "avg_cheap_tokens": 184478,
+     "avg_latency_s": 135.8,
      "statuses": {
       "failed": 2,
-      "succeeded": 52
+      "succeeded": 62
+     }
+    },
+    "coding|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02961,
+     "avg_nominal_usd": 0.7699,
+     "avg_frontier_tokens": 1141744,
+     "avg_cheap_tokens": 410127,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "coding|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02074,
+     "avg_nominal_usd": 0.5357,
+     "avg_frontier_tokens": 803472,
+     "avg_cheap_tokens": 269340,
+     "avg_latency_s": 79.1,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "coding|opus_direct": {
@@ -129,17 +157,43 @@
      }
     },
     "debugging|fleet": {
-     "runs": 36,
-     "pass_rate": 0.944,
-     "avg_score": 0.954,
-     "avg_api_usd": 0.00777,
-     "avg_nominal_usd": 0.1097,
-     "avg_frontier_tokens": 17427,
-     "avg_cheap_tokens": 103190,
-     "avg_latency_s": 192.4,
+     "runs": 38,
+     "pass_rate": 0.947,
+     "avg_score": 0.956,
+     "avg_api_usd": 0.00833,
+     "avg_nominal_usd": 0.1229,
+     "avg_frontier_tokens": 36923,
+     "avg_cheap_tokens": 116073,
+     "avg_latency_s": 186.3,
      "statuses": {
       "failed": 2,
-      "succeeded": 34
+      "succeeded": 36
+     }
+    },
+    "debugging|gpt_astra_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.04113,
+     "avg_nominal_usd": 0.5149,
+     "avg_frontier_tokens": 1035500,
+     "avg_cheap_tokens": 570976,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "debugging|gpt_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02488,
+     "avg_nominal_usd": 0.7999,
+     "avg_frontier_tokens": 1271900,
+     "avg_cheap_tokens": 430801,
+     "avg_latency_s": 141.4,
+     "statuses": {
+      "succeeded": 2
      }
     },
     "debugging|opus_direct": {
@@ -184,16 +238,42 @@
      }
     },
     "design|fleet": {
-     "runs": 42,
-     "pass_rate": 0.833,
-     "avg_score": 0.871,
-     "avg_api_usd": 0.00025,
-     "avg_nominal_usd": 0.0725,
-     "avg_frontier_tokens": 5477,
-     "avg_cheap_tokens": 1926,
-     "avg_latency_s": 66.6,
+     "runs": 47,
+     "pass_rate": 0.851,
+     "avg_score": 0.885,
+     "avg_api_usd": 0.00023,
+     "avg_nominal_usd": 0.1487,
+     "avg_frontier_tokens": 43089,
+     "avg_cheap_tokens": 1721,
+     "avg_latency_s": 91.2,
      "statuses": {
-      "succeeded": 42
+      "succeeded": 47
+     }
+    },
+    "design|gpt_astra_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 0.96,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 157982,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 139.3,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|gpt_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 114895,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 82.3,
+     "statuses": {
+      "succeeded": 5
      }
     },
     "design|opus_direct": {
@@ -236,16 +316,42 @@
      }
     },
     "explanation|fleet": {
-     "runs": 45,
-     "pass_rate": 0.822,
-     "avg_score": 0.862,
-     "avg_api_usd": 0.00093,
-     "avg_nominal_usd": 0.0008,
-     "avg_frontier_tokens": 68,
-     "avg_cheap_tokens": 3832,
-     "avg_latency_s": 41.7,
+     "runs": 51,
+     "pass_rate": 0.843,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00116,
+     "avg_nominal_usd": 0.0428,
+     "avg_frontier_tokens": 33770,
+     "avg_cheap_tokens": 3954,
+     "avg_latency_s": 55.9,
      "statuses": {
-      "succeeded": 45
+      "succeeded": 51
+     }
+    },
+    "explanation|gpt_astra_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 109172,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 85.0,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|gpt_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 99050,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 53.9,
+     "statuses": {
+      "succeeded": 6
      }
     },
     "explanation|opus_direct": {
@@ -288,18 +394,31 @@
      }
     },
     "long|fleet": {
-     "runs": 7,
-     "pass_rate": 0.714,
-     "avg_score": 0.84,
-     "avg_api_usd": 0.03837,
-     "avg_nominal_usd": 0.5374,
-     "avg_frontier_tokens": 45578,
-     "avg_cheap_tokens": 851009,
-     "avg_latency_s": 576.7,
+     "runs": 10,
+     "pass_rate": 0.8,
+     "avg_score": 0.888,
+     "avg_api_usd": 0.07821,
+     "avg_nominal_usd": 1.4474,
+     "avg_frontier_tokens": 1550467,
+     "avg_cheap_tokens": 1334380,
+     "avg_latency_s": 592.9,
      "statuses": {
       "error": 1,
       "failed": 1,
-      "succeeded": 5
+      "succeeded": 8
+     }
+    },
+    "long|gpt_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.17117,
+     "avg_nominal_usd": 3.5708,
+     "avg_frontier_tokens": 5256281,
+     "avg_cheap_tokens": 2462244,
+     "avg_latency_s": 658.4,
+     "statuses": {
+      "succeeded": 3
      }
     },
     "long|opus_direct": {
@@ -343,16 +462,42 @@
      }
     },
     "maths|fleet": {
-     "runs": 47,
-     "pass_rate": 0.872,
-     "avg_score": 0.872,
-     "avg_api_usd": 0.00186,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 4594,
-     "avg_latency_s": 24.5,
+     "runs": 57,
+     "pass_rate": 0.895,
+     "avg_score": 0.895,
+     "avg_api_usd": 0.00163,
+     "avg_nominal_usd": 0.0088,
+     "avg_frontier_tokens": 9717,
+     "avg_cheap_tokens": 4490,
+     "avg_latency_s": 26.0,
      "statuses": {
-      "succeeded": 47
+      "succeeded": 57
+     }
+    },
+    "maths|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 52792,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 28.5,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "maths|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 56158,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 16.5,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "maths|opus_direct": {
@@ -534,17 +679,43 @@
      }
     },
     "bug_diagnosis|fleet": {
-     "runs": 36,
-     "pass_rate": 0.944,
-     "avg_score": 0.954,
-     "avg_api_usd": 0.00777,
-     "avg_nominal_usd": 0.1097,
-     "avg_frontier_tokens": 17427,
-     "avg_cheap_tokens": 103190,
-     "avg_latency_s": 192.4,
+     "runs": 38,
+     "pass_rate": 0.947,
+     "avg_score": 0.956,
+     "avg_api_usd": 0.00833,
+     "avg_nominal_usd": 0.1229,
+     "avg_frontier_tokens": 36923,
+     "avg_cheap_tokens": 116073,
+     "avg_latency_s": 186.3,
      "statuses": {
       "failed": 2,
-      "succeeded": 34
+      "succeeded": 36
+     }
+    },
+    "bug_diagnosis|gpt_astra_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.04113,
+     "avg_nominal_usd": 0.5149,
+     "avg_frontier_tokens": 1035500,
+     "avg_cheap_tokens": 570976,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "bug_diagnosis|gpt_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02488,
+     "avg_nominal_usd": 0.7999,
+     "avg_frontier_tokens": 1271900,
+     "avg_cheap_tokens": 430801,
+     "avg_latency_s": 141.4,
+     "statuses": {
+      "succeeded": 2
      }
     },
     "bug_diagnosis|opus_direct": {
@@ -589,16 +760,16 @@
      }
     },
     "design|fleet": {
-     "runs": 42,
-     "pass_rate": 0.833,
-     "avg_score": 0.871,
-     "avg_api_usd": 0.00025,
-     "avg_nominal_usd": 0.0725,
-     "avg_frontier_tokens": 5477,
-     "avg_cheap_tokens": 1926,
-     "avg_latency_s": 66.6,
+     "runs": 47,
+     "pass_rate": 0.851,
+     "avg_score": 0.885,
+     "avg_api_usd": 0.00023,
+     "avg_nominal_usd": 0.1487,
+     "avg_frontier_tokens": 43089,
+     "avg_cheap_tokens": 1721,
+     "avg_latency_s": 91.2,
      "statuses": {
-      "succeeded": 42
+      "succeeded": 47
      }
     },
     "design|fleet_cheap": {
@@ -612,6 +783,32 @@
      "avg_latency_s": 76.0,
      "statuses": {
       "succeeded": 12
+     }
+    },
+    "design|gpt_astra_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 0.96,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 157982,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 139.3,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|gpt_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 114895,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 82.3,
+     "statuses": {
+      "succeeded": 5
      }
     },
     "design|opus_direct": {
@@ -654,29 +851,55 @@
      }
     },
     "explanation|fleet": {
-     "runs": 45,
-     "pass_rate": 0.822,
-     "avg_score": 0.862,
-     "avg_api_usd": 0.00093,
-     "avg_nominal_usd": 0.0008,
-     "avg_frontier_tokens": 68,
-     "avg_cheap_tokens": 3832,
-     "avg_latency_s": 41.7,
+     "runs": 51,
+     "pass_rate": 0.843,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00116,
+     "avg_nominal_usd": 0.0428,
+     "avg_frontier_tokens": 33770,
+     "avg_cheap_tokens": 3954,
+     "avg_latency_s": 55.9,
      "statuses": {
-      "succeeded": 45
+      "succeeded": 51
      }
     },
     "explanation|fleet_cheap": {
-     "runs": 44,
-     "pass_rate": 0.841,
-     "avg_score": 0.868,
-     "avg_api_usd": 0.00094,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 3804,
-     "avg_latency_s": 41.3,
+     "runs": 50,
+     "pass_rate": 0.86,
+     "avg_score": 0.88,
+     "avg_api_usd": 0.00117,
+     "avg_nominal_usd": 0.0429,
+     "avg_frontier_tokens": 34384,
+     "avg_cheap_tokens": 3932,
+     "avg_latency_s": 55.8,
      "statuses": {
-      "succeeded": 44
+      "succeeded": 50
+     }
+    },
+    "explanation|gpt_astra_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 109172,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 85.0,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|gpt_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 99050,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 53.9,
+     "statuses": {
+      "succeeded": 6
      }
     },
     "explanation|opus_direct": {
@@ -719,17 +942,43 @@
      }
     },
     "feature_coding|fleet": {
-     "runs": 54,
-     "pass_rate": 0.981,
-     "avg_score": 0.981,
-     "avg_api_usd": 0.00718,
-     "avg_nominal_usd": 0.1244,
-     "avg_frontier_tokens": 9676,
-     "avg_cheap_tokens": 92983,
-     "avg_latency_s": 128.8,
+     "runs": 64,
+     "pass_rate": 0.984,
+     "avg_score": 0.984,
+     "avg_api_usd": 0.01368,
+     "avg_nominal_usd": 0.2611,
+     "avg_frontier_tokens": 233319,
+     "avg_cheap_tokens": 184478,
+     "avg_latency_s": 135.8,
      "statuses": {
       "failed": 2,
-      "succeeded": 52
+      "succeeded": 62
+     }
+    },
+    "feature_coding|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02961,
+     "avg_nominal_usd": 0.7699,
+     "avg_frontier_tokens": 1141744,
+     "avg_cheap_tokens": 410127,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "feature_coding|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02074,
+     "avg_nominal_usd": 0.5357,
+     "avg_frontier_tokens": 803472,
+     "avg_cheap_tokens": 269340,
+     "avg_latency_s": 79.1,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "feature_coding|opus_direct": {
@@ -911,18 +1160,31 @@
      }
     },
     "long_coding|fleet": {
-     "runs": 7,
-     "pass_rate": 0.714,
-     "avg_score": 0.84,
-     "avg_api_usd": 0.03837,
-     "avg_nominal_usd": 0.5374,
-     "avg_frontier_tokens": 45578,
-     "avg_cheap_tokens": 851009,
-     "avg_latency_s": 576.7,
+     "runs": 10,
+     "pass_rate": 0.8,
+     "avg_score": 0.888,
+     "avg_api_usd": 0.07821,
+     "avg_nominal_usd": 1.4474,
+     "avg_frontier_tokens": 1550467,
+     "avg_cheap_tokens": 1334380,
+     "avg_latency_s": 592.9,
      "statuses": {
       "error": 1,
       "failed": 1,
-      "succeeded": 5
+      "succeeded": 8
+     }
+    },
+    "long_coding|gpt_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.17117,
+     "avg_nominal_usd": 3.5708,
+     "avg_frontier_tokens": 5256281,
+     "avg_cheap_tokens": 2462244,
+     "avg_latency_s": 658.4,
+     "statuses": {
+      "succeeded": 3
      }
     },
     "long_coding|opus_direct": {
@@ -966,29 +1228,55 @@
      }
     },
     "maths_reasoning|fleet": {
-     "runs": 47,
-     "pass_rate": 0.872,
-     "avg_score": 0.872,
-     "avg_api_usd": 0.00186,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 4594,
-     "avg_latency_s": 24.5,
+     "runs": 57,
+     "pass_rate": 0.895,
+     "avg_score": 0.895,
+     "avg_api_usd": 0.00163,
+     "avg_nominal_usd": 0.0088,
+     "avg_frontier_tokens": 9717,
+     "avg_cheap_tokens": 4490,
+     "avg_latency_s": 26.0,
      "statuses": {
-      "succeeded": 47
+      "succeeded": 57
      }
     },
     "maths_reasoning|fleet_cheap": {
-     "runs": 47,
-     "pass_rate": 0.872,
-     "avg_score": 0.872,
-     "avg_api_usd": 0.00186,
-     "avg_nominal_usd": 0.0,
-     "avg_frontier_tokens": 0,
-     "avg_cheap_tokens": 4594,
-     "avg_latency_s": 24.5,
+     "runs": 57,
+     "pass_rate": 0.895,
+     "avg_score": 0.895,
+     "avg_api_usd": 0.00163,
+     "avg_nominal_usd": 0.0088,
+     "avg_frontier_tokens": 9717,
+     "avg_cheap_tokens": 4490,
+     "avg_latency_s": 26.0,
      "statuses": {
-      "succeeded": 47
+      "succeeded": 57
+     }
+    },
+    "maths_reasoning|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 52792,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 28.5,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "maths_reasoning|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 56158,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 16.5,
+     "statuses": {
+      "succeeded": 10
      }
     },
     "maths_reasoning|opus_direct": {
@@ -1018,7 +1306,7 @@
      }
     }
    },
-   "learning_runs": 554
+   "learning_runs": 659
   },
   "runs": [
    {
@@ -10636,9 +10924,1914 @@
     "tokens_cheap": 551130,
     "detail": "audit FAIL material=2 minor=6 stray_colours=0 layout=0 by auditor; ",
     "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 269.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.6225,
+    "tokens_frontier": 292625,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] A thorough merged design. It covers CDN, L1, Redis and DB with deadline-capped TTLs, CDC-driven purge, a full set of stampede protections, strict vs lenient freshness modes, and hit-ratio and capacity metrics.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 58.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 29709,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Strong answer. It covers the layers with TTLs bounded by an absolute-expiry budget, outbox-based invalidation, and stale refill races. It also covers stampede controls, the freshness and availability trade-off, metrics, and capacity.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_cache",
+    "category": "design",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 91.7,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 30911,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer covers CDN, L1, Redis and DB layers with TTLs inside 60s, outbox-based invalidation, layered stampede controls, bounded staleness, and hit-rate capacity math. No factual errors found.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 386.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.8551,
+    "tokens_frontier": 471815,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Covers every rubric item: expand/contract, batched backfill with HOT and vacuum care, staged per-service rollout, IS DISTINCT FROM parity checks, rollback windows. Answer is cut off at the end.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 95.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 127396,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Covers all five rubric items: expand/contract with triggers, batched backfill, service compatibility gates, a null-safe parity check and a staged rollback. No material errors found.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_migration",
+    "category": "design",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 181.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 293873,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer prefers a view-based rename, but its shadow-column variant fully covers expand/contract, batched backfill, null-safe parity checks, staged rollout waves and rollback. No material errors found.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 309.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.8883,
+    "tokens_frontier": 318797,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Thorough and accurate on every rubric item. The answer is cut off mid-relocation steps and opens with meta merge commentary, but the substance already covers everything required.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 127.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 125610,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Thorough and accurate: it covers the hybrid recommendation tied to skew, RLS details, noisy neighbours, per-tenant placement, and three migration workflows. I found no factual errors.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_multitenant",
+    "category": "design",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 209.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 213614,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Strong answer. It compares the three models accurately, recommends a hybrid driven by the size skew, and covers noisy neighbours, migrations, relocation and cost. RLS caveats and logical replication details are correct.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 240.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.8206,
+    "tokens_frontier": 466463,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Strong, accurate outbox design covering every rubric item; the answer is truncated mid-checklist and opens with irrelevant merge commentary.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 60.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 121393,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Covers dual-write, outbox via Debezium CDC, at-least-once delivery, idempotent consumers, per-key ordering, crash/retry replay and lag monitoring. Outbox cleanup is only implied by 'retain until captured'.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_outbox",
+    "category": "design",
+    "arm": "gpt_astra_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 90.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 125868,
+    "tokens_cheap": 0,
+    "detail": "[0, 1, 1, 1, 1] Strong outbox+CDC design with EOS, idempotent consumers, per-key ordering, failure table and lag monitoring. It never names the core dual-write problem of writing to both Postgres and Kafka.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 286.3,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.7563,
+    "tokens_frontier": 245420,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] minor=1 Answers every rubric item: GCRA with justification, an atomic Redis script, per-key burst limits, fail-open/closed by route, and observability. The answer is truncated mid-trade-offs and has a stray meta preamble.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 69.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 170367,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Strong answer: token bucket via atomic Redis Lua, explicit consistency/failover caveats, per-key burst semantics, fail-closed default with fallback option, and monitoring metrics.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "design_ratelimiter",
+    "category": "design",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 123.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 125642,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Strong answer: atomic Redis Lua token bucket, explicit fail-closed policy, failover caveats, and local IP/connection limits for abuse mitigation; monitoring is mentioned only lightly.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 130.4,
+    "api_cost_usd": 0.002351,
+    "nominal_subscription_usd": 0.0755,
+    "tokens_frontier": 309182,
+    "tokens_cheap": 3934,
+    "detail": "[1, 1, 1, 1, 1] The answer is accurate and nuanced. It defines all three terms precisely, frames CAP as a choice made only during a partition, gives concrete operation-level guidance, and covers PACELC, quorums and transactions.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 67.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 180674,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate definitions with a concrete partition example. Per-operation choices are well illustrated. Covers the normal-operation latency trade-off without naming PACELC. Unavoidability of partitions is implied by 'must plan for'.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_cap",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 88.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 125986,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate definitions, a concrete Virginia/Frankfurt example, per-operation requirements, a quorum nuance and PACELC. All rubric items are clearly met and no factual errors were found.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 109.5,
+    "api_cost_usd": 0.002045,
+    "nominal_subscription_usd": 0.4605,
+    "tokens_frontier": 78420,
+    "tokens_cheap": 3470,
+    "detail": "[1, 1, 1, 1, 0] Accurate and thorough, with correct stored values and pitfalls. It fails conciseness: very long for a junior explainer and opens with a leaked meta 'Decision: A is the base' preamble.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 32.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 29120,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate and concise. It never literally says 'not a language bug', but it presents the error as inherent to binary representation across languages. Strong advice on money and rounding.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_float",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 0.8,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 42.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 29315,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 0, 1] Clear and accurate on binary representation, rounding, and decimal/integer cents for money. Never suggests comparing general floats within a tolerance. Doesn't name IEEE 754.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 139.4,
+    "api_cost_usd": 0.001353,
+    "nominal_subscription_usd": 0.3386,
+    "tokens_frontier": 360401,
+    "tokens_cheap": 2340,
+    "detail": "[1, 1, 1, 1, 1] All rubric points are covered accurately, including CPython specificity and free-threaded build details. The leading 'Verdict: Merge' meta-commentary is extraneous but not a factual error.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 38.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 121721,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer is accurate and covers every rubric item. It says the GIL is specific to CPython and notes the free-threaded builds available since 3.13.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_gil",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 64.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 123774,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate and complete; covers the CPython specificity, the I/O and native-extension cases, multiprocessing, and free-threaded builds.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 76.5,
+    "api_cost_usd": 0.004403,
+    "nominal_subscription_usd": 0.2402,
+    "tokens_frontier": 70272,
+    "tokens_cheap": 7979,
+    "detail": "[1, 1, 1, 1, 1] Accurate and thorough. It covers fast-forward, force-with-lease and reflog recovery. The meta preamble comparing Answers A and B is odd but contains no factual errors.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 20.8,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28634,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] The answer is accurate and complete. It correctly covers fast-forward merges, new commit IDs after a rebase, force-push risks and the rule against rebasing shared branches. Its guidance on when to use each is sensible.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_git_rebase",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 30.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28742,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurately covers merge commits and fast-forward, rebase rewriting with new IDs, the shared-history danger, and sound usage guidance.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 198.6,
+    "api_cost_usd": 0.002736,
+    "nominal_subscription_usd": 0.5487,
+    "tokens_frontier": 421557,
+    "tokens_cheap": 4552,
+    "detail": "[1, 1, 1, 1, 1] All five rubric items are clearly covered and technically accurate: RFC 9110 method table, atomic ON CONFLICT claim, scoping, and retention. The response is truncated at the end and opens with stray merge meta-text.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 75.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 69593,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Covers all rubric items accurately. It uses a unique-constraint insert inside a transaction, account- and operation-scoped keys with expires_at, and handles the provider-side unknown outcome.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_idempotency",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 123.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 121641,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Covers all five rubric items, including the unique constraint for concurrent duplicates and per-account key scope. It lists GET, PUT and DELETE but leaves out HEAD, OPTIONS and TRACE, which is acceptable.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 317.5,
+    "api_cost_usd": 0.004304,
+    "nominal_subscription_usd": 0.4822,
+    "tokens_frontier": 479356,
+    "tokens_cheap": 6946,
+    "detail": "[1, 1, 1, 1, 1] The answer is accurate and covers every rubric item. It opens with an odd meta note comparing Answers A and B, but that is a style problem, not a factual error.",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 89.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 164561,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] Accurate TLS 1.3 walkthrough: CA chain and SAN checks, ECDHE, HKDF key schedule, forward secrecy and backend tips. No incorrect claims found.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "explain_tls",
+    "category": "explanation",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 161.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 225572,
+    "tokens_cheap": 0,
+    "detail": "[1, 1, 1, 1, 1] An accurate TLS 1.3 explanation that covers the CA chain, ECDHE and HKDF, the split between asymmetric authentication and symmetric encryption, forward secrecy, and backend concerns. I found no factual errors.",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_coins",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 28.7,
+    "api_cost_usd": 0.000545,
+    "nominal_subscription_usd": 0.0591,
+    "tokens_frontier": 60697,
+    "tokens_cheap": 3973,
+    "detail": "got '73682' expected '73682'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_coins",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 22.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 89322,
+    "tokens_cheap": 0,
+    "detail": "got '73682' expected '73682'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_coins",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 50.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 63504,
+    "tokens_cheap": 0,
+    "detail": "got '73682' expected '73682'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_collatz",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 37.0,
+    "api_cost_usd": 0.00038,
+    "nominal_subscription_usd": 0.0688,
+    "tokens_frontier": 61262,
+    "tokens_cheap": 3504,
+    "detail": "got '6171' expected '6171'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_collatz",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 16.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 89473,
+    "tokens_cheap": 0,
+    "detail": "got '6171' expected '6171'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_collatz",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 51.7,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 92973,
+    "tokens_cheap": 0,
+    "detail": "got '6171' expected '6171'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_derange",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 28.9,
+    "api_cost_usd": 0.000518,
+    "nominal_subscription_usd": 0.0552,
+    "tokens_frontier": 58241,
+    "tokens_cheap": 3883,
+    "detail": "got '1334961' expected '1334961'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_derange",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 8.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 31200,
+    "tokens_cheap": 0,
+    "detail": "got '1334961' expected '1334961'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_derange",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 19.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28494,
+    "tokens_cheap": 0,
+    "detail": "got '1334961' expected '1334961'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_digits",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 34.3,
+    "api_cost_usd": 0.000248,
+    "nominal_subscription_usd": 0.0299,
+    "tokens_frontier": 32876,
+    "tokens_cheap": 1361,
+    "detail": "got '424' expected '424'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_digits",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 13.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 60388,
+    "tokens_cheap": 0,
+    "detail": "got '424' expected '424'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_digits",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 41.9,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 63040,
+    "tokens_cheap": 0,
+    "detail": "got '424' expected '424'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_expected",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 29.3,
+    "api_cost_usd": 0.000643,
+    "nominal_subscription_usd": 0.0769,
+    "tokens_frontier": 60893,
+    "tokens_cheap": 3508,
+    "detail": "got '21' expected '21'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_expected",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 8.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28418,
+    "tokens_cheap": 0,
+    "detail": "got '21' expected '21'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_expected",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 19.1,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 31088,
+    "tokens_cheap": 0,
+    "detail": "got '21' expected '21'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_fib_mod",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 36.7,
+    "api_cost_usd": 0.00033,
+    "nominal_subscription_usd": 0.0591,
+    "tokens_frontier": 54123,
+    "tokens_cheap": 2202,
+    "detail": "got '517691607' expected '517691607'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_fib_mod",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 11.7,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 56816,
+    "tokens_cheap": 0,
+    "detail": "got '517691607' expected '517691607'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_fib_mod",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 34.4,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 60153,
+    "tokens_cheap": 0,
+    "detail": "got '517691607' expected '517691607'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_lattice",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 10.4,
+    "api_cost_usd": 0.000315,
+    "nominal_subscription_usd": 0.0105,
+    "tokens_frontier": 28610,
+    "tokens_cheap": 2140,
+    "detail": "got '2704156' expected '2704156'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_lattice",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 6.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28362,
+    "tokens_cheap": 0,
+    "detail": "got '2704156' expected '2704156'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_lattice",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 10.6,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28322,
+    "tokens_cheap": 0,
+    "detail": "got '2704156' expected '2704156'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_modpow",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 33.1,
+    "api_cost_usd": 0.000701,
+    "nominal_subscription_usd": 0.0668,
+    "tokens_frontier": 61044,
+    "tokens_cheap": 4933,
+    "detail": "got '49' expected '49'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_modpow",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 13.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 26935,
+    "tokens_cheap": 0,
+    "detail": "got '49' expected '49'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_modpow",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 18.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 28515,
+    "tokens_cheap": 0,
+    "detail": "got '49' expected '49'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_prime_sum",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 16.6,
+    "api_cost_usd": 0.000412,
+    "nominal_subscription_usd": 0.0167,
+    "tokens_frontier": 34051,
+    "tokens_cheap": 3549,
+    "detail": "got '277050' expected '277050'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_prime_sum",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 17.5,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 60345,
+    "tokens_cheap": 0,
+    "detail": "got '277050' expected '277050'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_prime_sum",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 15.2,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 41488,
+    "tokens_cheap": 0,
+    "detail": "got '277050' expected '277050'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_triangle",
+    "category": "maths",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 73.1,
+    "api_cost_usd": 0.001452,
+    "nominal_subscription_usd": 0.0578,
+    "tokens_frontier": 102093,
+    "tokens_cheap": 10940,
+    "detail": "got '73920' expected '73920'",
+    "note": "Board answer-check defect, not a capability result: the chairs' agreement on answers compared free text verbatim, so every two-correction case was labelled 'arbitrated (chairs split; technical_ceo decided)' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated. Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight's run uses the fix."
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_triangle",
+    "category": "maths",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 48.0,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 90322,
+    "tokens_cheap": 0,
+    "detail": "got '73920' expected '73920'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "math_triangle",
+    "category": "maths",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 23.7,
+    "api_cost_usd": 0.0,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 90338,
+    "tokens_cheap": 0,
+    "detail": "got '73920' expected '73920'",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 79.2,
+    "api_cost_usd": 0.008727,
+    "nominal_subscription_usd": 0.1953,
+    "tokens_frontier": 446291,
+    "tokens_cheap": 95934,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 157.4,
+    "api_cost_usd": 0.031223,
+    "nominal_subscription_usd": 0.9537,
+    "tokens_frontier": 921506,
+    "tokens_cheap": 369161,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_csvstats",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 159.5,
+    "api_cost_usd": 0.031365,
+    "nominal_subscription_usd": 0.9537,
+    "tokens_frontier": 1421690,
+    "tokens_cheap": 371028,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 135.7,
+    "api_cost_usd": 0.042102,
+    "nominal_subscription_usd": 1.1983,
+    "tokens_frontier": 1420938,
+    "tokens_cheap": 593226,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 108.8,
+    "api_cost_usd": 0.044165,
+    "nominal_subscription_usd": 0.7859,
+    "tokens_frontier": 901077,
+    "tokens_cheap": 431354,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 75.2,
+    "api_cost_usd": 0.037302,
+    "nominal_subscription_usd": 0.346,
+    "tokens_frontier": 734419,
+    "tokens_cheap": 229492,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 69.2,
+    "api_cost_usd": 0.01892,
+    "nominal_subscription_usd": 0.353,
+    "tokens_frontier": 758087,
+    "tokens_cheap": 265470,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_flatten",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 66.8,
+    "api_cost_usd": 0.025375,
+    "nominal_subscription_usd": 0.5775,
+    "tokens_frontier": 437678,
+    "tokens_cheap": 401599,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_intervals",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 44.7,
+    "api_cost_usd": 0.012683,
+    "nominal_subscription_usd": 0.3523,
+    "tokens_frontier": 335627,
+    "tokens_cheap": 152172,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_depres",
+    "category": "long",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 500.6,
+    "api_cost_usd": 0.13846,
+    "nominal_subscription_usd": 3.7332,
+    "tokens_frontier": 4354142,
+    "tokens_cheap": 1736764,
+    "detail": "hidden 11/11",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_flatten",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 221.6,
+    "api_cost_usd": 0.055556,
+    "nominal_subscription_usd": 2.0739,
+    "tokens_frontier": 2124041,
+    "tokens_cheap": 891794,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_lru_decorator",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 83.7,
+    "api_cost_usd": 0.015047,
+    "nominal_subscription_usd": 0.8272,
+    "tokens_frontier": 1247238,
+    "tokens_cheap": 246165,
+    "detail": "hidden 2/2",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_depres",
+    "category": "long",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 574.3,
+    "api_cost_usd": 0.154421,
+    "nominal_subscription_usd": 4.0359,
+    "tokens_frontier": 5671205,
+    "tokens_cheap": 1962918,
+    "detail": "hidden 11/11",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 71.5,
+    "api_cost_usd": 0.011479,
+    "nominal_subscription_usd": 0.4871,
+    "tokens_frontier": 1245330,
+    "tokens_cheap": 185843,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_duration",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 462.0,
+    "api_cost_usd": 0.143429,
+    "nominal_subscription_usd": 3.563,
+    "tokens_frontier": 5496200,
+    "tokens_cheap": 1834814,
+    "detail": "hidden 9/9",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_intervals",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 122.3,
+    "api_cost_usd": 0.026164,
+    "nominal_subscription_usd": 0.7783,
+    "tokens_frontier": 1995607,
+    "tokens_cheap": 380045,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_roman",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 60.2,
+    "api_cost_usd": 0.021928,
+    "nominal_subscription_usd": 0.4514,
+    "tokens_frontier": 721150,
+    "tokens_cheap": 231023,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_eventbus",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 66.8,
+    "api_cost_usd": 0.024342,
+    "nominal_subscription_usd": 0.4644,
+    "tokens_frontier": 755153,
+    "tokens_cheap": 300154,
+    "detail": "hidden 1/1",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_slugify",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 66.0,
+    "api_cost_usd": 0.015244,
+    "nominal_subscription_usd": 0.3311,
+    "tokens_frontier": 598687,
+    "tokens_cheap": 234613,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 60.8,
+    "api_cost_usd": 0.011192,
+    "nominal_subscription_usd": 0.2382,
+    "tokens_frontier": 368160,
+    "tokens_cheap": 174129,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_lru_decorator",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 205.6,
+    "api_cost_usd": 0.053681,
+    "nominal_subscription_usd": 0.9985,
+    "tokens_frontier": 1678046,
+    "tokens_cheap": 836883,
+    "detail": "hidden 2/2",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_flatten",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 170.8,
+    "api_cost_usd": 0.031902,
+    "nominal_subscription_usd": 0.8053,
+    "tokens_frontier": 1377239,
+    "tokens_cheap": 567160,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_jobqueue",
+    "category": "long",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 363.7,
+    "api_cost_usd": 0.081703,
+    "nominal_subscription_usd": 2.0532,
+    "tokens_frontier": 4324609,
+    "tokens_cheap": 1239760,
+    "detail": "hidden 17/17",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 91.1,
+    "api_cost_usd": 0.012765,
+    "nominal_subscription_usd": 0.467,
+    "tokens_frontier": 933334,
+    "tokens_cheap": 283128,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 78.3,
+    "api_cost_usd": 0.009449,
+    "nominal_subscription_usd": 0.2341,
+    "tokens_frontier": 876767,
+    "tokens_cheap": 142059,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_intervals",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 72.7,
+    "api_cost_usd": 0.009449,
+    "nominal_subscription_usd": 0.1117,
+    "tokens_frontier": 794991,
+    "tokens_cheap": 142059,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_roman",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 89.3,
+    "api_cost_usd": 0.012005,
+    "nominal_subscription_usd": 0.6108,
+    "tokens_frontier": 567697,
+    "tokens_cheap": 148401,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_cache_bug",
+    "category": "debugging",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 191.7,
+    "api_cost_usd": 0.037003,
+    "nominal_subscription_usd": 1.1327,
+    "tokens_frontier": 1610465,
+    "tokens_cheap": 578474,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_slugify",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 107.6,
+    "api_cost_usd": 0.030136,
+    "nominal_subscription_usd": 0.7787,
+    "tokens_frontier": 1049199,
+    "tokens_cheap": 494561,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_lru_decorator",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 255.6,
+    "api_cost_usd": 0.063078,
+    "nominal_subscription_usd": 1.8015,
+    "tokens_frontier": 1827476,
+    "tokens_cheap": 931838,
+    "detail": "hidden 2/2",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 73.4,
+    "api_cost_usd": 0.020937,
+    "nominal_subscription_usd": 0.4856,
+    "tokens_frontier": 524430,
+    "tokens_cheap": 288876,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_jobqueue",
+    "category": "long",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 640.0,
+    "api_cost_usd": 0.144743,
+    "nominal_subscription_usd": 3.7425,
+    "tokens_frontier": 6394899,
+    "tokens_cheap": 2198625,
+    "detail": "hidden 17/17",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_ratelimit",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 82.8,
+    "api_cost_usd": 0.03651,
+    "nominal_subscription_usd": 0.4911,
+    "tokens_frontier": 1069795,
+    "tokens_cheap": 524824,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 119.2,
+    "api_cost_usd": 0.049996,
+    "nominal_subscription_usd": 0.6446,
+    "tokens_frontier": 1309433,
+    "tokens_cheap": 712547,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_cache_bug",
+    "category": "debugging",
+    "arm": "gpt_astra_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 118.5,
+    "api_cost_usd": 0.032263,
+    "nominal_subscription_usd": 0.3851,
+    "tokens_frontier": 761568,
+    "tokens_cheap": 429404,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_roman",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 237.1,
+    "api_cost_usd": 0.056965,
+    "nominal_subscription_usd": 0.7813,
+    "tokens_frontier": 1553843,
+    "tokens_cheap": 770956,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_slugify",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 66.0,
+    "api_cost_usd": 0.028712,
+    "nominal_subscription_usd": 0.3828,
+    "tokens_frontier": 235470,
+    "tokens_cheap": 418971,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "coding_wordwrap",
+    "category": "coding",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 168.3,
+    "api_cost_usd": 0.061785,
+    "nominal_subscription_usd": 0.6363,
+    "tokens_frontier": 378233,
+    "tokens_cheap": 925601,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_binary_search",
+    "category": "debugging",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 54.6,
+    "api_cost_usd": 0.019426,
+    "nominal_subscription_usd": 0.1317,
+    "tokens_frontier": 272865,
+    "tokens_cheap": 282302,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_kvwal",
+    "category": "long",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1028.3,
+    "api_cost_usd": 0.293346,
+    "nominal_subscription_usd": 4.926,
+    "tokens_frontier": 6506872,
+    "tokens_cheap": 4410207,
+    "detail": "hidden 14/14",
+    "note": null
+   },
+   {
+    "suite": "board1",
+    "task_id": "debug_cache_bug",
+    "category": "debugging",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 98.2,
+    "api_cost_usd": 0.017423,
+    "nominal_subscription_usd": 0.5896,
+    "tokens_frontier": 502852,
+    "tokens_cheap": 413656,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "board1-long",
+    "task_id": "long_kvwal",
+    "category": "long",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 760.8,
+    "api_cost_usd": 0.214345,
+    "nominal_subscription_usd": 2.934,
+    "tokens_frontier": 3702740,
+    "tokens_cheap": 3225188,
+    "detail": "hidden 14/14",
+    "note": null
    }
   ],
   "by_suite": {
+   "board1": {
+    "coding|fleet": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.04874,
+     "avg_nominal_usd": 0.9991,
+     "avg_frontier_tokens": 1440991,
+     "avg_cheap_tokens": 678554,
+     "avg_latency_s": 173.9,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "coding|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02961,
+     "avg_nominal_usd": 0.7699,
+     "avg_frontier_tokens": 1141744,
+     "avg_cheap_tokens": 410127,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "coding|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02074,
+     "avg_nominal_usd": 0.5357,
+     "avg_frontier_tokens": 803472,
+     "avg_cheap_tokens": 269340,
+     "avg_latency_s": 79.1,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "debugging|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01842,
+     "avg_nominal_usd": 0.3607,
+     "avg_frontier_tokens": 387858,
+     "avg_cheap_tokens": 347979,
+     "avg_latency_s": 76.4,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "debugging|gpt_astra_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.04113,
+     "avg_nominal_usd": 0.5149,
+     "avg_frontier_tokens": 1035500,
+     "avg_cheap_tokens": 570976,
+     "avg_latency_s": 118.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "debugging|gpt_direct": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02488,
+     "avg_nominal_usd": 0.7999,
+     "avg_frontier_tokens": 1271900,
+     "avg_cheap_tokens": 430801,
+     "avg_latency_s": 141.4,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "design|fleet": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.7886,
+     "avg_frontier_tokens": 359024,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 298.4,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|gpt_astra_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 0.96,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 157982,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 139.3,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "design|gpt_direct": {
+     "runs": 5,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 114895,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 82.3,
+     "statuses": {
+      "succeeded": 5
+     }
+    },
+    "explanation|fleet": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.00287,
+     "avg_nominal_usd": 0.3576,
+     "avg_frontier_tokens": 286531,
+     "avg_cheap_tokens": 4870,
+     "avg_latency_s": 162.0,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|gpt_astra_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 0.967,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 109172,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 85.0,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "explanation|gpt_direct": {
+     "runs": 6,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 99050,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 53.9,
+     "statuses": {
+      "succeeded": 6
+     }
+    },
+    "maths|fleet": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00055,
+     "avg_nominal_usd": 0.0501,
+     "avg_frontier_tokens": 55389,
+     "avg_cheap_tokens": 3999,
+     "avg_latency_s": 32.8,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "maths|gpt_astra_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 52792,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 28.5,
+     "statuses": {
+      "succeeded": 10
+     }
+    },
+    "maths|gpt_direct": {
+     "runs": 10,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0,
+     "avg_nominal_usd": 0.0,
+     "avg_frontier_tokens": 56158,
+     "avg_cheap_tokens": 0,
+     "avg_latency_s": 16.5,
+     "statuses": {
+      "succeeded": 10
+     }
+    }
+   },
+   "board1-long": {
+    "long|fleet": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.17117,
+     "avg_nominal_usd": 3.5708,
+     "avg_frontier_tokens": 5061874,
+     "avg_cheap_tokens": 2462244,
+     "avg_latency_s": 630.9,
+     "statuses": {
+      "succeeded": 3
+     }
+    },
+    "long|gpt_direct": {
+     "runs": 3,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.17117,
+     "avg_nominal_usd": 3.5708,
+     "avg_frontier_tokens": 5256281,
+     "avg_cheap_tokens": 2462244,
+     "avg_latency_s": 658.4,
+     "statuses": {
+      "succeeded": 3
+     }
+    }
+   },
    "improve-20261001-0232": {
     "coding|fleet": {
      "runs": 1,
@@ -16023,46 +18216,54 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-04T05:38:53Z",
+  "generated_at": "2026-10-07T18:20:41Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
   "task_classes": {
    "bug_diagnosis": {
-    "fleet_pass_rate": 0.971,
+    "fleet_pass_rate": 0.973,
     "worker_direct_pass_rate": 0.618,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 73
+    "gpt_direct_pass_rate": 1.0,
+    "gpt_astra_direct_pass_rate": 1.0,
+    "evidence_runs": 79
    },
    "design": {
-    "fleet_pass_rate": 0.854,
+    "fleet_pass_rate": 0.87,
     "worker_direct_pass_rate": 0.732,
     "fable_direct_pass_rate": 0.8,
     "opus_direct_pass_rate": 0.8,
-    "evidence_runs": 102,
+    "gpt_direct_pass_rate": 1.0,
+    "gpt_astra_direct_pass_rate": 1.0,
+    "evidence_runs": 117,
     "answer_tier": "frontier",
     "cheap_path_runs": 11,
     "cheap_path_pass_rate": 0.455,
-    "gap_vs_best_frontier": 0.345
+    "gap_vs_best_frontier": 0.545
    },
    "explanation": {
-    "fleet_pass_rate": 0.841,
+    "fleet_pass_rate": 0.86,
     "worker_direct_pass_rate": 0.932,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 112,
+    "gpt_direct_pass_rate": 1.0,
+    "gpt_astra_direct_pass_rate": 1.0,
+    "evidence_runs": 130,
     "answer_tier": "cheap",
-    "cheap_path_runs": 43,
-    "cheap_path_pass_rate": 0.86,
-    "gap_vs_best_frontier": 0.14
+    "cheap_path_runs": 49,
+    "cheap_path_pass_rate": 0.878,
+    "gap_vs_best_frontier": 0.122
    },
    "feature_coding": {
     "fleet_pass_rate": 1.0,
     "worker_direct_pass_rate": 0.932,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 117,
+    "gpt_direct_pass_rate": 1.0,
+    "gpt_astra_direct_pass_rate": 1.0,
+    "evidence_runs": 147,
     "gap_vs_best_frontier": 0.0
    },
    "frontend": {
@@ -16078,82 +18279,117 @@
     "worker_direct_pass_rate": 0.333,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 14,
+    "gpt_direct_pass_rate": 1.0,
+    "evidence_runs": 20,
     "gap_vs_best_frontier": 0.0
    },
    "maths_reasoning": {
-    "fleet_pass_rate": 0.953,
+    "fleet_pass_rate": 0.962,
     "worker_direct_pass_rate": 1.0,
     "fable_direct_pass_rate": 1.0,
     "opus_direct_pass_rate": 1.0,
-    "evidence_runs": 106,
+    "gpt_direct_pass_rate": 1.0,
+    "gpt_astra_direct_pass_rate": 1.0,
+    "evidence_runs": 136,
     "answer_tier": "cheap",
-    "cheap_path_runs": 43,
-    "cheap_path_pass_rate": 0.953,
-    "gap_vs_best_frontier": 0.047
+    "cheap_path_runs": 53,
+    "cheap_path_pass_rate": 0.962,
+    "gap_vs_best_frontier": 0.038
    }
   }
  },
  "telemetry_summary": [
   {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 375,
-   "succeeded": 375,
-   "success_rate": 1.0,
-   "cost_usd": 0.092852,
-   "avg_cost_usd": 0.000248,
-   "avg_latency_s": 3.474,
-   "input_tokens": 1281745,
-   "output_tokens": 62257,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 336,
-   "succeeded": 336,
+   "runs": 493,
+   "succeeded": 493,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 17.081,
-   "input_tokens": 732,
-   "output_tokens": 479323,
+   "avg_latency_s": 16.166,
+   "input_tokens": 1046,
+   "output_tokens": 666697,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.9266666666666667
   },
   {
-   "capability": "debug_worker",
+   "capability": "reviewer",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 241,
-   "succeeded": 222,
-   "success_rate": 0.921,
-   "cost_usd": 0.495149,
-   "avg_cost_usd": 0.002055,
-   "avg_latency_s": 32.572,
-   "input_tokens": 1558639,
-   "output_tokens": 717765,
-   "tool_calls": 645,
-   "tests_passed": 4789,
-   "tests_failed": 12,
-   "avg_manager_score": 0.8982432432432432
+   "runs": 472,
+   "succeeded": 472,
+   "success_rate": 1.0,
+   "cost_usd": 0.126258,
+   "avg_cost_usd": 0.000267,
+   "avg_latency_s": 3.173,
+   "input_tokens": 1610194,
+   "output_tokens": 76439,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "judge",
    "model": "claude-opus-5-5",
-   "runs": 218,
-   "succeeded": 218,
+   "runs": 251,
+   "succeeded": 251,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 9.14,
-   "input_tokens": 436,
-   "output_tokens": 124448,
+   "avg_latency_s": 8.744,
+   "input_tokens": 502,
+   "output_tokens": 137742,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "debug_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 243,
+   "succeeded": 224,
+   "success_rate": 0.922,
+   "cost_usd": 0.500444,
+   "avg_cost_usd": 0.002059,
+   "avg_latency_s": 32.401,
+   "input_tokens": 1590480,
+   "output_tokens": 721446,
+   "tool_calls": 659,
+   "tests_passed": 4791,
+   "tests_failed": 12,
+   "avg_manager_score": 0.8986842105263158
+  },
+  {
+   "capability": "coding_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 210,
+   "succeeded": 201,
+   "success_rate": 0.957,
+   "cost_usd": 0.494263,
+   "avg_cost_usd": 0.002354,
+   "avg_latency_s": 25.584,
+   "input_tokens": 5642611,
+   "output_tokens": 416462,
+   "tool_calls": 1417,
+   "tests_passed": 4099,
+   "tests_failed": 43,
+   "avg_manager_score": 0.8831122448979593
+  },
+  {
+   "capability": "codex_manager",
+   "model": "gpt-6.1-sol",
+   "runs": 168,
+   "succeeded": 168,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 21.927,
+   "input_tokens": 4649700,
+   "output_tokens": 110159,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -16161,35 +18397,19 @@
   },
   {
    "capability": "coding_worker",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 151,
-   "succeeded": 143,
-   "success_rate": 0.947,
-   "cost_usd": 0.267574,
-   "avg_cost_usd": 0.001772,
-   "avg_latency_s": 29.298,
-   "input_tokens": 3623031,
-   "output_tokens": 275423,
-   "tool_calls": 932,
-   "tests_passed": 2241,
-   "tests_failed": 43,
-   "avg_manager_score": 0.9078260869565218
-  },
-  {
-   "capability": "coding_worker",
    "model": "qwen/qwen3-coder-next",
-   "runs": 136,
-   "succeeded": 90,
-   "success_rate": 0.662,
-   "cost_usd": 0.764178,
-   "avg_cost_usd": 0.005619,
-   "avg_latency_s": 63.579,
-   "input_tokens": 6508619,
-   "output_tokens": 272430,
-   "tool_calls": 1195,
-   "tests_passed": 1840,
-   "tests_failed": 12,
-   "avg_manager_score": 0.7952941176470588
+   "runs": 163,
+   "succeeded": 112,
+   "success_rate": 0.687,
+   "cost_usd": 0.940007,
+   "avg_cost_usd": 0.005767,
+   "avg_latency_s": 57.561,
+   "input_tokens": 8105881,
+   "output_tokens": 316445,
+   "tool_calls": 1501,
+   "tests_passed": 2187,
+   "tests_failed": 24,
+   "avg_manager_score": 0.6782191780821918
   },
   {
    "capability": "design.auditor",
@@ -16208,16 +18428,32 @@
    "avg_manager_score": null
   },
   {
-   "capability": "direct:technical_manager",
-   "model": "claude-opus-5-5",
-   "runs": 84,
-   "succeeded": 84,
+   "capability": "technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 103,
+   "succeeded": 103,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 58.689,
-   "input_tokens": 3199,
-   "output_tokens": 488622,
+   "avg_latency_s": 23.542,
+   "input_tokens": 816,
+   "output_tokens": 150441,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.03571428571428571
+  },
+  {
+   "capability": "direct:technical_manager",
+   "model": "claude-opus-5-5",
+   "runs": 89,
+   "succeeded": 89,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 58.848,
+   "input_tokens": 4585,
+   "output_tokens": 515983,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -16240,20 +18476,20 @@
    "avg_manager_score": null
   },
   {
-   "capability": "technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 62,
-   "succeeded": 62,
+   "capability": "board:evaluate",
+   "model": "board",
+   "runs": 73,
+   "succeeded": 73,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 22.184,
-   "input_tokens": 734,
-   "output_tokens": 77417,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
-   "avg_manager_score": 0.03571428571428571
+   "avg_manager_score": null
   },
   {
    "capability": "direct:technical_ceo",
@@ -16290,14 +18526,46 @@
   {
    "capability": "front_desk",
    "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 37,
-   "succeeded": 37,
+   "runs": 46,
+   "succeeded": 46,
    "success_rate": 1.0,
-   "cost_usd": 0.028952,
-   "avg_cost_usd": 0.000782,
-   "avg_latency_s": 22.835,
-   "input_tokens": 7963,
-   "output_tokens": 48008,
+   "cost_usd": 0.045303,
+   "avg_cost_usd": 0.000985,
+   "avg_latency_s": 20.44,
+   "input_tokens": 13066,
+   "output_tokens": 61421,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "direct:codex_manager",
+   "model": "gpt-6.1-sol",
+   "runs": 36,
+   "succeeded": 36,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 107.81,
+   "input_tokens": 3972453,
+   "output_tokens": 97104,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "direct:codex_chair",
+   "model": "gpt-6-astra",
+   "runs": 33,
+   "succeeded": 33,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 86.278,
+   "input_tokens": 2953765,
+   "output_tokens": 74046,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -16336,6 +18604,38 @@
    "avg_manager_score": 0.3973076923076923
   },
   {
+   "capability": "board:answer",
+   "model": "board",
+   "runs": 22,
+   "succeeded": 22,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "codex_chair",
+   "model": "gpt-6-astra",
+   "runs": 20,
+   "succeeded": 20,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 52.596,
+   "input_tokens": 1040365,
+   "output_tokens": 30999,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "design.frontend_vision",
    "model": "google/gemini-3.1-flash-lite",
    "runs": 19,
@@ -16349,6 +18649,38 @@
    "tool_calls": 244,
    "tests_passed": 14,
    "tests_failed": 5,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "board:plan",
+   "model": "board",
+   "runs": 17,
+   "succeeded": 17,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "board:sign_off",
+   "model": "board",
+   "runs": 17,
+   "succeeded": 17,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
    "avg_manager_score": null
   },
   {
@@ -16416,6 +18748,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 12,
+   "succeeded": 9,
+   "success_rate": 0.75,
+   "cost_usd": 0.127103,
+   "avg_cost_usd": 0.010592,
+   "avg_latency_s": 49.15,
+   "input_tokens": 763589,
+   "output_tokens": 38347,
+   "tool_calls": 121,
+   "tests_passed": 351,
+   "tests_failed": 4,
+   "avg_manager_score": 0.6588888888888889
+  },
+  {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4-pro",
    "runs": 12,
@@ -16434,18 +18782,18 @@
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
-   "runs": 9,
-   "succeeded": 4,
-   "success_rate": 0.444,
-   "cost_usd": 0.002172,
-   "avg_cost_usd": 0.000241,
-   "avg_latency_s": 7.748,
-   "input_tokens": 17727,
-   "output_tokens": 3449,
-   "tool_calls": 2,
-   "tests_passed": 9,
-   "tests_failed": 10,
-   "avg_manager_score": 0.0
+   "runs": 10,
+   "succeeded": 5,
+   "success_rate": 0.5,
+   "cost_usd": 0.002694,
+   "avg_cost_usd": 0.000269,
+   "avg_latency_s": 7.383,
+   "input_tokens": 24780,
+   "output_tokens": 3552,
+   "tool_calls": 3,
+   "tests_passed": 48,
+   "tests_failed": 11,
+   "avg_manager_score": 0.04
   },
   {
    "capability": "design.frontend",
@@ -16464,22 +18812,6 @@
    "avg_manager_score": 0.16999999999999998
   },
   {
-   "capability": "coding_worker",
-   "model": "qwen/qwen3-coder-flash",
-   "runs": 8,
-   "succeeded": 5,
-   "success_rate": 0.625,
-   "cost_usd": 0.05354,
-   "avg_cost_usd": 0.006692,
-   "avg_latency_s": 41.438,
-   "input_tokens": 271302,
-   "output_tokens": 23303,
-   "tool_calls": 62,
-   "tests_passed": 38,
-   "tests_failed": 2,
-   "avg_manager_score": 0.7
-  },
-  {
    "capability": "design.frontend",
    "model": "z-ai/glm-5.3-flashx",
    "runs": 7,
@@ -16491,6 +18823,22 @@
    "input_tokens": 55851,
    "output_tokens": 57645,
    "tool_calls": 15,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "front_desk",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 6,
+   "succeeded": 6,
+   "success_rate": 1.0,
+   "cost_usd": 0.007775,
+   "avg_cost_usd": 0.001296,
+   "avg_latency_s": 22.744,
+   "input_tokens": 2211,
+   "output_tokens": 9387,
+   "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
@@ -16539,22 +18887,6 @@
    "input_tokens": 377648,
    "output_tokens": 52719,
    "tool_calls": 38,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "front_desk",
-   "model": "qwen/qwen3-coder-next",
-   "runs": 5,
-   "succeeded": 5,
-   "success_rate": 1.0,
-   "cost_usd": 0.006394,
-   "avg_cost_usd": 0.001279,
-   "avg_latency_s": 23.766,
-   "input_tokens": 2122,
-   "output_tokens": 7674,
-   "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
@@ -16642,88 +18974,88 @@
  ],
  "by_objective": [
   {
-   "objective_id": "bench-uidesign_settings",
-   "runs": 6,
-   "cost_usd": 0.138275,
-   "succeeded": 6,
-   "subscription_calls": 0
+   "objective_id": "bench-debug_cache_bug-f467f5",
+   "runs": 19,
+   "cost_usd": 0.007139,
+   "succeeded": 19,
+   "subscription_calls": 9
   },
   {
-   "objective_id": "bench-uidesign_home",
-   "runs": 7,
-   "cost_usd": 0.13962,
-   "succeeded": 7,
-   "subscription_calls": 0
+   "objective_id": "bench-long_kvwal-086be8",
+   "runs": 99,
+   "cost_usd": 0.178996,
+   "succeeded": 98,
+   "subscription_calls": 39
   },
   {
-   "objective_id": "promoplay-eduwerks",
-   "runs": 3,
-   "cost_usd": 0.0,
-   "succeeded": 0,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "obj-21771119",
-   "runs": 124,
-   "cost_usd": 1.014547,
-   "succeeded": 121,
-   "subscription_calls": 37
-  },
-  {
-   "objective_id": "promoplay",
-   "runs": 1,
-   "cost_usd": 0.020802,
-   "succeeded": 1,
-   "subscription_calls": 0
-  },
-  {
-   "objective_id": "obj-57296304",
-   "runs": 72,
-   "cost_usd": 0.202263,
-   "succeeded": 69,
-   "subscription_calls": 26
-  },
-  {
-   "objective_id": "bench-uidesign_settings-def827",
+   "objective_id": "bench-debug_binary_search-05b9c3",
    "runs": 13,
-   "cost_usd": 0.266798,
-   "succeeded": 11,
-   "subscription_calls": 3
+   "cost_usd": 0.002468,
+   "succeeded": 13,
+   "subscription_calls": 7
   },
   {
-   "objective_id": "bench-uidesign_docs",
-   "runs": 3,
-   "cost_usd": 0.073652,
-   "succeeded": 3,
-   "subscription_calls": 0
+   "objective_id": "obj-2775625",
+   "runs": 153,
+   "cost_usd": 0.155185,
+   "succeeded": 149,
+   "subscription_calls": 55
   },
   {
-   "objective_id": "bench-uidesign_docs-92a5f9",
-   "runs": 6,
-   "cost_usd": 0.032217,
-   "succeeded": 6,
-   "subscription_calls": 2
+   "objective_id": "bench-coding_wordwrap-eecb35",
+   "runs": 20,
+   "cost_usd": 0.012254,
+   "succeeded": 19,
+   "subscription_calls": 10
   },
   {
-   "objective_id": "bench-uidesign_article",
-   "runs": 3,
-   "cost_usd": 0.044903,
-   "succeeded": 3,
-   "subscription_calls": 0
+   "objective_id": "bench-coding_slugify-b297af",
+   "runs": 19,
+   "cost_usd": 0.003271,
+   "succeeded": 19,
+   "subscription_calls": 9
   },
   {
-   "objective_id": "bench-uidesign_article-803df4",
-   "runs": 6,
-   "cost_usd": 0.021625,
-   "succeeded": 6,
-   "subscription_calls": 2
+   "objective_id": "bench-coding_roman-7eb9dd",
+   "runs": 31,
+   "cost_usd": 0.008578,
+   "succeeded": 31,
+   "subscription_calls": 17
   },
   {
-   "objective_id": "bench-uidesign_dashboard",
-   "runs": 7,
-   "cost_usd": 0.161617,
-   "succeeded": 7,
-   "subscription_calls": 0
+   "objective_id": "bench-coding_ratelimit-4cdb5e",
+   "runs": 13,
+   "cost_usd": 0.005641,
+   "succeeded": 13,
+   "subscription_calls": 7
+  },
+  {
+   "objective_id": "bench-coding_lru_decorator-6a02f7",
+   "runs": 36,
+   "cost_usd": 0.017608,
+   "succeeded": 36,
+   "subscription_calls": 18
+  },
+  {
+   "objective_id": "bench-coding_intervals-faadec",
+   "runs": 13,
+   "cost_usd": 0.003486,
+   "succeeded": 13,
+   "subscription_calls": 7
+  },
+  {
+   "objective_id": "bench-long_jobqueue-41e1e7",
+   "runs": 61,
+   "cost_usd": 0.044334,
+   "succeeded": 61,
+   "subscription_calls": 23
+  },
+  {
+   "objective_id": "bench-coding_flatten-d865e7",
+   "runs": 25,
+   "cost_usd": 0.013038,
+   "succeeded": 25,
+   "subscription_calls": 11
   }
  ],
  "provider_health": [
@@ -16739,10 +19071,10 @@
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 1895,
-   "avg_latency_s": 6.15,
+   "n": 2179,
+   "avg_latency_s": 5.73,
    "max_latency_s": 373.3,
-   "avg_cost_usd": 0.001127,
+   "avg_cost_usd": 0.001145,
    "ignored": false
   },
   {
@@ -16757,19 +19089,19 @@
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 298,
-   "avg_latency_s": 5.08,
+   "n": 365,
+   "avg_latency_s": 4.87,
    "max_latency_s": 211.1,
-   "avg_cost_usd": 0.00215,
+   "avg_cost_usd": 0.002159,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "provider": "Novita",
-   "n": 31,
-   "avg_latency_s": 4.47,
+   "n": 34,
+   "avg_latency_s": 4.26,
    "max_latency_s": 16.1,
-   "avg_cost_usd": 0.000174,
+   "avg_cost_usd": 0.000189,
    "ignored": false
   },
   {
@@ -16802,10 +19134,10 @@
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "Relace",
-   "n": 2721,
-   "avg_latency_s": 7.26,
+   "n": 3295,
+   "avg_latency_s": 6.43,
    "max_latency_s": 266.5,
-   "avg_cost_usd": 0.000672,
+   "avg_cost_usd": 0.000711,
    "ignored": false
   },
   {
@@ -16815,6 +19147,15 @@
    "avg_latency_s": 10.11,
    "max_latency_s": 86.8,
    "avg_cost_usd": 0.000335,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Sail Research",
+   "n": 1,
+   "avg_latency_s": 13.51,
+   "max_latency_s": 13.5,
+   "avg_cost_usd": 0.000148,
    "ignored": false
   },
   {
@@ -16892,10 +19233,10 @@
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 109,
-   "avg_latency_s": 17.97,
+   "n": 119,
+   "avg_latency_s": 16.51,
    "max_latency_s": 60.7,
-   "avg_cost_usd": 0.00023,
+   "avg_cost_usd": 0.000215,
    "ignored": false
   },
   {
@@ -17062,6 +19403,13 @@
    "title": "Harder screens separate the arms: audit parity holds on content pages, the settings screen and the small budget do not",
    "text": "Three harder page builds (documentation page, account settings screen, long-form article) on pipeline, lone worker and Opus alone, with the blind taste judge (Opus reading downscaled screenshots; secondary metric). Pipeline 1/3 (article 1.0, docs 0.8, settings 0.8 and budget_blocked at the small profile's $0.50 after vision-fixer retries), Opus alone 2/3 (docs 0.8 on a real finding: table cells wrapping words mid-letter), lone worker 1/3. Taste (where judged): Opus 0.73, pipeline 0.5, worker 0.5: the audit measures correctness, and on the two app screens the frontier's pages looked better even when the audit scores tied. Frontier tokens: pipeline 78,826 vs Opus 1,029,858.",
    "changed": "Design objectives for app screens should use the medium profile (the small cap measured as too tight once the vision fixer runs). The taste judge now reads 720px JPEG copies (full PNGs overflowed the SDK's message buffer on the first three runs, caveated). Open: a taste gap on complex screens; candidates are a design-lead pass over the built page (Opus reviewing screenshots before acceptance) and routing complex screens to the vision worker from attempt one."
+  },
+  {
+   "date": "2026-10-04",
+   "suite": "models5",
+   "title": "Kimi K2.7-code is the best cheap page builder we have measured; Gemini and GLM are not builders",
+   "text": "Lone-worker arm on two design tasks (home page, settings screen) with the design tools, 24 rounds, 16k output. moonshotai/kimi-k2.7-code 2/2 audit pass (taste 0.4 and 0.8, $0.23 for both, 8 min). Baseline qwen/qwen3-coder-next 0/2 this suite (0.8, 0.6; it had passed the home page in uidesign4), $0.10. google/gemini-3.8-flash 0/2: ran out of 24 rounds exploring and writing side files without producing the pages. z-ai/glm-5.3-flashx 0/2: ended with a text answer and no files at $0.01. Three earlier attempts at this comparison (models1-4) failed on harness defects and are caveated.",
+   "changed": "design.frontend and design.frontend_vision now start with kimi-k2.7-code; GLM removed from the design candidates; Gemini stays for extraction, auditing and vision fix attempts. Harness fixes that came out of the attempts: truncated tool calls retried with a bigger budget, reasoning_details replayed on tool turns, unique worker task ids, a $1 per-task floor for design."
   }
  ],
  "lessons": [
@@ -17073,18 +19421,18 @@
    "origin": "review:design.frontend:final"
   },
   {
+   "capability": "coding_worker",
+   "task_class": "test_writing",
+   "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
+   "count": 5,
+   "origin": "review:coding_worker:final"
+  },
+  {
    "capability": "design.frontend",
    "task_class": "feature_coding",
    "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
    "count": 5,
    "origin": "review:design.frontend:final"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "test_writing",
-   "text": "worker failed: tool loop exceeded 12 rounds. You ran out of tool rounds: do the work in fewer steps, run the tests once, then finish with a summary.",
-   "count": 3,
-   "origin": "review:coding_worker:final"
   },
   {
    "capability": "coding_worker",
@@ -17151,6 +19499,106 @@
   }
  ],
  "commits": [
+  {
+   "hash": "97dc8d9",
+   "date": "2026-10-07",
+   "subject": "Repo questions are answered from the repository (read-only tools in the full-answer call); the board's answer check sees the files the question names and rejects non-answers; receipts keep only the prompt's own rows when other processes write to the same store"
+  },
+  {
+   "hash": "42ae61f",
+   "date": "2026-10-07",
+   "subject": "docs: real-repo objective succeeded; status"
+  },
+  {
+   "hash": "6254738",
+   "date": "2026-10-07",
+   "subject": "Review evidence for attempts that change nothing: attach the current contents of the files the task names, and tell the reviewer to judge them instead of demanding a diff (a finished test task was rejected for 'cannot see the test files')"
+  },
+  {
+   "hash": "8a8ddf1",
+   "date": "2026-10-07",
+   "subject": "Guide: the board (section 2b), Codex login in the checklist, monthly cap, board receipt rows, where evaluations live; PDF regenerated"
+  },
+  {
+   "hash": "3c89082",
+   "date": "2026-10-07",
+   "subject": "docs: harness evidence defect found by the real-repo objective"
+  },
+  {
+   "hash": "77262bc",
+   "date": "2026-10-07",
+   "subject": "Harness test counts: fall back to pytest progress glyphs when a project's -q plus ours hides the summary line (a finished task was rejected eight times as 'executed=0'); harness run forces a summary with -q -v"
+  },
+  {
+   "hash": "f665ad8",
+   "date": "2026-10-07",
+   "subject": "docs: first real-repo objective measured; planning defect and the two fixes"
+  },
+  {
+   "hash": "36beadc",
+   "date": "2026-10-07",
+   "subject": "Plan scope rule: test_writing tasks only touch tests/ (exports and wiring belong to an implementation task); the CEO's guidance may add prerequisite tasks (JSON new_tasks) and the stuck task is deferred until they are accepted, instead of being retried to the attempt cap (measured on the first real-repo objective: 8 attempts on a self-contradictory task)"
+  },
+  {
+   "hash": "3f5647e",
+   "date": "2026-10-07",
+   "subject": "Decision log path override (MIX_DECISIONS_PATH); the test suite writes board decisions to a temp file, never the real log"
+  },
+  {
+   "hash": "0f5297c",
+   "date": "2026-10-07",
+   "subject": "docs: working on a project with the board (checklist, where every evaluation lives, timeouts); Q&A slice measured"
+  },
+  {
+   "hash": "4b7766c",
+   "date": "2026-10-07",
+   "subject": "Guarded runtime calls: generous timeouts (20 min reasoning / 60 min implementation), diagnosis on timeout (Codex limits read, Claude probe), repair (fresh app-server client) and one retry, RuntimeTimeout otherwise; board seat failures degrade to single_vendor with the reason instead of aborting; every board evaluation persisted in full (subject, each seat's position, rounds, outcome, final) to state/local/board_decisions.jsonl; fleet.py decisions"
+  },
+  {
+   "hash": "5cf397c",
+   "date": "2026-10-07",
+   "subject": "Board answers: chairs pick A/B (free-text comparison made 12/13 checks false splits); disapprove cheap drafts only for material errors; caveats for the affected board1 rows; decision log"
+  },
+  {
+   "hash": "7087e73",
+   "date": "2026-10-07",
+   "subject": "Board answer check in the benchmark's pipeline arm (same as chat); dashboard panel for board decisions (per stage and outcome, recent); three reliability scenarios: two seats agree, Codex limited then back (single_vendor recorded, no Codex calls), split arbitrated by the chairs"
+  },
+  {
+   "hash": "21acf19",
+   "date": "2026-10-07",
+   "subject": "docs: first live objective through the two-seat board (smoke) measured; overnight suite armed"
+  },
+  {
+   "hash": "ea94377",
+   "date": "2026-10-07",
+   "subject": "Overnight board measurement script: proof task, engineering suites with fleet/gpt_direct/gpt_astra_direct arms, Codex window before and after, learn + report"
+  },
+  {
+   "hash": "5fbd66b",
+   "date": "2026-10-07",
+   "subject": "Hard budget cap is per calendar month (owner: $15/month), matching OpenRouter's monthly per-key caps"
+  },
+  {
+   "hash": "ff57b8a",
+   "date": "2026-10-07",
+   "subject": "The board: Claude and Codex decide together. Managers agree on the plan (alternating reconcile, chairs arbitrate, Fable tie-breaks), both accept every worker output, both sign off the result, both check cheap answers; single-vendor when a seat is limited or capped, recorded per decision; runtimes from capabilities.yaml; status shows the Codex window; gpt_direct / gpt_astra_direct bench arms"
+  },
+  {
+   "hash": "922e390",
+   "date": "2026-10-07",
+   "subject": "Codex subscription runtime (GPT via the owner's ChatGPT plan): openai-codex SDK adapter with free limit reads and an 80% weekly-window cap; plan, verified provider facts, decision log; Codex CLI reinstalled after the XProtect removal"
+  },
+  {
+   "hash": "99dfff0",
+   "date": "2026-10-04",
+   "subject": "Design knowledge folded into the prompts: frontend checklist (tools, motion packs, libraries, js gate, copy, chunked writes, nav clearance), planner archetype vocabulary + motion directions, auditor motion/library rules; guide PDF regenerated"
+  },
+  {
+   "hash": "422f7bd",
+   "date": "2026-10-04",
+   "subject": "Design routing from measurement: kimi-k2.7-code first, GLM dropped; findings, research log, architecture log, report"
+  },
   {
    "hash": "250cca6",
    "date": "2026-10-04",
@@ -17922,7 +20370,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 195,
+ "test_count": 235,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }
