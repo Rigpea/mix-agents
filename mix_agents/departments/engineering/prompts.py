@@ -146,6 +146,10 @@ def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict |
               f"passed={evidence.get('tests_passed', 0)} failed={evidence.get('tests_failed', 0)}\n"
               + (f"Last test output (tail):\n{evidence['test_output']}\n" if evidence.get("test_output") else "")
               + (f"Diff:\n{evidence['diff']}\n" if evidence.get("diff") else "")
+              + ("".join(f"Current contents of {name} (named by the task; unchanged by this attempt):\n{body}\n\n"
+                         for name, body in (evidence.get("context_files") or {}).items())
+                 + "This attempt changed no files. Judge whether the files above already satisfy the acceptance criteria; if they do, "
+                   "accept (the work exists), do not demand a diff.\n" if not evidence.get("files_changed") and evidence.get("context_files") else "")
               + "\n")
     return (
         f"Task: {task['title']}\nRole that did it: {task['required_role']} (attempt {attempt})\n"

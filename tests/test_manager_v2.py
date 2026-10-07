@@ -311,3 +311,19 @@ async def test_ceo_can_add_a_prerequisite_task_and_the_stuck_task_is_deferred(tm
     assert len(fleet.runtimes["technical_ceo"].prompts) == 1 and r["ceo_consults"] == 1
     assert [m.content for m in clients["cheap/model"].requests[2].messages if m.role == "user"][-1].startswith("") and \
         "add the export" in clients["cheap/model"].requests[2].messages[-1].content                 # t0 ran third, before t1's retry
+
+
+def test_unchanged_attempt_attaches_the_files_the_task_names(tmp_path):
+    from mix_agents.agents.manager import _named_files
+    from mix_agents.departments.engineering.prompts import review_prompt
+    from mix_agents.tools import Sandbox
+    sb = Sandbox(root=tmp_path)
+    (tmp_path / "tests").mkdir(); (tmp_path / "tests" / "test_x.py").write_text("def test_a(): assert 1\n")
+    (tmp_path / "pkg").mkdir(); (tmp_path / "pkg" / "mod.py").write_text("X = 1\n")
+    spec = {"title": "tests for pkg/mod.py", "prompt": "Write tests/test_x.py covering pkg/mod.py; do not touch ../../etc/passwd or missing.py",
+            "acceptance_criteria": ["tests/test_x.py has a test"]}
+    files = _named_files(sb, spec)
+    assert set(files) == {"tests/test_x.py", "pkg/mod.py"} and files["pkg/mod.py"] == "X = 1\n"
+    ev = {"files_changed": [], "tests_executed": 1, "tests_passed": 1, "tests_failed": 0, "context_files": files}
+    text = review_prompt({"title": "t", "required_role": "coding_worker", "prompt": "p", "acceptance_criteria": ["a"]}, "no changes needed", 1, ev)
+    assert "Current contents of tests/test_x.py" in text and "def test_a" in text and "do not demand a diff" in text

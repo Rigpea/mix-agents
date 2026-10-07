@@ -254,6 +254,27 @@ def boosted_rounds(current: int) -> int:
     return min(ROUNDS_CEILING, max(int(current * ROUNDS_BOOST_FACTOR), current + 4))
 
 
+_PATH_RE = re.compile(r"(?<![\w/])((?:[\w.-]+/)*[\w.-]+\.(?:py|js|ts|tsx|jsx|html|css|md|toml|yaml|yml|json|txt))\b")
+
+
+def _named_files(sandbox, spec: dict, *, max_files: int = 4, max_chars: int = 4000) -> dict[str, str]:
+    """Current contents of the files a task's prompt and acceptance criteria name (that exist in the workspace), capped."""
+    text = " ".join([str(spec.get("prompt") or ""), str(spec.get("title") or "")] + [str(c) for c in (spec.get("acceptance_criteria") or [])])
+    out: dict[str, str] = {}
+    for rel in dict.fromkeys(_PATH_RE.findall(text)):
+        if len(out) >= max_files:
+            break
+        try:
+            path = (sandbox.root / rel).resolve()
+            if not str(path).startswith(str(sandbox.root.resolve())) or not path.is_file():
+                continue
+            body = path.read_text(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+        out[rel] = body if len(body) <= max_chars else body[:max_chars] + f"\n... [{len(body) - max_chars} more chars]"
+    return out
+
+
 def evidence_green(evidence: dict | None) -> bool:
     """Harness ran tests, at least one executed, none failed. Enough to judge a round-exhausted attempt on evidence
     (a verification task legitimately changes no files); NOT enough to skip the Opus confirmation."""
@@ -764,6 +785,11 @@ class ManagerAgent(BaseAgent):
             output = r.get("content") or ""
             evidence = {k: r.get(k) for k in ("files_changed", "tests_executed", "tests_passed", "tests_failed",
                                               "test_output", "diff", "tests_run_by")} if sandbox is not None else None
+            if evidence is not None and not evidence.get("files_changed"):
+                # An attempt that changed nothing (the work already exists from an earlier attempt or task) has no diff to judge.
+                # Reviewers cannot read files, so attach the current contents of the files the task names (measured 2026-10-07:
+                # a finished test task was rejected for "cannot see the test files" until the attempt cap).
+                evidence["context_files"] = _named_files(sandbox, spec)
             if evidence is not None and r.get("evidence_kind") == "audit":
                 evidence.update({k: r.get(k) for k in ("audit_verdict", "audit_material", "audit_minor", "shots", "stray_colors",
                                                        "stray_fonts", "stray_radii", "audit_path", "layout_findings")})
