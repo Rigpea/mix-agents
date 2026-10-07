@@ -982,3 +982,20 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   pieces at the planner's discretion. Suite backend2 (pipeline with the
   builder) started for the comparison. Auditor budget 6144 -> 10240 after
   one empty reasoning answer.
+- **2026-10-07 19:50** **Owner's direction: for backend, the pipeline goes to
+  Codex whole; the board still judges.** Direct build mode
+  (`Department.direct_build`, on for backend): the objective is one task for
+  `codex_builder` (GPT-6.1 Sol in the worktree), no decomposition; the
+  harness audits the result (pytest, security scan, OpenAPI + Spectral,
+  Schemathesis conformance checks, ADR check, auditor); the board's joint
+  review of that audited result is the sign-off; rejections go back to the
+  builder with both managers' feedback and Fable guides from the second
+  failure. Why: suite backend1/2 showed the decomposing pipelines at 16-26
+  min per task against ~90 s for GPT alone, with most of the time in cheap
+  worker round caps, harness defects (pytest count, Schemathesis's
+  positive_data_acceptance opinion) and per-subtask reviews, while the
+  board's own calls cost about a minute per task. The review stays because
+  it is the part that caught real defects today (unenforced header, a
+  committed .pyc, an ADR not in MADR shape). The decomposing runs were
+  stopped (partial results kept, caveated); suite backend3 measures direct
+  build on the same four tasks.

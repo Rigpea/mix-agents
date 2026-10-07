@@ -93,6 +93,8 @@ health/readiness with request ids and an ADR in MADR shape. Suite `backend1` run
 Sol alone; results and allowance deltas go to the decision log as measured.
 
 ## 5. Status
+2026-10-07 19:50: direct build is the backend mode (objective -> codex_builder whole -> harness audit -> board judgment); suite backend3 measuring.
+
 2026-10-07 18:45: `codex_builder` is the default implementer; suite backend2 (pipeline with the builder) running for the comparison with backend1 (cheap workers) and GPT alone.
 
 
