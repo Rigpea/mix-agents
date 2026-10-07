@@ -93,8 +93,12 @@ class ChatSession:
         r = self.fleet.telemetry._rows("SELECT COALESCE(MAX(id),0) AS m FROM executions")
         return int(r[0]["m"]) if r else 0
 
-    def _receipt(self, prompt: str, kind: str, started: float, since_id: int) -> Receipt:
+    def _receipt(self, prompt: str, kind: str, started: float, since_id: int, ids: tuple[str, ...] = ()) -> Receipt:
         rows = self.fleet.telemetry._rows("SELECT * FROM executions WHERE id > ? ORDER BY id", (since_id,))
+        if ids:
+            # benchmarks or other sessions may be writing to the same store concurrently: keep only this prompt's rows
+            own = tuple(i for i in ids if i)
+            rows = [r for r in rows if any(str(r.get("task_id") or "").startswith(i) or str(r.get("parent_task_id") or "").startswith(i) for i in own)]
         with_rounds = {(r["task_id"], r["agent_role"]) for r in rows if r.get("source") == "round"}
         agg: dict[tuple, dict] = {}
         for r in rows:
@@ -168,8 +172,19 @@ class ChatSession:
                 from mix_agents.agents.prompts import ANSWER_SYSTEM
                 from mix_agents.entry.verify import verify_and_revise
                 try:
-                    full, _ = self.fleet.router.complete("front_desk", [Message("system", ANSWER_SYSTEM), Message("user", prompt)],
-                                                         task_id=prompt_id, task_class=tc)
+                    if self.repo:
+                        # A question about the attached repository must be answered from its files, not from general knowledge
+                        # (measured 2026-10-07: the tool-less "answer fully" call told the user to grep the file themselves).
+                        sb = Sandbox(root=self.repo)
+                        tr = ToolRunner(sb, allowed={"list_files", "read_file"})
+                        sys_full = (ANSWER_SYSTEM + f"\n\nThe user's repository is attached at {self.repo} and you have read-only tools: when the "
+                                    "question names a file, function or behaviour of this code, read the relevant files first and answer from "
+                                    "them (quote the exact checks, names and error types). Never tell the user to look it up themselves.")
+                        full, _ = self.fleet.router.complete_with_tools("front_desk", [Message("system", sys_full), Message("user", prompt)],
+                                                                        tools=tr.specs(), tool_executor=tr.call, task_id=prompt_id, task_class=tc, max_rounds=8)
+                    else:
+                        full, _ = self.fleet.router.complete("front_desk", [Message("system", ANSWER_SYSTEM), Message("user", prompt)],
+                                                             task_id=prompt_id, task_class=tc)
                     if (full.content or "").strip():
                         d["answer"] = full.content
                 except (NoEligibleCandidate, ProviderError):
@@ -189,8 +204,14 @@ class ChatSession:
         from mix_agents.departments import load_department
         dept = load_department("engineering")
         board = Board(self.fleet, self.policy.consensus, dept, runtime_call(self.fleet, dept))
+        context = None
+        if self.repo:
+            from mix_agents.agents.manager import _named_files
+            files = _named_files(Sandbox(root=self.repo), {"prompt": question + "\n" + draft}, max_files=4, max_chars=6000)
+            if files:
+                context = "".join(f"--- {name} ---\n{body}\n" for name, body in files.items())
         try:
-            return asyncio.run(board.check_answer(question, draft, task_id=f"{prompt_id}-board"))
+            return asyncio.run(board.check_answer(question, draft, task_id=f"{prompt_id}-board", context=context))
         except RuntimeLimited:
             return draft, None
         except Exception as e:  # noqa: BLE001 - the check never loses the answer
@@ -245,7 +266,7 @@ class ChatSession:
         try:
             fd = self._front_desk(prompt, pid)
         except (BudgetExceeded, ProviderError, NoEligibleCandidate) as e:
-            rc = self._receipt(prompt, "error", started, since); rc.status = "error"
+            rc = self._receipt(prompt, "error", started, since, ids=(pid,)); rc.status = "error"
             return f"front desk unavailable: {e}", rc
         kind = fd.get("kind", "answer")
         if kind != "build" or not fd.get("objective"):
@@ -253,7 +274,7 @@ class ChatSession:
             if fd.get("board"):
                 self.log(f"  board: {fd['board']}")
             self.history += [Message("user", prompt), Message("assistant", reply)]
-            return reply, self._receipt(prompt, "answer", started, since)
+            return reply, self._receipt(prompt, "answer", started, since, ids=(pid,))
         department = fd.get("department") if fd.get("department") in ("engineering", "design") else "engineering"
         if department == "design" and (not self.repo or not (Path(self.repo) / "DESIGN.md").exists()):
             reply = DESIGN_NEEDS_BRIEF.format(repo=self.repo or "/path/to/project")
@@ -275,6 +296,6 @@ class ChatSession:
             parts.append(f"  resume later with: fleet.py objective \"...\" --resume {result['objective_id']}")
         reply = "\n".join(p for p in parts if p)
         self.history += [Message("user", prompt), Message("assistant", reply[:800])]
-        rc = self._receipt(prompt, "build", started, since)
+        rc = self._receipt(prompt, "build", started, since, ids=(pid, result.get("objective_id") or ""))
         rc.objective_result, rc.status = result, status
         return reply, rc

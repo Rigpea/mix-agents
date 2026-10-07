@@ -141,8 +141,11 @@ def sign_off_prompt(objective: str, tasks: list[dict], done: dict[str, str], evi
             "Answer with ONLY a JSON object: {\"approve\": true | false, \"concerns\": [\"...\"]}")
 
 
-def answer_check_prompt(question: str, draft: str) -> str:
+def answer_check_prompt(question: str, draft: str, context: str | None = None) -> str:
     return (f"User's question:\n{question}\n\nDraft answer (from a cheaper model):\n{draft}\n\n"
+            + (f"Relevant files from the user's repository (read-only, current contents):\n{context}\n\n" if context else "")
+            + "A draft that declines to answer, tells the user to look it up themselves, or claims it lacks access when the files are "
+            "shown above is NOT an acceptable answer: disapprove and write the real answer from the files.\n"
             "You are one of two reviewing managers (Claude and GPT). Approve the draft unless it contains a MATERIAL error or omits "
             "something the question actually asked for. Style, length, extra nice-to-have detail and a different but equally correct "
             "framing are NOT reasons to disapprove (measured 2026-10-07: eager rewrites made every answer a 5-call arbitration). If you "
@@ -525,7 +528,7 @@ class Board:
                                                           final={"approve": approved, "concerns": concerns}), task_id=task_id, obj_id=obj_id)
 
     # ---- 4. answers ----------------------------------------------------------------------------------------------------
-    async def check_answer(self, question: str, draft: str, *, task_id: str):
+    async def check_answer(self, question: str, draft: str, *, task_id: str, context: str | None = None):
         """-> (answer, Agreement | None). Both managers check a cheap draft; None when the full board is not available (the
         cheap verified path stands: the point of the check is the cross-vendor second opinion)."""
         if not self.policy.enabled or self.policy.scope != "all":
@@ -534,7 +537,7 @@ class Board:
         if len(managers) < 2:
             return draft, None
         lead, peer = managers[0], managers[1]
-        texts = await self._ask_both([lead, peer], [answer_check_prompt(question, draft)] * 2, task_id=task_id, task_class="answer_check", obj_id=None)
+        texts = await self._ask_both([lead, peer], [answer_check_prompt(question, draft, context)] * 2, task_id=task_id, task_class="answer_check", obj_id=None)
         views: dict[str, tuple[bool, str]] = {}
         for role, t in zip((lead, peer), texts):
             try:
@@ -551,7 +554,7 @@ class Board:
             # one corrected: the other confirms the correction
             who, text = next(iter(corrections.items()))
             other = peer if who == lead else lead
-            t = await self._ask(other, answer_check_prompt(question, text), task_id=f"{task_id}-confirm", task_class="answer_check", obj_id=None)
+            t = await self._ask(other, answer_check_prompt(question, text, context), task_id=f"{task_id}-confirm", task_class="answer_check", obj_id=None)
             try:
                 d = _json(t)
                 ok, alt = _truthy(d.get("approve")), str(d.get("answer") or "").strip()
