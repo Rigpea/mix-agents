@@ -284,7 +284,10 @@ async def _arm_direct(fleet, role: str, model: str, task: BenchTask, sb: Sandbox
         system = ("You are an expert frontend designer-engineer. Read DESIGN.md first and build strictly from its tokens; complete files, "
                   "responsive at 390/834/1440, accessible." if task.scoring == "design_audit"
                   else "You are an expert software engineer. Complete the task fully and carefully.")
-        res = await rt.run_async(task.prompt, system_prompt=system, allowed_tools=DIRECT_CODING_TOOLS if sb else [])
+        from mix_agents.providers.guarded import guarded_run, timeout_policy
+        tp = timeout_policy()
+        res = await guarded_run(rt, task.prompt, system_prompt=system, allowed_tools=DIRECT_CODING_TOOLS if sb else [], log=print,
+                                timeout_s=tp.implementation_s if sb else tp.reasoning_s)
     except RuntimeLimited:
         fleet.telemetry.write(rec.finish("escalated", error="usage limit"))
         if act: act(rec.task_id, role=role, model=model, status="waiting_runtime", detail="usage limit")

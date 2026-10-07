@@ -5,6 +5,7 @@
   uv run python scripts/fleet.py task '{"required_role": "coding_worker", "prompt": "..."}'
   uv run python scripts/fleet.py objective "Add X with tests" [--repo /path] [--temp]
   uv run python scripts/fleet.py schedule [--once]           # resume queued / waiting_runtime work
+  uv run python scripts/fleet.py decisions [--last N] [--objective ID] [--stage plan|evaluate|sign_off|answer]   # every board evaluation, in full
   uv run python scripts/fleet.py report [--task-class X]     # measured success / cost / latency per model
   uv run python scripts/fleet.py eval --capability coding_worker [--models a,b] [--tasks id1,id2]
   uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
@@ -93,6 +94,18 @@ def cmd_status(_: argparse.Namespace) -> int:
     for t in tasks:
         when = datetime.fromtimestamp(t.updated_at).strftime("%m-%d %H:%M")
         print(f"  {t.id}  {t.status:16s} {t.required_role:18s} {when}  {t.title[:50]}")
+    return 0
+
+
+def cmd_decisions(a: argparse.Namespace) -> int:
+    """Every board evaluation, in full: what was evaluated, each seat's position, rounds, outcome, final (state/local/board_decisions.jsonl)."""
+    from mix_agents.agents.decisions import DecisionLog, describe
+    rows = DecisionLog().read(last=a.last, objective_id=a.objective, stage=a.stage)
+    if not rows:
+        print("no board decisions recorded yet (file: state/local/board_decisions.jsonl)"); return 0
+    for d in rows:
+        print(describe(d)); print()
+    print(f"{len(rows)} decisions shown; file: {DecisionLog().path}")
     return 0
 
 
@@ -475,6 +488,8 @@ def main() -> int:
     be.add_argument("--worker-model", help="force the worker_direct arm to this OpenRouter model (rows are labelled worker_direct:<model>)")
     be.add_argument("--worker-key", help="env var of the key to bill (default OPENROUTER_KEY_EVAL)"); be.set_defaults(fn=cmd_bench)
     ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
+    dc = sub.add_parser("decisions"); dc.add_argument("--last", type=int, default=20); dc.add_argument("--objective"); dc.add_argument("--stage")
+    dc.set_defaults(fn=cmd_decisions)
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
     im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)
     rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)

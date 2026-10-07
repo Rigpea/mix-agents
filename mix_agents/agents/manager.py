@@ -323,7 +323,8 @@ class ManagerAgent(BaseAgent):
             self.fleet.telemetry.write(rec.finish("escalated", error=st.human()))
             raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
         try:
-            res = await rt.run_async(prompt, system_prompt=self.dept.prompt(role) or ROLE_PROMPTS.get(role, ''), allowed_tools=[])
+            from mix_agents.providers.guarded import guarded_run
+            res = await guarded_run(rt, prompt, system_prompt=self.dept.prompt(role) or ROLE_PROMPTS.get(role, ''), allowed_tools=[], log=print)
         except RuntimeLimited as e:
             self.fleet.telemetry.write(rec.finish("escalated", error=str(e)))
             if act: act(f"mgr-{task_id}-{task_class}", role=role, model=rt.model, status="waiting_runtime", detail=str(e)[:120])

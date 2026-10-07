@@ -59,6 +59,9 @@ class Agreement:
     rounds: int = 0
     seats: list[str] = field(default_factory=list)
     note: str = ""
+    subject: Any = None           # what was evaluated (objective / task title / question) -> decision log
+    positions: dict = field(default_factory=dict)   # role -> that seat's position (plan keys, verdict, vote, correction)
+    final: Any = None             # what was decided
 
     def human(self) -> str:
         s = f"{self.stage}: {self.outcome}"
@@ -166,7 +169,8 @@ def runtime_call(fleet: Any, dept: Any = None) -> Call:
             raise RuntimeLimited(rt.name, st.unavailable_until, st.limit_type, st.human())
         system = (dept.prompt(role) if dept is not None else "") or ""
         try:
-            res = await rt.run_async(prompt, system_prompt=system or None, allowed_tools=[])
+            from mix_agents.providers.guarded import guarded_run
+            res = await guarded_run(rt, prompt, system_prompt=system or None, allowed_tools=[], log=print)
         except RuntimeLimited as e:
             fleet.availability.mark_limited(e.runtime, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
             fleet.telemetry.write(rec.finish("escalated", error=str(e)))
@@ -180,12 +184,24 @@ def runtime_call(fleet: Any, dept: Any = None) -> Call:
     return _call
 
 
+def _subject_of(review_prompt: str) -> dict:
+    """The task line of a review prompt ("Task: <title>\nRole that did it: ...") plus a short head, for the decision log."""
+    first = (review_prompt or "").splitlines()
+    title = next((l[len("Task: "):] for l in first if l.startswith("Task: ")), "")
+    return {"task": title or first[0][:200] if first else "", "prompt_head": (review_prompt or "")[:400]}
+
+
 # ---- board ---------------------------------------------------------------------------------------------------------
 class Board:
-    def __init__(self, fleet: Any, policy: ConsensusPolicy, dept: Any, call: Call):
+    def __init__(self, fleet: Any, policy: ConsensusPolicy, dept: Any, call: Call, decisions: Any = None):
         self.fleet, self.policy, self.dept, self.call = fleet, policy, dept, call
         self.codex_turns: dict[str, int] = {}        # objective_id -> Codex seat calls so far
         self.agreements: list[Agreement] = []
+        if decisions is None:
+            from mix_agents.agents.decisions import DecisionLog
+            decisions = DecisionLog()
+        self.decisions = decisions                   # every evaluation, in full, to state/local/board_decisions.jsonl
+        self.failed: dict[str, str] = {}             # role -> why its last call failed (shown in the decision note)
 
     # ---- seats -----------------------------------------------------------------------------------------------------
     def _is_codex(self, role: str) -> bool:
@@ -221,13 +237,34 @@ class Board:
         return await self.call(role, prompt, task_id=task_id, task_class=task_class, objective_id=obj_id)
 
     async def _ask_both(self, roles: list[str], prompts: list[str], *, task_id: str, task_class: str, obj_id: str | None) -> list[str]:
-        return list(await asyncio.gather(*[self._ask(r, p, task_id=f"{task_id}-{r}", task_class=task_class, obj_id=obj_id)
-                                           for r, p in zip(roles, prompts)]))
+        """Both seats in parallel. A seat that fails (timeout after diagnosis and repair, runtime error, usage limit) yields "" and
+        the failure is remembered in self.failed[role]; the stage then treats that seat as unparseable -> single_vendor with the
+        reason. A limit marks the runtime unavailable so later decisions skip the seat until the service's reset."""
+        outs = await asyncio.gather(*[self._ask(r, p, task_id=f"{task_id}-{r}", task_class=task_class, obj_id=obj_id)
+                                      for r, p in zip(roles, prompts)], return_exceptions=True)
+        texts: list[str] = []
+        for role, out in zip(roles, outs):
+            if isinstance(out, BaseException):
+                if isinstance(out, RuntimeLimited):
+                    self.fleet.availability.mark_limited(out.runtime, resets_at=out.resets_at, limit_type=out.limit_type, reason=out.detail)
+                self.failed[role] = f"{type(out).__name__}: {str(out)[:200]}"
+                texts.append("")
+            else:
+                self.failed.pop(role, None)
+                texts.append(out)
+        if all(isinstance(o, BaseException) for o in outs):
+            raise outs[0] if isinstance(outs[0], Exception) else RuntimeError(str(outs[0]))
+        return texts
 
     def _record(self, ag: Agreement, *, task_id: str, obj_id: str | None) -> Agreement:
         self.agreements.append(ag)
         if ag.outcome == "off":
             return ag                                  # the board was not in play (one seat configured): nothing to record
+        try:
+            self.decisions.write(stage=ag.stage, outcome=ag.outcome, rounds=ag.rounds, seats=ag.positions, subject=ag.subject,
+                                 final=ag.final, objective_id=obj_id, task_id=task_id, note=ag.note)
+        except Exception:  # noqa: BLE001
+            pass
         try:
             from mix_agents.telemetry import ExecutionRecord
             rec = ExecutionRecord(task_id=task_id, parent_task_id=obj_id, agent_role="board", capability=f"board:{ag.stage}", model="board",
@@ -276,7 +313,10 @@ class Board:
             raise RuntimeLimited("board", None, None, "no manager seat available: " + "; ".join(dropped))
         if len(managers) == 1 or not self.policy.enabled:
             text = await self._ask(managers[0], decompose(objective, context, max_tasks), task_id=task_id, task_class="decompose", obj_id=obj_id)
-            return Plan.parse(text, max_tasks, self.dept), self._record(self._single("plan", managers, dropped), task_id=task_id, obj_id=obj_id)
+            plan = Plan.parse(text, max_tasks, self.dept)
+            ag = self._single("plan", managers, dropped)
+            ag.subject, ag.positions, ag.final = {"objective": objective}, {managers[0]: [t['key'] for t in plan.tasks]}, [t['key'] for t in plan.tasks]
+            return plan, self._record(ag, task_id=task_id, obj_id=obj_id)
         lead, peer = managers[0], managers[1]
         texts = await self._ask_both([lead, peer], [decompose(objective, context, max_tasks)] * 2, task_id=task_id, task_class="decompose", obj_id=obj_id)
         plans: dict[str, Plan | None] = {}
@@ -289,8 +329,10 @@ class Board:
             raise ValueError("neither manager produced a parseable plan")
         if plans[lead] is None or plans[peer] is None:
             ok = lead if plans[lead] is not None else peer
-            return plans[ok], self._record(Agreement("plan", "single_vendor", 0, [ok], f"{peer if ok == lead else lead}: plan unparseable"),
-                                           task_id=task_id, obj_id=obj_id)
+            bad = peer if ok == lead else lead
+            return plans[ok], self._record(Agreement("plan", "single_vendor", 0, [ok], f"{bad}: {self.failed.get(bad, 'plan unparseable')}",
+                                                     subject={"objective": objective}, positions={ok: [t['key'] for t in plans[ok].tasks]},
+                                                     final=[t['key'] for t in plans[ok].tasks]), task_id=task_id, obj_id=obj_id)
         # reconcile: the peer judges the lead's plan first, then they alternate
         current, current_owner = plans[lead], lead
         other, other_owner = plans[peer], peer
@@ -310,7 +352,10 @@ class Board:
             if _truthy(d.get("agree")):
                 plan = current
                 self._apply_guidance(plan, guidance)
-                return plan, self._record(Agreement("plan", "unanimous", rounds, [lead, peer]), task_id=task_id, obj_id=obj_id)
+                return plan, self._record(Agreement("plan", "unanimous", rounds, [lead, peer], subject={"objective": objective},
+                                                    positions={lead: [t['key'] for t in plans[lead].tasks], peer: [t['key'] for t in plans[peer].tasks],
+                                                               "agreed_on": f"{current_owner}'s proposal", "guidance": guidance},
+                                                    final=[t['key'] for t in plan.tasks]), task_id=task_id, obj_id=obj_id)
             objections = [str(o) for o in (d.get("objections") or [])][:8]
             if d.get("tasks"):
                 try:
@@ -338,8 +383,11 @@ class Board:
                                                        agree=lambda x, y: x[0] == y[0] and x[0] != "merged")
         plan = decision[1] if decision else a
         self._apply_guidance(plan, guidance)
-        return plan, self._record(Agreement("plan", "arbitrated", rounds, [lead, peer], note if decision else f"{note}; lead's plan stands"),
-                                  task_id=task_id, obj_id=obj_id)
+        return plan, self._record(Agreement("plan", "arbitrated", rounds, [lead, peer], note if decision else f"{note}; lead's plan stands",
+                                            subject={"objective": objective},
+                                            positions={lead: [t['key'] for t in a.tasks], peer: [t['key'] for t in b.tasks], "objections": objections,
+                                                       "chairs_choice": decision[0] if decision else None},
+                                            final=[t['key'] for t in plan.tasks]), task_id=task_id, obj_id=obj_id)
 
     @staticmethod
     def _apply_guidance(plan, guidance: list[str]) -> None:
@@ -357,7 +405,10 @@ class Board:
             raise RuntimeLimited("board", None, None, "no manager seat available: " + "; ".join(dropped))
         if len(managers) == 1 or not self.policy.enabled:
             text = await self._ask(managers[0], review_prompt, task_id=task_id, task_class="review", obj_id=obj_id)
-            return Verdict.parse(text, tier="final"), self._record(self._single("evaluate", managers, dropped), task_id=task_id, obj_id=obj_id)
+            v = Verdict.parse(text, tier="final")
+            ag = self._single("evaluate", managers, dropped)
+            ag.subject, ag.positions, ag.final = _subject_of(review_prompt), {managers[0]: self._vdict(v)}, self._vdict(v)
+            return v, self._record(ag, task_id=task_id, obj_id=obj_id)
         lead, peer = managers[0], managers[1]
         texts = await self._ask_both([lead, peer], [review_prompt] * 2, task_id=task_id, task_class="review", obj_id=obj_id)
         verdicts: dict[str, Verdict | None] = {}
@@ -370,8 +421,10 @@ class Board:
             raise ValueError("neither manager produced a parseable verdict")
         if verdicts[lead] is None or verdicts[peer] is None:
             ok = lead if verdicts[lead] is not None else peer
-            return verdicts[ok], self._record(Agreement("evaluate", "single_vendor", 0, [ok], f"{peer if ok == lead else lead}: verdict unparseable"),
-                                              task_id=task_id, obj_id=obj_id)
+            bad = peer if ok == lead else lead
+            return verdicts[ok], self._record(Agreement("evaluate", "single_vendor", 0, [ok], f"{bad}: {self.failed.get(bad, 'verdict unparseable')}",
+                                                        subject=_subject_of(review_prompt), positions={ok: self._vdict(verdicts[ok])},
+                                                        final=self._vdict(verdicts[ok])), task_id=task_id, obj_id=obj_id)
         rounds = 0
         if self._split(verdicts[lead], verdicts[peer]):
             rounds = 1
@@ -384,8 +437,10 @@ class Board:
                 except ValueError:
                     pass
         if not self._split(verdicts[lead], verdicts[peer]):
-            return self._merge_verdicts(verdicts[lead], verdicts[peer]), self._record(Agreement("evaluate", "unanimous", rounds, [lead, peer]),
-                                                                                       task_id=task_id, obj_id=obj_id)
+            merged = self._merge_verdicts(verdicts[lead], verdicts[peer])
+            return merged, self._record(Agreement("evaluate", "unanimous", rounds, [lead, peer], subject=_subject_of(review_prompt),
+                                                  positions={lead: self._vdict(verdicts[lead]), peer: self._vdict(verdicts[peer])},
+                                                  final=self._vdict(merged)), task_id=task_id, obj_id=obj_id)
         a, b = self._vdict(verdicts[lead]), self._vdict(verdicts[peer])
         decision, note = await self._chair_arbitration(lambda c: arbitrate_verdict_prompt(review_prompt, a, b), lambda t: Verdict.parse(t, tier="chair"),
                                                        task_id=f"{task_id}-arbitrate", task_class="review_arbitration", obj_id=obj_id,
@@ -394,7 +449,8 @@ class Board:
         if decision is None:
             note += "; lead's verdict stands"
         v.new_tasks = v.new_tasks or verdicts[lead].new_tasks or verdicts[peer].new_tasks
-        return v, self._record(Agreement("evaluate", "arbitrated", rounds, [lead, peer], note), task_id=task_id, obj_id=obj_id)
+        return v, self._record(Agreement("evaluate", "arbitrated", rounds, [lead, peer], note, subject=_subject_of(review_prompt),
+                                         positions={lead: a, peer: b}, final=self._vdict(v)), task_id=task_id, obj_id=obj_id)
 
     @staticmethod
     def _split(a, b) -> bool:
@@ -421,7 +477,9 @@ class Board:
         where the lead already evaluated every task)."""
         managers, dropped = self.seats("managers", obj_id)
         if len(managers) < 2 or not self.policy.enabled:
-            return True, [], self._record(self._single("sign_off", managers, dropped), task_id=task_id, obj_id=obj_id)
+            ag = self._single("sign_off", managers, dropped)
+            ag.subject, ag.final = {"objective": objective, "tasks": [t.get('key') for t in tasks]}, "skipped (single seat)"
+            return True, [], self._record(ag, task_id=task_id, obj_id=obj_id)
         lead, peer = managers[0], managers[1]
         prompt = sign_off_prompt(objective, tasks, done, evidence)
         texts = await self._ask_both([lead, peer], [prompt] * 2, task_id=task_id, task_class="sign_off", obj_id=obj_id)
@@ -446,8 +504,12 @@ class Board:
                 except ValueError:
                     pass
         concerns = list(dict.fromkeys(votes[lead][1] + votes[peer][1]))
+        subj = {"objective": objective, "tasks": [t.get('key') for t in tasks],
+                "integration": {k: (evidence or {}).get(k) for k in ("tests_executed", "tests_passed", "tests_failed", "audit_verdict")}}
         if votes[lead][0] == votes[peer][0]:
-            return votes[lead][0], concerns, self._record(Agreement("sign_off", "unanimous", rounds, [lead, peer]), task_id=task_id, obj_id=obj_id)
+            return votes[lead][0], concerns, self._record(Agreement("sign_off", "unanimous", rounds, [lead, peer], subject=subj,
+                                                                    positions={r: {"approve": v[0], "concerns": v[1]} for r, v in votes.items()},
+                                                                    final={"approve": votes[lead][0], "concerns": concerns}), task_id=task_id, obj_id=obj_id)
         decision, note = await self._chair_arbitration(
             lambda c: prompt + f"\n\nThe managers split: {lead} approve={votes[lead][0]}, {peer} approve={votes[peer][0]}; concerns: {concerns}. "
                       "You are a chair of the board: decide. Answer with ONLY {\"approve\": true | false, \"concerns\": [...]}",
@@ -456,7 +518,9 @@ class Board:
         approved = decision if decision is not None else votes[lead][0]
         if decision is None:
             note += "; lead's vote stands"
-        return approved, concerns, self._record(Agreement("sign_off", "arbitrated", rounds, [lead, peer], note), task_id=task_id, obj_id=obj_id)
+        return approved, concerns, self._record(Agreement("sign_off", "arbitrated", rounds, [lead, peer], note, subject=subj,
+                                                          positions={r: {"approve": v[0], "concerns": v[1]} for r, v in votes.items()},
+                                                          final={"approve": approved, "concerns": concerns}), task_id=task_id, obj_id=obj_id)
 
     # ---- 4. answers ----------------------------------------------------------------------------------------------------
     async def check_answer(self, question: str, draft: str, *, task_id: str):
@@ -476,8 +540,10 @@ class Board:
                 views[role] = (_truthy(d.get("approve")), str(d.get("answer") or "").strip())
             except ValueError:
                 views[role] = (True, "")
+        subj = {"question": question, "draft": draft}
         if views[lead][0] and views[peer][0]:
-            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer]), task_id=task_id, obj_id=None)
+            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer], subject=subj,
+                                                 positions={lead: "approved the draft", peer: "approved the draft"}, final=draft), task_id=task_id, obj_id=None)
         corrections = {r: v[1] for r, v in views.items() if not v[0] and v[1]}
         if len(corrections) == 1:
             # one corrected: the other confirms the correction
@@ -490,10 +556,12 @@ class Board:
             except ValueError:
                 ok, alt = True, ""
             if ok or not alt:
-                return text, self._record(Agreement("answer", "unanimous", 1, [lead, peer]), task_id=task_id, obj_id=None)
+                return text, self._record(Agreement("answer", "unanimous", 1, [lead, peer], subject=subj,
+                                                    positions={who: {"corrected": text}, other: "approved the correction"}, final=text), task_id=task_id, obj_id=None)
             corrections = {who: text, other: alt}
         if not corrections:
-            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer], "disapproved without a correction; draft kept"),
+            return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer], "disapproved without a correction; draft kept", subject=subj,
+                                                 positions={r: ("approved" if v[0] else "disapproved, no correction") for r, v in views.items()}, final=draft),
                                        task_id=task_id, obj_id=None)
         a, b = corrections.get(lead, draft), corrections.get(peer, draft)
 
@@ -514,4 +582,6 @@ class Board:
         final = decision[1] if decision else a
         if decision is None:
             note += "; lead's answer stands"
-        return final, self._record(Agreement("answer", "arbitrated", 1, [lead, peer], note), task_id=task_id, obj_id=None)
+        return final, self._record(Agreement("answer", "arbitrated", 1, [lead, peer], note, subject=subj,
+                                             positions={lead: {"corrected": a}, peer: {"corrected": b}, "chairs_choice": decision[0] if decision else None},
+                                             final=final), task_id=task_id, obj_id=None)

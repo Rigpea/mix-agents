@@ -205,3 +205,25 @@ def test_answer_check_two_corrections_chairs_pick_the_same_letter():
     board, fleet = board_with([corr_a], [corr_b], ceo=[json.dumps({"choice": "A"})], chair=[json.dumps({"choice": "B"})])
     text, ag = run(board.check_answer("q", "draft", task_id="a6"))
     assert text == "Answer A" and "technical_ceo decided" in ag.note
+
+
+def test_seat_failure_degrades_to_single_vendor_and_is_logged(tmp_path):
+    """The Codex seat raises (e.g. RuntimeTimeout after diagnosis): the lead decides alone, the decision says why, nothing aborts."""
+    from mix_agents.agents.decisions import DecisionLog
+    from mix_agents.providers.guarded import RuntimeTimeout
+    board, fleet = board_with([PLAN], [RuntimeTimeout("codex:gpt-6.1-sol: timed out twice (...)")])
+    board.decisions = DecisionLog(tmp_path / "d.jsonl")
+    plan, ag = run(board.decide_plan("build add", None, 8, task_id="o10", obj_id="o10"))
+    assert [t["key"] for t in plan.tasks] == ["t1", "t2"] and ag.outcome == "single_vendor" and "RuntimeTimeout" in ag.note
+    rows = board.decisions.read()
+    assert len(rows) == 1 and rows[0]["stage"] == "plan" and rows[0]["subject"] == {"objective": "build add"} and rows[0]["final"] == ["t1", "t2"]
+
+
+def test_decision_log_records_every_stage_with_subject_and_positions(tmp_path):
+    from mix_agents.agents.decisions import DecisionLog, describe
+    board, _ = board_with([verdict("accept", 0.9, "fine")], [verdict("accept", 0.8, "ok")])
+    board.decisions = DecisionLog(tmp_path / "d.jsonl")
+    run(board.evaluate("Task: write add\nRole that did it: coding_worker (attempt 1)\n...", task_id="t9", obj_id="o"))
+    d = board.decisions.read()[0]
+    assert d["subject"]["task"] == "write add" and d["seats"]["technical_manager"]["score"] == 0.9 and d["seats"]["codex_manager"]["verdict"] == "accept"
+    assert d["final"]["score"] == 0.8 and "task: write add" in describe(d)

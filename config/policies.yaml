@@ -111,3 +111,10 @@ consensus:
   max_rounds: 2                 # reconcile exchanges before the chairs arbitrate
   strict: false
   codex_turns_per_objective: 30 # hard local cap on Codex seat calls per objective; the only Codex window is weekly
+
+# Runtime call timeouts (owner 2026-10-07: generous; on timeout diagnose, repair, retry once; see providers/guarded.py).
+runtime_timeouts:
+  reasoning_s: 1200        # tool-less board / manager / CEO calls
+  implementation_s: 3600   # Claude roles working inside a sandbox
+  probe_s: 120             # the diagnostic probe after a timeout
+  retry_factor: 1.5        # second attempt gets this x the timeout

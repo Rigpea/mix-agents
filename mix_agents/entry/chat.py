@@ -129,7 +129,8 @@ class ChatSession:
         rt = self.fleet.runtimes["technical_manager"]
         rec = ExecutionRecord(task_id=prompt_id, agent_role="technical_manager", capability="answer:frontier", model=rt.model, provider="claude_code",
                               task_class=task_class, runtime_kind="subscription", cost_source="subscription")
-        res = asyncio.run(rt.run_async(prompt, system_prompt="Answer the user's question accurately and concisely.", allowed_tools=[]))
+        from mix_agents.providers.guarded import guarded_run
+        res = asyncio.run(guarded_run(rt, prompt, system_prompt="Answer the user's question accurately and concisely.", allowed_tools=[], log=self.log))
         rec.input_tokens, rec.cached_tokens, rec.output_tokens, rec.nominal_cost_usd = res.input_tokens, res.cached_tokens, res.output_tokens, res.nominal_cost_usd
         self.fleet.telemetry.write(rec.finish("succeeded"))
         return {"kind": "answer", "answer": res.text, "tier": "frontier"}

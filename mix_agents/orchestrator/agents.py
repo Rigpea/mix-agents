@@ -274,7 +274,10 @@ class ClaudeRoleAgent(BaseAgent):
                            f"  python {chk} tokens FILE [FILE ...]   (colours, fonts, radii outside DESIGN.md)\n"
                            "Both must print PASS. The harness re-runs them plus an auditor and attaches the result as evidence.")
                 kw["allowed_tools"] = list(kw.get("allowed_tools") or []) + [f"Bash(python {chk}*)", f"Bash(python3 {chk}*)"]
-            res = await runtime.run_async(prompt, system_prompt=task.get("system"), **kw)
+            from mix_agents.providers.guarded import guarded_run, timeout_policy
+            tp = timeout_policy()
+            res = await guarded_run(runtime, prompt, system_prompt=task.get("system"), log=print,
+                                    timeout_s=tp.implementation_s if task.get("sandbox") else tp.reasoning_s, **kw)
         except RuntimeLimited as e:
             status = self.fleet.availability.mark_limited(runtime.name, resets_at=e.resets_at, limit_type=e.limit_type, reason=e.detail)
             if act: act(task["id"], role=self.role, model=runtime.model, status="waiting_runtime", detail=status.human())
