@@ -64,9 +64,10 @@ class PriceTable:
 
 class BudgetGuard:
     def __init__(self, ledger_path: Path, hard_cap_usd: float, per_task_cap_usd: float, prices: PriceTable,
-                 per_objective_cap_usd: float | None = None):
+                 per_objective_cap_usd: float | None = None, window: str = "month"):
         self.ledger_path = ledger_path
         self.hard_cap = hard_cap_usd
+        self.window = window                  # month | all: what spend the hard cap counts
         self.per_task_cap = per_task_cap_usd
         self.per_objective_cap = per_objective_cap_usd
         self.prices = prices
@@ -117,7 +118,14 @@ class BudgetGuard:
         return rows
 
     def spent_total(self) -> float:
-        return sum(float(r.get("cost_usd") or r.get("est_cost_usd") or 0.0) for r in self._read_ledger())
+        """Spend counted against the hard cap. Owner's decision 2026-10-07: the hard cap is MONTHLY (calendar month, local
+        time), like OpenRouter's per-key caps; rows without a timestamp count as current. `window="all"` restores all-time."""
+        rows = self._read_ledger()
+        if self.window == "month":
+            lt = time.localtime()
+            start = time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1))
+            rows = [r for r in rows if r.get("ts") is None or float(r["ts"]) >= start]
+        return sum(float(r.get("cost_usd") or r.get("est_cost_usd") or 0.0) for r in rows)
 
     def spent_for_task(self, task_id: str) -> float:
         return sum(float(r.get("cost_usd") or 0.0) for r in self._read_ledger() if r.get("task_id") == task_id)
@@ -182,6 +190,6 @@ class BudgetGuard:
 
     def status(self) -> dict:
         spent = self.spent_total()
-        return {"hard_cap_usd": self.hard_cap, "spent_usd": round(spent, 6),
+        return {"hard_cap_usd": self.hard_cap, "cap_window": self.window, "spent_usd": round(spent, 6),
                 "remaining_usd": round(self.hard_cap - spent, 6), "reserved_usd": round(sum(self._reserved.values()), 6),
                 "per_task_cap_usd": self.per_task_cap, "per_objective_cap_usd": self.per_objective_cap}
