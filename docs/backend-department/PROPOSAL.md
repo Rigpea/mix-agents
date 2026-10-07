@@ -49,7 +49,8 @@ Fable + GPT-6 Astra as chairs) plans and evaluates exactly as for engineering an
 |---|---|---|
 | technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the backend plan rules and the pattern vocabulary; evaluate every task against the audit evidence |
 | technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance on struggling tasks, dispute judge |
-| backend.api | OpenRouter (qwen3-coder-next first) | endpoints, schemas, services and their tests; runs `check_backend` before finishing |
+| **codex_builder** (default implementer) | Codex, GPT-6.1 Sol, effort high, working in the task worktree | endpoints, schemas, services, models, migrations and tests, test-first; owner's decision 2026-10-07 after suite backend1 (GPT alone 4/4 in ~90 s; cheap workers exceeded round caps) |
+| backend.api | OpenRouter (qwen3-coder-next first) | small isolated pieces at the planner's discretion; runs `check_backend` before finishing |
 | backend.data | OpenRouter | models, repositories, expand/contract migrations and their tests |
 | backend.auditor | OpenRouter (DeepSeek reasoning, text only) | applies `audit.md` to the diff, the test run and the exported OpenAPI; VERDICT PASS/FAIL |
 | debug_worker, senior_engineer | as in engineering | diagnosis; genuinely hard pieces |
@@ -92,6 +93,8 @@ health/readiness with request ids and an ADR in MADR shape. Suite `backend1` run
 Sol alone; results and allowance deltas go to the decision log as measured.
 
 ## 5. Status
+2026-10-07 18:45: `codex_builder` is the default implementer; suite backend2 (pipeline with the builder) running for the comparison with backend1 (cheap workers) and GPT alone.
+
 
 2026-10-07 evening: built, unit-tested (department, static scan, OpenAPI export, ADR check, auditor fallback, Schemathesis
 through pytest), routed from the chat (`department: backend`) and the CLI (`--department backend`); first measurement running.

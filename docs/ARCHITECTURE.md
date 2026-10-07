@@ -968,3 +968,17 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   (Zalando prefers 400; FastAPI's default kept), 24 h idempotency TTL as
   the documented example. Four hidden-test bench tasks (category backend);
   suite backend1 started on the pipeline and GPT alone.
+- **2026-10-07 18:45** **Owner's decision: GPT-6.1 Sol builds backend tasks
+  directly; the board reviews.** Suite backend1 measured GPT alone 4/4 in
+  60-112 s per task while the pipeline's cheap workers (qwen3-coder-next,
+  deepseek) exceeded the tool-round cap three times (16 -> 24 -> 36 rounds)
+  and needed six attempts and three CEO consultations for the first task
+  (accepted at 18:26, 22 tests, audit PASS). New runtime role
+  `codex_builder` (Codex, gpt-6.1-sol, effort high, `builder: true`): the
+  role agent dispatches sandbox tasks to it with `workspace_write`; the
+  harness still collects the backend evidence and the board still plans,
+  reviews and signs off. The backend department makes it the default
+  implementer and keeps backend.api / backend.data for small isolated
+  pieces at the planner's discretion. Suite backend2 (pipeline with the
+  builder) started for the comparison. Auditor budget 6144 -> 10240 after
+  one empty reasoning answer.

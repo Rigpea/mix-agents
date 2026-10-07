@@ -162,7 +162,8 @@ are reported but do not fail an audit; stray colours and fonts do.
 uv run python scripts/fleet.py objective "Add POST /payments with Stripe-style idempotency and tests" --repo PATH --profile small --department backend
 ```
 
-The chat routes API, service, database, auth, job and observability requests to the backend department on its own. The plan
+The chat routes API, service, database, auth, job and observability requests to the backend department on its own. GPT-6.1 Sol (Codex,
+`codex_builder`) implements the tasks directly in the worktree, test-first; the board plans, reviews the audited output and signs off. The plan
 names building blocks from the department's pattern vocabulary (cursor pagination, problem details, idempotency key store, API-key
 or JWT auth, ownership checks, expand/contract migrations, outbox, health/readiness, OTel, settings, ADR); architecture-level
 choices produce a `docs/adr/NNNN-<slug>.md` in MADR format in the same task. After every attempt the harness runs the tests, a
