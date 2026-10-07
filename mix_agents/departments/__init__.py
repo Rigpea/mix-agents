@@ -34,6 +34,8 @@ class Department:
     prompt_fns: dict[str, Callable] = field(default_factory=dict)   # decompose/review/replan/... builders
     min_rounds: int = 0                             # tool-loop rounds a worker task gets at least (design pages need more than small code tasks)
     min_task_cap_usd: float = 0.0                   # per-task API cap floor (design pages with 16k-token writes measured above the $0.25 engineering cap)
+    direct_build: bool = False                      # the objective goes to default_worker_role as ONE whole task (no decomposition); the board judges the audited output
+    direct_task_class: str = "feature_coding"       # task class recorded for direct builds
 
     def prompt(self, role: str) -> str:
         return self.role_prompts.get(role) or ""

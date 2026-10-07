@@ -16,3 +16,5 @@ evidence: backend                      # pytest run by the harness + backend aud
                                        # Schemathesis when a spec exists, ADR check, cheap auditor applying the checklists)
 min_rounds: 16                         # an endpoint + schema + tests task reads 3-4 files and writes 2-3; 12 (small profile) is tight
 min_task_cap_usd: 0.50                 # measured design pages needed $1; API tasks are smaller but carry contract tests
+direct_build: true                     # owner 2026-10-07: the objective goes to codex_builder whole (no decomposition into small tasks);
+direct_task_class: backend_api         # the harness audits it and the board (Opus + GPT manager) judges the output; rejections go back with feedback

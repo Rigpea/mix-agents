@@ -505,6 +505,15 @@ class ManagerAgent(BaseAgent):
             if resuming:
                 plan = Plan(tasks=checkpoint["plan"])
                 yield _ev(ctx, self.name, f"RESUME {obj_id}: {len(done)}/{len(plan.tasks)} tasks already accepted", {"plan": plan.tasks})
+            elif self.dept.direct_build:
+                # Direct build (owner's decision 2026-10-07, backend): the whole objective is ONE task for the department's builder
+                # (GPT via Codex in the worktree); no decomposition. The harness audits the result and the board judges it.
+                plan = Plan(tasks=[{"key": "build", "title": objective.strip().splitlines()[0][:100], "task_class": self.dept.direct_task_class,
+                                    "required_role": self.dept.default_worker_role, "prompt": objective, "depends_on": [],
+                                    "acceptance_criteria": ["the objective is delivered exactly as written, with tests for the behaviour it adds",
+                                                            "the harness test run passes and the backend audit has no material findings"]}])
+                plan_ag = Agreement("plan", "off", 0, [], "direct build: no decomposition")
+                yield _ev(ctx, self.name, f"DIRECT BUILD -> {self.dept.default_worker_role}: {plan.tasks[0]['title']}", {"plan": plan.tasks})
             else:
                 try:
                     plan, plan_ag = await self.board.decide_plan(objective, context, profile.max_tasks, task_id=obj_id, obj_id=obj_id)
@@ -588,11 +597,15 @@ class ManagerAgent(BaseAgent):
                             continue
                     else:
                         ev = None
-                    # 4. board sign-off: both managers approve the integrated result (two seats only; see Board.sign_off)
-                    try:
-                        approved, concerns, so_ag = await self.board.sign_off(objective, plan.tasks, done, ev, task_id=f"{obj_id}-signoff{replans + 1}", obj_id=obj_id)
-                    except RuntimeLimited as e:
-                        raise self._limited(e)
+                    # 4. board sign-off: both managers approve the integrated result (two seats only; see Board.sign_off).
+                    # A direct build with a single task was already judged whole by both managers in its review: no second vote.
+                    if self.dept.direct_build and len(plan.tasks) == 1:
+                        approved, concerns, so_ag = True, [], Agreement("sign_off", "off", 0, [], "direct build: the task review was the sign-off")
+                    else:
+                        try:
+                            approved, concerns, so_ag = await self.board.sign_off(objective, plan.tasks, done, ev, task_id=f"{obj_id}-signoff{replans + 1}", obj_id=obj_id)
+                        except RuntimeLimited as e:
+                            raise self._limited(e)
                     self._note_agreement(summary, so_ag)
                     if so_ag.outcome != "off":
                         yield _ev(ctx, self.name, f"SIGN-OFF {'approved' if approved else 'rejected'} [board {so_ag.human()}]"

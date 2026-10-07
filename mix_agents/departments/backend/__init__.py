@@ -48,6 +48,7 @@ def build() -> Department:
         reassign_chain={k: list(v or []) for k, v in cfg["reassign_chain"].items()}, evidence=cfg["evidence"],
         default_worker_role=cfg["default_worker_role"], escalation_roles=tuple(cfg["worker_roles"]),
         rubrics_dir=RUBRICS_DIR, min_rounds=int(cfg.get("min_rounds", 16)), min_task_cap_usd=float(cfg.get("min_task_cap_usd", 0.5)),
+        direct_build=bool(cfg.get("direct_build", False)), direct_task_class=str(cfg.get("direct_task_class", "backend_api")),
         prompt_fns={"decompose": P.decompose_prompt, "review": P.review_prompt, "replan": ENG.replan_prompt,
                     "worker": P.worker_prompt_with_feedback, "plan_review": ENG.ceo_plan_review_prompt,
                     "integration": ENG.ceo_integration_prompt},

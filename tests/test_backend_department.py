@@ -224,3 +224,38 @@ def test_contract_run_accepts_a_documented_400_for_a_valid_but_unknown_cursor(tm
         "    return {'items': page, 'next_cursor': str(page[-1]) if page and start + limit < len(ITEMS) else None}\n")
     r = schemathesis_run(tmp_path, "app.main:app", tmp_path / "spec.json", max_examples=15)
     assert r.get("skipped") is None and r["ok"] is True and r["failed"] == 0, r
+
+
+def test_direct_build_sends_the_whole_objective_to_the_builder_and_the_review_is_the_sign_off(tmp_path):
+    """Owner 2026-10-07: for backend the objective goes to codex_builder whole (no decomposition); the board judges the audited output."""
+    from mix_agents.agents.manager import Policy
+    from mix_agents.reliability.fakes import quiet_ceo
+    from mix_agents import settings
+    from tests.test_manager_loop import verdict
+    store = TaskStore()
+    codex = CodexBuilderFake("codex_builder", ["built the service with tests"])
+    manager = FakeRuntime("technical_manager", [verdict("accept", 0.95, "audited result meets the objective")])
+    from mix_agents.routing import NoEligibleCandidate
+    def no_api(*a, **k):
+        raise NoEligibleCandidate("no api workers in this test")        # the cheap screener and the auditor are unavailable: mechanical-only
+    fleet = FleetContext(router=type("R", (), {"cmap": type("C", (), {"capabilities": {}})(), "complete": no_api,
+                                               "guard": type("G", (), {"per_objective_cap": None, "per_task_cap": 0.25, "set_objective_cap": lambda *a, **k: None, "set_task_cap": lambda *a, **k: None})()})(),
+                         store=store, availability=RuntimeAvailability(store), telemetry=TelemetryStore(),
+                         runtimes={"codex_builder": codex, "technical_manager": manager})
+    policy = quiet_ceo(Policy.load(settings.CONFIG_DIR / "policies.yaml"))
+    director = build_fleet_director(fleet, policy=policy)
+
+    async def run():
+        runner = InMemoryRunner(agent=director, app_name="t")
+        s = await runner.session_service.create_session(app_name="t", user_id="u")
+        req = {"objective": "Add GET /health returning {status: ok} with a test", "department": "backend", "sandbox_temp": True, "profile": "small"}
+        msg = types.Content(role="user", parts=[types.Part(text=json.dumps(req))])
+        events = [e async for e in runner.run_async(user_id="u", session_id=s.id, new_message=msg)]
+        s = await runner.session_service.get_session(app_name="t", user_id="u", session_id=s.id)
+        return [p.text for e in events for p in (e.content.parts if e.content else []) if p.text], s.state["objective_result"]
+    texts, r = asyncio.run(run())
+    assert r["status"] == "succeeded", r
+    assert list(r["tasks"]) == ["build"] and r["tasks"]["build"]["role"] == "codex_builder" and r["tasks"]["build"]["attempts"] == 1
+    assert any(t.startswith("DIRECT BUILD -> codex_builder") for t in texts) and not any(t.startswith("PLAN ") for t in texts)
+    assert len(manager.prompts) == 1 and "Task:" in manager.prompts[0]          # one joint review (here single seat), no decompose, no sign-off call
+    assert codex.kws[0]["allowed_tools"] == ["workspace_write"] and "Codex" not in (r.get("message") or "")
