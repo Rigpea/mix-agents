@@ -877,3 +877,21 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   guidelines is, so scope stays `all`. Coding/debugging/long suites started
   in five parallel processes (one per arm) instead of overnight; first
   real-repo objective started on ~/Desktop/board-trial (ledger library).
+- **2026-10-07 14:20** **First real-repo objective (~/Desktop/board-trial, ledger
+  library, small profile): 2 of 3 tasks accepted, objective failed on the
+  third; two fixes.** The importer task showed the board working: Opus
+  accepted attempt 1, GPT rejected (required header not enforced), Opus
+  reconsidered ("the other reviewer is right, and the problem is worse than
+  I said"), attempt 2 accepted by both. The failure was a planning defect
+  both managers agreed on in one round: "export both from __init__.py" sat
+  in the test_writing task, whose non-test edits the harness reverts by
+  rule (decision 2026-10-01). Fable diagnosed exactly that at attempts 5
+  and 7 but the loop could only retry; 8 attempts, then the attempt cap.
+  Fixes: (1) scope rule in the decompose and reconcile prompts (test tasks
+  touch tests/ only; exports and wiring belong to an implementation task
+  the test task depends on); (2) the CEO's guidance may end with a JSON
+  `new_tasks` line; the Manager adds them, makes the stuck task depend on
+  them and defers it (DEFER event) instead of retrying; unit-tested;
+  objective resumed with the fix. Also this afternoon: coding/debugging/long
+  suites in five parallel processes, 23/23 runs passing so far across arms;
+  Codex window 5% after ~130 calls.
