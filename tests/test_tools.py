@@ -179,3 +179,15 @@ def test_run_command_timeout_is_clamped_and_never_crashes(sb):
     assert "hi" in out
     out = tr.call("run_command", json.dumps({"command": "python ok.py", "timeout_s": -5}))
     assert "hi" in out
+
+
+def test_pytest_counts_fall_back_to_progress_glyphs_when_quiet_hides_the_summary(sb):
+    """A project whose addopts already has -q plus our -q prints only dots (measured 2026-10-07, first real repo)."""
+    from mix_agents.tools.worker_tools import ToolRunner
+    tr = ToolRunner(sb, allowed={"run_command"})
+    tr._parse_pytest("..........                                                               [100%]")
+    assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (10, 10, 0)
+    tr._parse_pytest("tests/test_a.py ..F.                                                     [ 50%]\ntests/test_b.py E.                [100%]")
+    assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (16, 14, 2)
+    tr._parse_pytest("3 passed, 1 failed in 0.1s")                 # a summary line still wins; glyph lines are ignored then
+    assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (20, 17, 3)

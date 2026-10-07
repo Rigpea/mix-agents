@@ -21,6 +21,7 @@ MAX_SEARCH_HITS = 60
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", ".mypy_cache", ".pytest_cache", ".ruff_cache", "dist", "build"}
 MAX_OUTPUT = 12_000
 _PYTEST_SUMMARY = re.compile(r"(?:(\d+) passed)?(?:,\s*)?(?:(\d+) failed)?(?:,\s*)?(?:(\d+) error)?")
+_PROGRESS_LINE = re.compile(r"^(?:[\w./\\-]+\.py\s+)?([.FEsxX]+)\s+\[\s*\d+%\]$")   # "tests/test_x.py ..F [ 60%]" or ".......... [100%]"
 
 WORKER_TOOL_SPECS: list[dict[str, Any]] = [
     {"type": "function", "function": {"name": "list_files", "description": "List files under a directory in the workspace (relative path, '.' for root).",
@@ -200,12 +201,22 @@ class ToolRunner:
         self.stats.last_test_output = out[-2000:]
         passed = sum(int(m) for m in re.findall(r"(\d+) passed", out))
         failed = sum(int(m) for m in re.findall(r"(\d+) failed", out)) + sum(int(m) for m in re.findall(r"(\d+) error", out))
+        if passed + failed == 0:
+            # No summary line: pytest at verbosity -2 (a project's addopts "-q" plus our "-q") prints only the progress glyphs
+            # (measured 2026-10-07 on the first real repo: "..........  [100%]" was read as 0 tests and a finished task was rejected
+            # eight times). Count the glyphs on progress lines instead: . passed, F/E failed, s/x/X skipped or xfail (not counted).
+            for line in out.splitlines():
+                m = _PROGRESS_LINE.match(line.strip())
+                if m:
+                    glyphs = m.group(1)
+                    passed += glyphs.count(".")
+                    failed += glyphs.count("F") + glyphs.count("E")
         self.stats.tests_executed += passed + failed
         self.stats.tests_passed += passed
         self.stats.tests_failed += failed
 
 
-def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str = "python -m pytest -q -p no:cacheprovider",
+def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str = "python -m pytest -q -v -p no:cacheprovider",
                      timeout_s: int = 120) -> dict:
     """Objective evidence for the reviewer, independent of what the agent claims: changed files, diff, and a
     pytest run executed by us in the sandbox (only if test files exist). Counters from the agent's own tool
