@@ -156,7 +156,7 @@ function summary(st) {
 function board(st) {
   const b = st.board || { by_stage: [], recent: [] };
   if (!b.by_stage.length) { $("board").innerHTML = `<div class="empty">no joint decisions recorded (single seat configured, or none yet)</div>`; return; }
-  const cls = o => o === "unanimous" ? "ok" : o === "arbitrated" ? "bad" : "";
+  const cls = o => o === "unanimous" || o === "resolved_by_experiment" ? "ok" : o === "arbitrated" ? "bad" : "";
   $("board").innerHTML = `<table><tr><th>stage</th><th>outcome</th><th class="num">decisions</th><th class="num">avg rounds</th></tr>` +
     b.by_stage.map(r => `<tr><td>${esc(r.stage)}</td><td class="${cls(r.outcome)}">${esc(r.outcome)}</td><td class="num">${r.n}</td><td class="num">${(r.avg_rounds ?? 0).toFixed(1)}</td></tr>`).join("") +
     `</table><div style="margin-top:8px">` + b.recent.map(r => `<div><span class="tag">${esc(r.stage)}</span> <span class="${cls(r.outcome)}">${esc(r.outcome)}</span>` +

@@ -933,3 +933,21 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   sign-offs, 0 single-vendor). Chat Q&A on an attached repo fixed the same
   afternoon (answer from the files; board sees the files; receipts
   isolated per prompt). Ready for daily use.
+- **2026-10-07 15:20** **Disputes: disagreements settled by experiment (owner's
+  direction).** A review split that survives the reconsider round now runs
+  the scientific protocol in `agents/disputes.py`: each seat states one
+  falsifiable claim about the work plus a small pytest proof and a
+  prediction; the judge (Fable, else any chair) validates or amends the
+  designs; the harness runs them in the sandbox (`_dispute/`, removed
+  afterwards, workspace unchanged); the judge concludes from the raw
+  results and gives the verdict (`tier=experiment`, outcome
+  `resolved_by_experiment`). Every dispute is a lab record in
+  `state/local/disputes.jsonl` (`fleet.py disputes`): question, hypotheses,
+  procedure, experiments with outcomes vs predictions, conclusion,
+  resolution and the output that settled it. Inconclusive -> chairs as
+  before. Plan and answer splits stay with the chairs (no runnable artefact);
+  sign-off splits too for now (the integration run is already an
+  experiment). The decision log now also keeps first-round positions and
+  who changed their mind after reconsidering, so "who was right" can be
+  measured. Why: 18 of 70 real reviews split on first reading; argument
+  resolved them, but the record could not say on what evidence.

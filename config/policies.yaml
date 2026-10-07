@@ -111,6 +111,15 @@ consensus:
   max_rounds: 2                 # reconcile exchanges before the chairs arbitrate
   strict: false
   codex_turns_per_objective: 30 # hard local cap on Codex seat calls per objective; the only Codex window is weekly
+  # Disputes (owner 2026-10-07): a review split that survives the reconsider round is settled by experiment, not argument.
+  # Each seat states one falsifiable claim + a small pytest proof with its prediction; the judge validates the designs; the
+  # harness runs them in the sandbox (under _dispute/, removed afterwards); the judge concludes from the results and gives the
+  # verdict. Full lab record in state/local/disputes.jsonl (fleet.py disputes). Inconclusive -> the chairs arbitrate as before.
+  disputes:
+    enabled: true
+    stages: [evaluate]          # sign_off disputes stay with the chairs for now (integration evidence is already a run)
+    judge: technical_ceo        # falls back to any available chair
+    experiment_timeout_s: 120
 
 # Runtime call timeouts (owner 2026-10-07: generous; on timeout diagnose, repair, retry once; see providers/guarded.py).
 runtime_timeouts:

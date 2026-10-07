@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,6 +41,10 @@ class ConsensusPolicy:
     max_rounds: int = 2
     strict: bool = False
     codex_turns_per_objective: int = 30
+    disputes_enabled: bool = True          # settle surviving review splits by experiment (agents/disputes.py)
+    dispute_stages: list[str] = field(default_factory=lambda: ["evaluate"])
+    dispute_judge: str = "technical_ceo"
+    dispute_timeout_s: int = 120
 
     @classmethod
     def load(cls, path: Path) -> "ConsensusPolicy":
@@ -49,7 +54,11 @@ class ConsensusPolicy:
                    managers=list(seats.get("managers") or ["technical_manager", "codex_manager"]),
                    chairs=list(seats.get("chairs") or ["technical_ceo", "codex_chair"]),
                    tie_breaker=str(d.get("tie_breaker", "technical_ceo")), max_rounds=int(d.get("max_rounds", 2)),
-                   strict=bool(d.get("strict", False)), codex_turns_per_objective=int(d.get("codex_turns_per_objective", 30)))
+                   strict=bool(d.get("strict", False)), codex_turns_per_objective=int(d.get("codex_turns_per_objective", 30)),
+                   disputes_enabled=bool((d.get("disputes") or {}).get("enabled", True)),
+                   dispute_stages=list((d.get("disputes") or {}).get("stages") or ["evaluate"]),
+                   dispute_judge=str((d.get("disputes") or {}).get("judge", "technical_ceo")),
+                   dispute_timeout_s=int((d.get("disputes") or {}).get("experiment_timeout_s", 120)))
 
 
 @dataclass
@@ -402,8 +411,10 @@ class Board:
                 t["prompt"] = t["prompt"] + f"\n\nBoard guidance for this plan:\n{g}"
 
     # ---- 2. evaluate -------------------------------------------------------------------------------------------------
-    async def evaluate(self, review_prompt: str, *, task_id: str, obj_id: str):
-        """-> (Verdict, Agreement). Both managers review the same evidence; both must accept."""
+    async def evaluate(self, review_prompt: str, *, task_id: str, obj_id: str, sandbox_root: str | None = None,
+                       context_files: dict[str, str] | None = None):
+        """-> (Verdict, Agreement). Both managers review the same evidence; both must accept. A split that survives the reconsider
+        round is settled by experiment when a sandbox exists (Board._dispute), else by the chairs."""
         from mix_agents.agents.manager import Verdict
         managers, dropped = self.seats("managers", obj_id)
         if not managers:
@@ -431,6 +442,7 @@ class Board:
                                                         subject=_subject_of(review_prompt), positions={ok: self._vdict(verdicts[ok])},
                                                         final=self._vdict(verdicts[ok])), task_id=task_id, obj_id=obj_id)
         rounds = 0
+        first = {r: self._vdict(verdicts[r]) for r in (lead, peer)}       # positions before any reconsideration (who changed their mind)
         if self._split(verdicts[lead], verdicts[peer]):
             rounds = 1
             own = {r: self._vdict(verdicts[r]) for r in (lead, peer)}
@@ -443,10 +455,26 @@ class Board:
                     pass
         if not self._split(verdicts[lead], verdicts[peer]):
             merged = self._merge_verdicts(verdicts[lead], verdicts[peer])
+            positions = {lead: self._vdict(verdicts[lead]), peer: self._vdict(verdicts[peer])}
+            if rounds:
+                positions["first_round"] = first
+                changed = [r for r in (lead, peer) if (first[r]["verdict"] == "accept") != (positions[r]["verdict"] == "accept")]
+                positions["changed_mind"] = changed
             return merged, self._record(Agreement("evaluate", "unanimous", rounds, [lead, peer], subject=_subject_of(review_prompt),
-                                                  positions={lead: self._vdict(verdicts[lead]), peer: self._vdict(verdicts[peer])},
-                                                  final=self._vdict(merged)), task_id=task_id, obj_id=obj_id)
+                                                  positions=positions, final=self._vdict(merged),
+                                                  note=(f"{', '.join(changed)} changed position after reconsidering" if rounds and changed else "")),
+                                        task_id=task_id, obj_id=obj_id)
         a, b = self._vdict(verdicts[lead]), self._vdict(verdicts[peer])
+        if self.policy.disputes_enabled and "evaluate" in self.policy.dispute_stages and sandbox_root:
+            resolved = await self._dispute(review_prompt, {lead: verdicts[lead], peer: verdicts[peer]}, sandbox_root, context_files,
+                                           task_id=task_id, obj_id=obj_id)
+            if resolved is not None:
+                v, dispute_id, supported, resolved_argument = resolved
+                v.new_tasks = v.new_tasks or verdicts[lead].new_tasks or verdicts[peer].new_tasks
+                return v, self._record(Agreement("evaluate", "resolved_by_experiment", rounds + 1, [lead, peer],
+                                                 f"dispute {dispute_id}: evidence supported {supported}; {resolved_argument[:160]}",
+                                                 subject=_subject_of(review_prompt), positions={lead: a, peer: b, "dispute_id": dispute_id},
+                                                 final=self._vdict(v)), task_id=task_id, obj_id=obj_id)
         decision, note = await self._chair_arbitration(lambda c: arbitrate_verdict_prompt(review_prompt, a, b), lambda t: Verdict.parse(t, tier="chair"),
                                                        task_id=f"{task_id}-arbitrate", task_class="review_arbitration", obj_id=obj_id,
                                                        agree=lambda x, y: (x.verdict == "accept") == (y.verdict == "accept"))
@@ -456,6 +484,95 @@ class Board:
         v.new_tasks = v.new_tasks or verdicts[lead].new_tasks or verdicts[peer].new_tasks
         return v, self._record(Agreement("evaluate", "arbitrated", rounds, [lead, peer], note, subject=_subject_of(review_prompt),
                                          positions={lead: a, peer: b}, final=self._vdict(v)), task_id=task_id, obj_id=obj_id)
+
+    async def _dispute(self, review_prompt: str, verdicts: dict, sandbox_root: str, context_files: dict[str, str] | None, *,
+                       task_id: str, obj_id: str | None):
+        """Hypotheses -> judge's design review -> harness runs the experiments -> judge concludes -> verdict. Returns
+        (Verdict, dispute_id, supported_role, resolved_argument) or None when inconclusive / not possible (chairs then arbitrate).
+        The whole procedure is written to the dispute log whatever the outcome."""
+        import asyncio as _a
+        from mix_agents.agents.disputes import (DisputeLog, DisputeRecord, ExperimentResult, Hypothesis, hypothesis_prompt,
+                                                judge_design_prompt, judge_results_prompt, new_dispute_id, parse_hypothesis, run_experiment)
+        from mix_agents.agents.manager import Verdict
+        from pathlib import Path
+        roles = list(verdicts)
+        lead, peer = roles[0], roles[1]
+        chairs, _dropped = self.seats("chairs", obj_id)
+        judge = self.policy.dispute_judge if self.policy.dispute_judge in chairs else (chairs[0] if chairs else None)
+        if judge is None:
+            return None
+        t0 = time.monotonic()
+        rec = DisputeRecord(id=new_dispute_id(), stage="evaluate", objective_id=obj_id, task_id=task_id,
+                            question={"subject": _subject_of(review_prompt).get("task", ""), "verdicts": {r: self._vdict(v) for r, v in verdicts.items()}})
+        log = DisputeLog()
+        try:
+            # 1. hypotheses, in parallel
+            own = {r: self._vdict(v) for r, v in verdicts.items()}
+            texts = await self._ask_both([lead, peer], [hypothesis_prompt(review_prompt, own[lead], own[peer], context_files),
+                                                        hypothesis_prompt(review_prompt, own[peer], own[lead], context_files)],
+                                         task_id=f"{task_id}-dispute-h", task_class="dispute_hypothesis", obj_id=obj_id)
+            hyps: dict[str, Hypothesis] = {}
+            for role, text in zip((lead, peer), texts):
+                h = parse_hypothesis(role, text)
+                if h is not None:
+                    hyps[role] = h
+            rec.hypotheses = {r: h.__dict__ for r, h in hyps.items()}
+            if not hyps:
+                rec.conclusion = {"supported": "neither", "reasoning": "no seat produced a runnable hypothesis"}
+                rec.resolution = {"outcome": "inconclusive"}
+                return None
+            # 2. design review by the judge
+            subject = review_prompt[:6000]
+            jt = await self._ask(judge, judge_design_prompt(subject, hyps, context_files), task_id=f"{task_id}-dispute-design", task_class="dispute_design", obj_id=obj_id)
+            try:
+                design = _json(jt)
+            except ValueError:
+                design = {r: {"valid": True, "reason": "judge's answer unparseable; design accepted as written"} for r in hyps}
+            review = {}
+            for role, h in list(hyps.items()):
+                d = design.get(role) or {}
+                valid = _truthy(d.get("valid", True))
+                review[role] = {"valid": valid, "reason": str(d.get("reason") or "")}
+                if valid and str(d.get("amended_code") or "").strip():
+                    h.code = str(d["amended_code"]); review[role]["amended"] = True
+                if not valid:
+                    hyps.pop(role)
+            rec.procedure = {"judge": judge, "design_review": review,
+                             "run_command": f"python -m pytest -q -v -p no:cacheprovider _dispute/<test>  (in the task sandbox; _dispute/ removed afterwards)"}
+            if not hyps:
+                rec.conclusion = {"supported": "neither", "reasoning": "the judge rejected every experiment: " + "; ".join(f"{r}: {v['reason']}" for r, v in review.items())}
+                rec.resolution = {"outcome": "inconclusive"}
+                return None
+            # 3. run the experiments (harness, sandbox, sequential: they share the workspace)
+            loop = _a.get_running_loop()
+            results: list[ExperimentResult] = []
+            for h in hyps.values():
+                r = await loop.run_in_executor(None, lambda h=h: run_experiment(Path(sandbox_root), h, timeout_s=self.policy.dispute_timeout_s))
+                results.append(r)
+            rec.experiments = [r.__dict__ for r in results]
+            if all(r.outcome == "error" for r in results):
+                rec.conclusion = {"supported": "neither", "reasoning": "no experiment could run: " + " | ".join(r.exit_text[-200:] for r in results)}
+                rec.resolution = {"outcome": "inconclusive"}
+                return None
+            # 4. the judge concludes from the results
+            ct = await self._ask(judge, judge_results_prompt(subject, hyps, results, own), task_id=f"{task_id}-dispute-verdict", task_class="dispute_verdict", obj_id=obj_id)
+            try:
+                c = _json(ct)
+                v = Verdict.parse(json.dumps(c.get("verdict") or {}), tier="experiment")
+            except ValueError as e:
+                rec.conclusion = {"supported": "neither", "reasoning": f"judge's conclusion unparseable: {e}"}
+                rec.resolution = {"outcome": "inconclusive"}
+                return None
+            supported = str(c.get("supported") or "neither")
+            rec.conclusion = {"supported": supported, "reasoning": str(c.get("reasoning") or "")}
+            rec.resolution = {"outcome": "resolved_by_experiment", "verdict": self._vdict(v), "resolved_argument": str(c.get("resolved_argument") or "")}
+            return v, rec.id, supported, str(c.get("resolved_argument") or rec.conclusion["reasoning"])
+        finally:
+            rec.duration_s = round(time.monotonic() - t0, 1)
+            try:
+                log.write(rec)
+            except Exception:  # noqa: BLE001
+                pass
 
     @staticmethod
     def _split(a, b) -> bool:

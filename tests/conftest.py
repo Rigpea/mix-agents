@@ -78,5 +78,6 @@ def _decisions_log_in_tmp(tmp_path_factory):
     """Board decision logs written by fakes and scenarios go to a temp file, never to state/local/board_decisions.jsonl."""
     import os
     os.environ["MIX_DECISIONS_PATH"] = str(tmp_path_factory.mktemp("decisions") / "board_decisions.jsonl")
+    os.environ["MIX_DISPUTES_PATH"] = str(tmp_path_factory.mktemp("disputes") / "disputes.jsonl")
     yield
-    os.environ.pop("MIX_DECISIONS_PATH", None)
+    os.environ.pop("MIX_DECISIONS_PATH", None); os.environ.pop("MIX_DISPUTES_PATH", None)

@@ -6,6 +6,7 @@
   uv run python scripts/fleet.py objective "Add X with tests" [--repo /path] [--temp]
   uv run python scripts/fleet.py schedule [--once]           # resume queued / waiting_runtime work
   uv run python scripts/fleet.py decisions [--last N] [--objective ID] [--stage plan|evaluate|sign_off|answer]   # every board evaluation, in full
+  uv run python scripts/fleet.py disputes [--last N] [--objective ID]   # disagreements settled by experiment: hypotheses, procedure, results, conclusion
   uv run python scripts/fleet.py report [--task-class X]     # measured success / cost / latency per model
   uv run python scripts/fleet.py eval --capability coding_worker [--models a,b] [--tasks id1,id2]
   uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
@@ -106,6 +107,18 @@ def cmd_decisions(a: argparse.Namespace) -> int:
     for d in rows:
         print(describe(d)); print()
     print(f"{len(rows)} decisions shown; file: {DecisionLog().path}")
+    return 0
+
+
+def cmd_disputes(a: argparse.Namespace) -> int:
+    """Disagreements settled by experiment: hypotheses, judge's design review, runs, raw results, conclusion (state/local/disputes.jsonl)."""
+    from mix_agents.agents.disputes import DisputeLog, describe
+    rows = DisputeLog().read(last=a.last, objective_id=a.objective)
+    if not rows:
+        print("no disputes recorded yet (file: state/local/disputes.jsonl)"); return 0
+    for d in rows:
+        print(describe(d)); print()
+    print(f"{len(rows)} disputes shown; file: {DisputeLog().path}")
     return 0
 
 
@@ -490,6 +503,7 @@ def main() -> int:
     ln = sub.add_parser("learn"); ln.set_defaults(fn=cmd_learn)
     dc = sub.add_parser("decisions"); dc.add_argument("--last", type=int, default=20); dc.add_argument("--objective"); dc.add_argument("--stage")
     dc.set_defaults(fn=cmd_decisions)
+    dp = sub.add_parser("disputes"); dp.add_argument("--last", type=int, default=10); dp.add_argument("--objective"); dp.set_defaults(fn=cmd_disputes)
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
     im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)
     rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)

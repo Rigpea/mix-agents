@@ -431,7 +431,8 @@ class ManagerAgent(BaseAgent):
         if screened is not None and self.policy.review_auto_accept == "evidence" and evidence_backed(evidence):
             screened.tier = "evidence"                # facts the harness measured agree with the screener: Opus not needed
             return screened
-        v, ag = await self.board.evaluate(self.dept.prompt_fns["review"](task, output, attempt, evidence), task_id=task_id, obj_id=obj_id)
+        v, ag = await self.board.evaluate(self.dept.prompt_fns["review"](task, output, attempt, evidence), task_id=task_id, obj_id=obj_id,
+                                          sandbox_root=task.get("sandbox"), context_files=(evidence or {}).get("context_files"))
         if ag.outcome not in ("off",):
             v.tier = f"board/{ag.outcome}"               # printed in the REVIEW line and recorded per decision by the board
         if screened is not None and screened.new_tasks and not v.new_tasks:

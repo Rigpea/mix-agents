@@ -232,6 +232,9 @@ comment for `MIX_ALLOW_OPENAI_API_FALLBACK` (already present), guide PDF regener
 4. Banked resets stay manual (recommended).
 
 ## 5. Status
+2026-10-07 15:20: disputes by experiment live (hypothesis, judge-validated proof, harness run, judged conclusion, lab
+record in state/local/disputes.jsonl, `fleet.py disputes`).
+
 2026-10-07 14:35: in daily use. Board live (plan / evaluate / sign-off / answers), timeouts with diagnosis and repair,
 every evaluation logged (`fleet.py decisions`), first real-repo objective succeeded after three pipeline fixes, Q&A suite 21/21 on
 all arms, coding suites 37/37 so far across arms, Codex window 6% used. Remaining measurement: finish the coding/long suites,
