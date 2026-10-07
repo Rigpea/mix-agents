@@ -1,6 +1,6 @@
 # Mix-Agents Architecture (living decision record)
 
-Last updated: 2026-09-30. Keep this file current; it is the memory that
+Last updated: 2026-10-07. Keep this file current; it is the memory that
 survives between Claude Code sessions. Append decisions with a date.
 
 ## 1. Objective
@@ -794,3 +794,45 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   reasoning_details not replayed on tool turns, a shared task id letting the
   per-task cap inherit earlier spend), each fixed and caveated. New rule: prove
   the harness on a trivial task before judging a new model.
+- **2026-10-07** **GPT via Codex: plan written, facts verified, no code yet.**
+  Owner has a ChatGPT Pro ($100) plan; the login on this machine reads
+  `plan_type: prolite`, one weekly usage window (0% used, resets
+  2026-10-14), two banked resets. Integration path: the `openai-codex`
+  Python SDK (bundles codex-cli 0.160.1, reuses the ChatGPT login, exposes
+  `account/rateLimits/read` with `resets_at`, so the limit probe is free and
+  service-supplied). Design: a `CodexRuntime` with the `ClaudeRuntime`
+  contract, a per-role runtime list (Claude first, Codex when Claude is
+  limited), mandatory turn caps because the only window is weekly, and two
+  benchmark arms (gpt-6.1-sol, gpt-6-astra) before any routing change.
+  Decisions requested from the owner in `docs/codex-runtime/PLAN.md` §4.
+- **2026-10-07** **Owner's direction: Claude and Codex decide together.** Every
+  prompt goes to the top tier; the two vendors' managers must agree on the
+  task breakdown before workers start, must both accept each worker output,
+  and must both sign off the final result; the CEO tier (Fable + GPT-6 Astra,
+  Fable last word) arbitrates splits. Single-vendor decisions only when the
+  other vendor is usage-limited, recorded as such. Protocol, degraded modes
+  and knobs in `docs/codex-runtime/PLAN.md` §1a; cost in allowance to be
+  measured with a `consensus` benchmark arm, not assumed.
+- **2026-10-07** **Board built: Codex seats + joint decisions live.** Owner
+  confirmed scope `all`, the model map (gpt-6.1-sol high as manager seat,
+  gpt-6-astra xhigh as chair seat) and an 80% local cap on the Codex weekly
+  window. `providers/codex_runtime.py` (openai-codex SDK, ChatGPT login,
+  free limit reads, cap enforced before the first turn), `agents/board.py`
+  (plan: both managers draft, alternate reconcile up to 2 rounds, chairs
+  arbitrate, Fable tie-breaks; evaluate: both review, one reconsider round,
+  chairs; sign-off: both approve the integrated result or the Manager
+  re-plans on the concerns; answers: both check the cheap draft), wired into
+  `agents/manager.py`, `entry/chat.py`, `orchestrator/app.py` (runtimes from
+  `capabilities.yaml`), `scripts/fleet.py status` (Codex window), bench arms
+  `gpt_direct`/`gpt_astra_direct`, report and learner. Every decision is a
+  telemetry row (`runtime_kind=board`, outcome unanimous | arbitrated |
+  single_vendor, rounds). With one seat configured nothing changes (existing
+  tests keep their call counts). Live: one tool-less GPT-6.1 Sol call, 5.7 s.
+  Not yet measured: pass rate and allowance cost of the board vs the old
+  pipeline; next step is a suite with `--arms fleet,gpt_direct,gpt_astra_direct`.
+- **2026-10-07** **Hard cap raised to $15 and made monthly.** The $5 cap set
+  on day one was all-time and had been exceeded by the benchmarks ($6.84
+  recorded, matching OpenRouter's $6.85 all-time usage to the cent; account
+  balance $43.15). Owner's decision: `MIX_BUDGET_HARD_CAP_USD=15.00` per
+  calendar month (`BudgetGuard(window="month")`, default), aligned with the
+  gateway's monthly per-key caps. Per-task and per-objective caps unchanged.

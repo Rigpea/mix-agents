@@ -175,3 +175,46 @@ Fleet-relevant models (USD per 1M in/out, ctx):
   cache_read_input_tokens, cache_creation_input_tokens}`, `total_cost_usd`
   (client estimate), `model_usage`, `session_id`, `num_turns`, `is_error`,
   `api_error_status`.
+
+## Codex (ChatGPT subscription runtime, GPT models) — verified 2026-10-07
+
+Plan: `docs/codex-runtime/PLAN.md`. Facts read live from the owner's machine; nothing from memory.
+
+- Login: `~/.codex/auth.json` has `auth_mode: chatgpt` and no OpenAI API key. `account/read` returns
+  `plan_type: prolite`, `type: chatgpt`, `ordinary_usage_allowed: true`. The SDK's `PlanType` enum lists
+  `pro`, `prolite`, `promax`; `prolite` is the $100/month Pro tier (TechCrunch 2026-04-09: "$100 Pro plan,
+  5x the Codex usage of Plus").
+- Usage limits (`account/rateLimits/read`, 2026-10-07 11:27): a single window, `window_duration_mins: 10080`
+  (weekly), `used_percent: 0`, `resets_at: 1791991669` (2026-10-14 11:27 local). No five-hour window on this
+  plan. `spend_control_reached: false`; credits balance 0 (no overage credits bought). Two banked
+  "Full reset" credits are available (`account/rateLimitResetCredits`); never consume them automatically.
+  `account/rateLimits/updated` is pushed when limits change. Error codes on a failed turn
+  (`TurnResult.error.codex_error_info`): `usageLimitExceeded`, `rateLimitExceeded`, `serverOverloaded`,
+  `contextWindowExceeded`, `unauthorized`, `sandboxError`, ...
+- Models (Codex catalogue `~/.codex/models_cache.json`, fetched 2026-10-07 by client 0.162.0): `gpt-6.1-sol`
+  (latest workhorse, default effort low), `gpt-6-astra` (frontier, default medium), `gpt-6-sol` (previous
+  workhorse), `gpt-6-luna` (fast/affordable), `gpt-5.6-sol/terra/luna` (older), `gpt-5.5` (legacy, **retires
+  2026-10-14**). Reasoning efforts `low|medium|high|xhigh|max`, `ultra` on Sol/Astra/5.6. Context window 272k.
+- Local installs: on 2026-10-07 the npm `@openai/codex@0.128.0` binary and the Codex desktop app were found removed (macOS XProtect trashed stale Codex builds after OpenAI revoked their signing certificates following the Axios supply-chain incident, mid-2026; a false positive on old builds, not malware in Codex). Fixed the same day: `npm install -g @openai/codex@latest` -> `codex-cli 0.160.1`, signed `Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)`, `codex login status` = "Logged in using ChatGPT". The desktop app is gone and was not reinstalled (the fleet does not need it);
+  `~/.codex/config.toml` names `gpt-5.4`, which is no longer in the catalogue. Neither matters for the
+  fleet: the Python SDK `openai-codex` 0.160.1 (PyPI, 2026-10-05, Python >= 3.10, Apache-2.0) bundles
+  `codex-cli 0.160.1` (`openai_codex_cli_bin`) and reuses the existing Codex login. Verified in a scratch
+  venv: `Codex().account()` and `account/rateLimits/read` succeed without a model call.
+- SDK surface: `Codex(CodexConfig(codex_bin, cwd, env, config_overrides))`, `thread_start(model, cwd,
+  sandbox, approval_mode, ephemeral, developer_instructions, base_instructions)`, `Thread.run(input, effort,
+  model, sandbox, output_schema) -> TurnResult{status, error, final_response, items, usage.total{input_tokens,
+  cached_input_tokens, output_tokens, reasoning_output_tokens}}`, `Thread.turn()` (streaming handle),
+  `codex.models()`, `codex.account()`. `Sandbox`: `read_only | workspace_write | full_access`.
+  `ApprovalMode`: `deny_all | auto_review`. Raw JSON-RPC: `codex._client.request(method, params,
+  response_model=...)`. The CLI equivalent is `codex exec --json` (events `thread.started`, `turn.completed`
+  with `usage`, `turn.failed`, `item.*`; flags `-C`, `--sandbox`, `--ephemeral`, `--skip-git-repo-check`,
+  `--output-schema`, `-o`), but it does not expose rate-limit data; the app-server/SDK does.
+- Policy: paid OpenAI API fallback stays OFF (`MIX_ALLOW_OPENAI_API_FALLBACK=false`); the adapter must strip
+  `OPENAI_API_KEY` / `CODEX_API_KEY` from the subprocess environment. Nominal cost: Codex reports none;
+  tokens are recorded, dollars are not.
+- **Adapter live (2026-10-07):** `mix_agents/providers/codex_runtime.py` (`CodexRuntime`, same contract as `ClaudeRuntime`;
+  `openai-codex==0.160.1` pinned). Live smoke through the ChatGPT login (gpt-6.1-sol, effort high, tool-less "Reply OK"):
+  5.7 s, 15,891 input tokens (12,288 cached), 5 output tokens, weekly window 0% before and after (integer-percent resolution),
+  plan_type prolite, 2 banked resets. The adapter reads `account/rateLimits/read` before the first turn and after every turn
+  (free), applies the owner's 80% weekly cap locally (`RuntimeLimited(limit_type="weekly_cap")`), and strips
+  `OPENAI_API_KEY`/`CODEX_API_KEY` from the subprocess unless `MIX_ALLOW_OPENAI_API_FALLBACK=true`.

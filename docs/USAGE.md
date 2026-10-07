@@ -10,6 +10,7 @@ caps every dollar. Everything below is measured, not assumed; see `docs/report/i
 cd ~/Desktop/mix-agents
 uv sync                                   # Python deps (Google ADK, Claude Agent SDK, FastAPI)
 claude --version                          # Claude Code must be installed and logged in (subscription, no API key)
+codex login status                        # Codex (ChatGPT plan) must be logged in too: the GPT seats on the board use it
 cp .env.example .env                      # then store keys WITHOUT pasting them into a terminal or chat:
 scripts/store_secret.sh OPENROUTER_KEY_CODING   # copies the key from your clipboard into .env and clears the clipboard
 ```
@@ -22,13 +23,29 @@ Fable/Opus/Sonnet come from Claude Code. If one is present in your shell, run co
 Budget caps live in `.env` and are enforced locally before every call:
 
 ```
-MIX_BUDGET_HARD_CAP_USD=5.00            # total API spend (ledger is the source of truth)
+MIX_BUDGET_HARD_CAP_USD=15.00           # API spend per calendar month (ledger is the source of truth; was $5 all-time until 2026-10-07)
 MIX_BUDGET_PER_OBJECTIVE_CAP_USD=1.00   # per build request
 MIX_BUDGET_PER_TASK_CAP_USD=0.25        # per worker task
 ```
 
 Gateway caps: `uv run python scripts/openrouter_admin.py list` / `setlimit mix-agents-coding 10`. Nothing can spend
 past either cap; a capped objective stops with a resumable id and a receipt.
+
+## 1b. The board: Claude and Codex decide together (since 2026-10-07)
+
+Every prompt is decided by two model families. The managers (Opus via Claude Code, GPT-6.1 Sol via Codex) must agree on
+the task plan before any worker starts, must both accept each worker output, and must both sign off the integrated result;
+the chairs (Fable, GPT-6 Astra) arbitrate splits and Fable has the last word. Questions are checked by both managers after
+the cheap draft. Workers never decide anything. `config/policies.yaml` `consensus:` holds the knobs (`scope: all | builds`,
+`max_rounds`, `strict`, `codex_turns_per_objective`); `config/capabilities.yaml` `runtimes:` names the seats and the Codex
+window cap (80% of the weekly window, owner's decision).
+
+- If one vendor is usage-limited (or the Codex cap is reached) the decision is taken by the other and recorded as
+  `single_vendor`; `strict: true` waits instead. With no Codex seat configured the pipeline behaves exactly as before.
+- Receipts print a `board` line per prompt (`plan=unanimous, review=unanimous, sign_off=arbitrated ...`); objective replies
+  list the board outcomes; `fleet.py status` shows the Codex weekly window, the local cap and banked resets (never consumed
+  automatically).
+- Benchmark: `fleet.py bench --arms fleet,gpt_direct,gpt_astra_direct ...` measures GPT alone next to the board pipeline.
 
 ## 2. Daily use: the chat entry point
 

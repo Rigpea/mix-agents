@@ -25,6 +25,12 @@ policy), C (report page + provider health), D (continuous `improve` loop).
 - `uv run python scripts/fleet.py bench|learn|improve|report-build`: measure,
   turn results into policy, repeat.
 
+## The board (2026-10-07)
+
+Two model families decide every prompt: Claude (Opus, Fable via Claude Code) and GPT (GPT-6.1 Sol, GPT-6 Astra via Codex on
+the owner's ChatGPT plan). Managers must agree on the plan, both must accept each worker output, both sign off the result;
+chairs arbitrate, Fable last. See `docs/codex-runtime/PLAN.md` and `docs/USAGE.md` §1b.
+
 ## Secrets
 
 - Real credentials live only in `.env` (git-ignored). Template: `.env.example`.
