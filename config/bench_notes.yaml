@@ -285,3 +285,150 @@ notes:
   note: 'Harness defect, not a model result: the worker arm reused one task id across suites, so the per-task cap counted spend from earlier runs and blocked this one (budget_blocked at $0.25). Fixed with
     unique ids and a $1 design floor; re-measured in models5.'
   exclude_from_learning: true
+- suite: board1
+  task_id: design_cache
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: design_migration
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: design_multitenant
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: design_outbox
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: design_ratelimiter
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_cap
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_float
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_gil
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_git_rebase
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_idempotency
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: explain_tls
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_coins
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_collatz
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_derange
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_digits
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_expected
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_fib_mod
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_lattice
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_modpow
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_prime_sum
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false
+- suite: board1
+  task_id: math_triangle
+  arm: fleet
+  note: 'Board answer-check defect, not a capability result: the chairs'' agreement on answers compared free text verbatim, so every two-correction case was labelled ''arbitrated (chairs split; technical_ceo
+    decided)'' and cost 5 frontier calls; 12/13 checks in this slice went that way. Score is valid (the final answer was still Fable-picked); latency and frontier tokens for the fleet arm are inflated.
+    Fixed 2026-10-07 13:40 (discrete A/B choice; material-error-only disapproval). Tonight''s run uses the fix.'
+  exclude_from_learning: false

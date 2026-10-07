@@ -193,3 +193,15 @@ async def test_objective_runs_with_two_seats_plan_reviews_and_sign_off(cmap, gua
     assert r["board"][-1] == "sign_off: unanimous" and any("SIGN-OFF approved" in t for t in texts)
     assert any("REVIEW[board/unanimous]" in t for t in texts)
     assert fleet.runtimes["codex_manager"].outcomes == [] and fleet.runtimes["technical_manager"].outcomes == []   # every scripted answer used
+
+
+def test_answer_check_two_corrections_chairs_pick_the_same_letter():
+    corr_a = json.dumps({"approve": False, "issues": ["x"], "answer": "Answer A"})
+    corr_b = json.dumps({"approve": False, "issues": ["y"], "answer": "Answer B"})
+    board, fleet = board_with([corr_a], [corr_b], ceo=[json.dumps({"choice": "B"})], chair=[json.dumps({"choice": "B"})])
+    text, ag = run(board.check_answer("q", "draft", task_id="a5"))
+    assert text == "Answer B" and ag.outcome == "arbitrated" and "chairs agreed" in ag.note
+    # chairs split on the letter: the tie-breaker's pick stands
+    board, fleet = board_with([corr_a], [corr_b], ceo=[json.dumps({"choice": "A"})], chair=[json.dumps({"choice": "B"})])
+    text, ag = run(board.check_answer("q", "draft", task_id="a6"))
+    assert text == "Answer A" and "technical_ceo decided" in ag.note

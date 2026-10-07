@@ -851,3 +851,15 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   Overnight: `scripts/bench_overnight.sh 2300 board1` armed (proof task, 33
   engineering tasks x {fleet, gpt_direct, gpt_astra_direct}, long tasks,
   learn, report).
+- **2026-10-07 13:40** **Afternoon slice (suite board1, Q&A: explanation, maths,
+  design x fleet / gpt_direct / gpt_astra_direct), first 13 tasks: 13/13 pass
+  on every arm.** Avg latency fleet 195 s vs GPT-6.1 Sol alone 59 s vs Astra
+  alone 101 s; fleet API $0.018 for 13 questions. Found by the board's own
+  rows: 12/13 answer checks ended "arbitrated; chairs split; Fable decided"
+  because (a) both managers disapproved almost every cheap draft (eager
+  rewrites) and (b) the chairs' agreement on answers compared free text
+  verbatim, which two models never produce identically. Fixed: answer
+  disapproval only for material errors or omissions; chairs pick A/B (same
+  letter = agreement), merged only when both have material errors. Rows
+  caveated in bench_notes (scores valid; fleet latency/tokens inflated).
+  Codex weekly window still 0% after 39 Codex calls.

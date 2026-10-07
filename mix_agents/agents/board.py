@@ -138,14 +138,17 @@ def sign_off_prompt(objective: str, tasks: list[dict], done: dict[str, str], evi
 
 def answer_check_prompt(question: str, draft: str) -> str:
     return (f"User's question:\n{question}\n\nDraft answer (from a cheaper model):\n{draft}\n\n"
-            "You are one of two reviewing managers (Claude and GPT). Approve the draft if it is correct and complete for the "
-            "question; otherwise return the corrected answer in full. Do not add padding.\n"
+            "You are one of two reviewing managers (Claude and GPT). Approve the draft unless it contains a MATERIAL error or omits "
+            "something the question actually asked for. Style, length, extra nice-to-have detail and a different but equally correct "
+            "framing are NOT reasons to disapprove (measured 2026-10-07: eager rewrites made every answer a 5-call arbitration). If you "
+            "disapprove, return the corrected answer in full and name the material issues.\n"
             "Answer with ONLY a JSON object: {\"approve\": true | false, \"issues\": [\"...\"], \"answer\": \"full corrected answer, only when approve is false\"}")
 
 
 def pick_answer_prompt(question: str, a: str, b: str) -> str:
     return (f"User's question:\n{question}\n\nTwo reviewers corrected a draft differently.\nAnswer A:\n{a}\n\nAnswer B:\n{b}\n\n"
-            "You are a chair of the board. Return the single best final answer (A, B, or a merge of the correct parts), as plain text.")
+            "You are a chair of the board. Pick the better answer. Return \"merged\" only when both have material errors the other fixes.\n"
+            "Answer with ONLY a JSON object: {\"choice\": \"A\" | \"B\" | \"merged\", \"answer\": \"full merged answer, only for merged\"}")
 
 
 def runtime_call(fleet: Any, dept: Any = None) -> Call:
@@ -493,10 +496,22 @@ class Board:
             return draft, self._record(Agreement("answer", "unanimous", 0, [lead, peer], "disapproved without a correction; draft kept"),
                                        task_id=task_id, obj_id=None)
         a, b = corrections.get(lead, draft), corrections.get(peer, draft)
-        decision, note = await self._chair_arbitration(lambda c: pick_answer_prompt(question, a, b), lambda t: t.strip(),
+
+        def parse_pick(t: str):
+            d = _json(t)
+            ch = str(d.get("choice", "")).upper()
+            if ch == "A":
+                return ("A", a)
+            if ch == "B":
+                return ("B", b)
+            if str(d.get("answer") or "").strip():
+                return ("merged", str(d["answer"]).strip())
+            raise ValueError("no choice")
+        # chairs agree when they pick the same letter (free text never matches verbatim; measured 2026-10-07: 12/13 false splits)
+        decision, note = await self._chair_arbitration(lambda c: pick_answer_prompt(question, a, b), parse_pick,
                                                        task_id=f"{task_id}-arbitrate", task_class="answer_arbitration", obj_id=None,
-                                                       agree=lambda x, y: x == y)
-        final = decision if decision else a
+                                                       agree=lambda x, y: x[0] == y[0] and x[0] != "merged")
+        final = decision[1] if decision else a
         if decision is None:
             note += "; lead's answer stands"
         return final, self._record(Agreement("answer", "arbitrated", 1, [lead, peer], note), task_id=task_id, obj_id=None)
