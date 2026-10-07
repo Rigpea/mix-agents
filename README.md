@@ -129,7 +129,8 @@ mix-agents/
     orchestrator/  ADK agents: FleetDirector, WorkerAgent, ClaudeRoleAgent; app.py; agent.py (adk web entry)
     state/         SQLite TaskStore + RuntimeAvailability (service-supplied reset timestamps)
     providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
-    agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate)
+    agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate); board.py (Claude + Codex decide together); disputes.py
+    departments/   engineering, design (DESIGN.md brief, audits, screenshots), backend (API/security checklists, OpenAPI + Spectral + Schemathesis evidence, ADRs)
     tools/         Sandbox (git worktree, path confinement) + confined worker tools
     eval/          hidden-test evaluation harness (config/eval_tasks/)
     routing/adaptive.py  measured-outcome candidate ranking

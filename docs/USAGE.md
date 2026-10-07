@@ -156,6 +156,20 @@ are reported but do not fail an audit; stray colours and fonts do.
   need craft (hero, shapes, motion) with the checks as commands; review the diff and commit. Measured on PromoPlay: $3.6
   nominal, fidelity 3/6 -> 5/6, taste 2/4 -> 3/4.
 
+## 2e. Backend: APIs, services, data layers
+
+```bash
+uv run python scripts/fleet.py objective "Add POST /payments with Stripe-style idempotency and tests" --repo PATH --profile small --department backend
+```
+
+The chat routes API, service, database, auth, job and observability requests to the backend department on its own. The plan
+names building blocks from the department's pattern vocabulary (cursor pagination, problem details, idempotency key store, API-key
+or JWT auth, ownership checks, expand/contract migrations, outbox, health/readiness, OTel, settings, ADR); architecture-level
+choices produce a `docs/adr/NNNN-<slug>.md` in MADR format in the same task. After every attempt the harness runs the tests, a
+static security scan, an OpenAPI export with Spectral, a Schemathesis contract run and the ADR check, then the cheap auditor applies
+the checklists; the report is under `state/local/backend_evidence/`. Workers have `check_backend` to run the same checks first.
+Rules and their sources: `mix_agents/departments/backend/rubrics/checklists/`, `VENDORED.yaml`, `docs/backend-department/PROPOSAL.md`.
+
 ## 3. Watching and operating
 
 ```bash

@@ -38,3 +38,60 @@ auth dependencies, and does not verify that an ADR exists for an architectural c
 category; the closest measured classes are `feature_coding` (pipeline 1.0, cheap worker alone 0.93) and `bug_diagnosis`
 (pipeline 0.97, cheap worker alone 0.62), which say the workers can write the code but say nothing about whether it would
 pass an API or security review.
+
+## 1. Same shape as the other departments
+
+The backend department is a department pack like design: `roles.yaml`, role prompts with the distilled checklists appended,
+vendored sources pinned in `VENDORED.yaml`, and evidence collected by the harness. The board (Opus + GPT-6.1 Sol as managers,
+Fable + GPT-6 Astra as chairs) plans and evaluates exactly as for engineering and design; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the backend plan rules and the pattern vocabulary; evaluate every task against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance on struggling tasks, dispute judge |
+| backend.api | OpenRouter (qwen3-coder-next first) | endpoints, schemas, services and their tests; runs `check_backend` before finishing |
+| backend.data | OpenRouter | models, repositories, expand/contract migrations and their tests |
+| backend.auditor | OpenRouter (DeepSeek reasoning, text only) | applies `audit.md` to the diff, the test run and the exported OpenAPI; VERDICT PASS/FAIL |
+| debug_worker, senior_engineer | as in engineering | diagnosis; genuinely hard pieces |
+
+## 2. What proves a backend task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree (executed / passed / failed, output tail).
+2. **Static security scan** of the changed Python files: ten honest rules (string-built SQL, `shell=True`, `eval`/`exec`, credential
+   literals, wildcard CORS with credentials, debug mode, swallowed exceptions, blocking sleep in async code, pickle on data, TLS
+   verification off). Every hit is `file:line`, MATERIAL, authoritative.
+3. **OpenAPI export** of the FastAPI app (in a subprocess, never imported into the fleet) + **Spectral** lint (`npx @stoplight/spectral-cli`,
+   OAS ruleset; errors are material) + **Schemathesis** contract run through its pytest integration (`from_asgi` + `parametrize` +
+   `call_and_validate`: undocumented status codes, schema and content-type mismatches, 5xx are material).
+4. **ADR check**: a task whose prompt names an architecture-level choice must add `docs/adr/*.md` in MADR shape.
+5. **The auditor** reads the numbered changed files plus the mechanical results and the checklists; a PASS with mechanical material
+   findings becomes FAIL. The report is written to `state/local/backend_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+Workers get the same checks as a tool (`check_backend`) so they can fix findings before the harness sees them.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+- API contract: `checklists/api.md` (Zalando, FastAPI Best Practices, Stripe). Fleet decisions: 400 for malformed requests and
+  missing required headers, 422 for validation and for an Idempotency-Key reused with a different payload, cursor pagination with
+  a capped `limit`, RFC 9457 problem details on every error.
+- Security: `checklists/security.md` (ASVS 5.0 L1 + selected L2, OWASP cheat sheets), rule ids cited.
+- Service conventions: `checklists/fastapi.md` (FastAPI Best Practices restated, the official template's `deps.py` / `config.py` /
+  `security.py` patterns).
+- Architecture: `checklists/architecture.md` (Monolith First, System Design Primer trade-offs, Twelve-Factor, MADR) and the
+  pattern vocabulary `checklists/patterns.md` (16 named blocks the planner uses in task prompts).
+- Testing: `checklists/testing.md` (Superpowers TDD / systematic debugging / verification before completion, Schemathesis,
+  Testcontainers).
+- Operations: `checklists/operations.md` (SRE Workbook SLO and burn-rate ideas in our own words, OpenTelemetry instrumentation
+  and semantic conventions).
+
+## 4. Measurement
+
+Four hidden-test benchmark tasks (`config/bench_tasks/backend_*.yaml`, category `backend`, task class `backend_api`): cursor
+pagination with problem details, Stripe-style idempotent POST, API-key auth with ownership isolation and no hard-coded keys,
+health/readiness with request ids and an ADR in MADR shape. Suite `backend1` runs them through the board pipeline and GPT-6.1
+Sol alone; results and allowance deltas go to the decision log as measured.
+
+## 5. Status
+
+2026-10-07 evening: built, unit-tested (department, static scan, OpenAPI export, ADR check, auditor fallback, Schemathesis
+through pytest), routed from the chat (`department: backend`) and the CLI (`--department backend`); first measurement running.

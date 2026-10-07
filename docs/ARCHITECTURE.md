@@ -951,3 +951,20 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   who changed their mind after reconsidering, so "who was right" can be
   measured. Why: 18 of 70 real reviews split on first reading; argument
   resolved them, but the record could not say on what evidence.
+- **2026-10-07 17:30** **Backend department built from the owner's resources.**
+  Same shape as design: roles (backend.api, backend.data, backend.auditor;
+  plan roles exclude the auditor), prompts with eight distilled checklists
+  (api, security, fastapi, architecture, testing, operations, patterns,
+  audit) appended per role, 12 sources vendored at pinned commits with
+  licences and 4 notes-only (SRE Workbook CC BY-NC-ND, Fowler, Stripe,
+  and FastAPI Best Practices which declares no licence: restated, never
+  quoted), harness evidence = pytest + static security scan + OpenAPI
+  export with Spectral + Schemathesis via its pytest integration (v4 has no
+  --app) + ADR check + auditor, `check_backend` worker tool, department
+  evidence dispatch (`departments.evidence_collector`,
+  `extra_worker_tools`) replacing the design-only branches in the Manager
+  and the worker agents. Fleet rules decided where sources disagreed: 400
+  malformed / missing header, 422 validation and idempotency mismatch
+  (Zalando prefers 400; FastAPI's default kept), 24 h idempotency TTL as
+  the documented example. Four hidden-test bench tasks (category backend);
+  suite backend1 started on the pipeline and GPT alone.
