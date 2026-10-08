@@ -185,5 +185,10 @@ repo does), which is why `vcs.protected` lists both `main` and `master` and the 
 
 ## 10. Status
 
-2026-10-07: package drafted from the repo's current git handling and the reference pack; source facts and licences in the
-two source-notes files; no code changed.
+2026-10-07 20:30: owner approved all five questions (constitution incl. GIT-019..021; phase 1 = local slice; no repositories
+pre-authorised for remote writes in week 1; Release Please as the default; projects only, not the fleet's own repo). Phase 1
+built: `mix_agents/git_ops/` (policy, adapter, checks, audit, worktrees), the Manager registers worktrees, checkpoints and
+commits accepted tasks as Conventional Commits with trailers behind the gitleaks gate, writes the PR body draft; `fleet.py git
+status|log|prune`; vcs department pack with the Git Manager role and checklists; 13 tests on disposable repos (pack tests 1-5,
+8, 12, 13). `fleet.py git status` adopted the 7 pre-registry worktrees; none is removable yet (unmerged), as GIT-015 requires.
+Next: phase 2 (squash for PR, push and PR behind pre-authorisation, checks, freshness) after a week of audit rows.

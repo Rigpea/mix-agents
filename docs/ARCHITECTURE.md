@@ -999,3 +999,25 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   committed .pyc, an ADR not in MADR shape). The decomposing runs were
   stopped (partial results kept, caveated); suite backend3 measures direct
   build on the same four tasks.
+- **2026-10-07 20:30** **Git & Release department, phase 1 live (owner approved
+  the package: constitution GIT-001..021, local slice first, no remote
+  pre-authorisations in week 1, Release Please default, projects only).**
+  `mix_agents/git_ops/`: the constitution as code (tiers; denied argv:
+  force push, reset --hard, clean -fdx, rebase, amend, filter-branch,
+  branch -D, worktree remove --force, add -A/., gh pr merge --admin), an
+  argv-only adapter with a clean environment, Conventional Commit
+  builder/validator with the fleet's trailers, gitleaks (8.30.1, installed
+  today) on the staged diff with a pattern fallback recorded as such, a
+  SQLite audit + workspace registry (idempotent by operation id), worktree
+  lifecycle with GIT-015 cleanup preconditions (clean, merged; generated
+  leftovers deleted, not counted), conflict check preserving both sides,
+  PR-body evidence report. Pipeline: worktrees registered; `git add -A`
+  checkpoints replaced by scoped `chore(mix): checkpoint before <task>`;
+  each accepted task committed as `type(scope): title` + trailers; a secret
+  turns the acceptance into a retry with the findings; `Sandbox.remove`
+  never forces (parallel forks excepted, after their patch is captured).
+  `fleet.py git status` adopted the 7 pre-registry worktrees; none
+  removable (unmerged), correctly. 13 tests on disposable repos cover the
+  pack's scenarios 1-5, 8, 12, 13. Sources: 15 vendored with licences, 5
+  notes-only (Pro Git CC BY-NC-SA, git man pages GPL, trunk-based (none),
+  GitButler FSL, Renovate AGPL).

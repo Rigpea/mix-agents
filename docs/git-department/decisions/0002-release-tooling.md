@@ -1,6 +1,6 @@
 # 0002. Release tooling: one source of truth per repository, Release Please as the default
 
-- Status: proposed (2026-10-07), for the owner's decision
+- Status: accepted (owner, 2026-10-07)
 - Deciders: owner; drafted by the fleet's architect session
 - Sources: Release Please README, Changesets README, git-cliff README, Conventional Commits 1.0.0, SemVer 2.0.0, Keep a
   Changelog 1.1.0 (see source-notes-core.md)

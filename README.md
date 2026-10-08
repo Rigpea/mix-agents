@@ -130,7 +130,8 @@ mix-agents/
     state/         SQLite TaskStore + RuntimeAvailability (service-supplied reset timestamps)
     providers/claude_runtime.py  Claude Code subscription adapter (Agent SDK), limit detection
     agents/        role prompts + ManagerAgent (decompose/review/retry/reassign/escalate); board.py (Claude + Codex decide together); disputes.py
-    departments/   engineering, design (DESIGN.md brief, audits, screenshots), backend (API/security checklists, OpenAPI + Spectral + Schemathesis evidence, ADRs)
+    departments/   engineering, design (DESIGN.md brief, audits, screenshots), backend (API/security checklists, OpenAPI + Spectral + Schemathesis evidence, ADRs), vcs (Git Manager role + checklists)
+    git_ops/       the policy-enforced git service: constitution as code, argv adapter, Conventional Commits + trailers, gitleaks gate, audit + workspace registry
     tools/         Sandbox (git worktree, path confinement) + confined worker tools
     eval/          hidden-test evaluation harness (config/eval_tasks/)
     routing/adaptive.py  measured-outcome candidate ranking

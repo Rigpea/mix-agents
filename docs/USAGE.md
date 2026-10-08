@@ -173,6 +173,25 @@ static security scan, an OpenAPI export with Spectral, a Schemathesis contract r
 the checklists; the report is under `state/local/backend_evidence/`. Workers have `check_backend` to run the same checks first.
 Rules and their sources: `mix_agents/departments/backend/rubrics/checklists/`, `VENDORED.yaml`, `docs/backend-department/PROPOSAL.md`.
 
+## 2f. Version control: what the Git Manager does to your repository
+
+Every objective runs in a worktree on `mix/<objective-id>`; your checkout is never touched. Before each task the fleet commits
+any uncommitted earlier work as `chore(mix): checkpoint before <task>` (scoped: never `git add -A`; caches, bytecode and
+untracked lockfiles excluded). When the board accepts a task its files are committed as a Conventional Commit (`feat(scope):
+...`, `fix:`, `test:` ... from the task class) with `Task-ID`, `Objective` and `Mix-Operation` trailers, after a gitleaks scan of
+the staged change; a secret blocks the commit and sends the task back with the findings. When the objective succeeds a PR body
+draft with the evidence is written to `state/local/git_evidence/<objective>/PR_BODY.md` and the reply lists the commits. Nothing
+is pushed, merged, tagged or force-pushed by the fleet (phase 2 adds push and PR creation behind per-repository approval).
+
+```bash
+uv run python scripts/fleet.py git status     # fleet worktrees: clean? merged? removable? (GIT-015: only clean + merged trees are removed)
+uv run python scripts/fleet.py git log        # the audited git operations (operation id, before/after SHA, files, status, next action)
+uv run python scripts/fleet.py git prune      # remove the removable ones; keep and explain the rest
+```
+
+Rules and sources: `docs/git-department/GIT_CONSTITUTION.md`, `git-manager-api.md`, the two decision records, and the vcs
+department's checklists (`mix_agents/departments/vcs/rubrics/checklists/`).
+
 ## 3. Watching and operating
 
 ```bash

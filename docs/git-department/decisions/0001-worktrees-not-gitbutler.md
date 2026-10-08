@@ -1,6 +1,6 @@
 # 0001. Native git worktrees per task, not GitButler virtual branches or Git Town
 
-- Status: proposed (2026-10-07), for the owner's decision
+- Status: accepted (owner, 2026-10-07)
 - Deciders: owner; drafted by the fleet's architect session
 - Sources: git-worktree documentation; GitButler README and the parallel-agents doc; Git Town README (see source-notes-safety.md)
 
