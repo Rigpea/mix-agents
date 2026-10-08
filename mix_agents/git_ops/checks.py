@@ -47,7 +47,8 @@ def build_message(type_: str, scope: str | None, description: str, *, body: str 
     room = 72 - len(head)                       # the 72-char rule applies to the whole header, prefix included (measured 2026-10-07: 75 chars failed a commit)
     desc = description.rstrip(".")
     if len(desc) > room:
-        desc = desc[:max(room - 3, 8)].rstrip() + "..."
+        cut = desc[:max(room, 8)]
+        desc = (cut.rsplit(" ", 1)[0] if " " in cut[8:] else cut).rstrip(" ,;:-")     # cut at a word boundary; no trailing period (CC rule)
     head += desc
     parts = [head]
     if body and body.strip():
