@@ -259,3 +259,14 @@ def test_direct_build_sends_the_whole_objective_to_the_builder_and_the_review_is
     assert any(t.startswith("DIRECT BUILD -> codex_builder") for t in texts) and not any(t.startswith("PLAN ") for t in texts)
     assert len(manager.prompts) == 1 and "Task:" in manager.prompts[0]          # one joint review (here single seat), no decompose, no sign-off call
     assert codex.kws[0]["allowed_tools"] == ["workspace_write"] and "Codex" not in (r.get("message") or "")
+
+
+def test_adr_check_accepts_existing_adrs_when_the_brief_implements_them(tmp_path):
+    from mix_agents.departments.backend.audit import adr_check
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0003-schema.md").write_text("# Schema\n\n## Context\nx\n\n## Decision\ny\n\n## Consequences\nz\n")
+    task = {"prompt": "Implement the migration and schema exactly as specified in docs/adr/*.md", "title": "backend"}
+    r = adr_check(tmp_path, task, changed=["tlpp/models.py"])
+    assert r["required"] and r["ok"] and r["adrs"] == ["docs/adr/0003-schema.md"]
+    r2 = adr_check(tmp_path, {"prompt": "Add a new database for events", "title": "t"}, changed=["tlpp/models.py"])
+    assert r2["required"] and not r2["ok"]

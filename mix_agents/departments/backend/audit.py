@@ -218,6 +218,11 @@ def adr_check(root: Path, task: dict, changed: list[str]) -> dict:
     text = " ".join([str(task.get("prompt") or ""), str(task.get("title") or "")] + [str(c) for c in (task.get("acceptance_criteria") or [])])
     required = bool(ADR_TRIGGERS.search(text))
     adrs = [f for f in changed if f.startswith("docs/adr/") and f.endswith(".md")]
+    # a task that implements decisions already recorded (the brief names docs/adr) needs no new ADR: the existing ones count
+    # (2026-10-08: the TLPP backend build was failed for "no ADR" while seven approved ADRs sat in the repository)
+    implements_existing = "docs/adr" in text.lower()
+    if not adrs and implements_existing and (root / "docs" / "adr").is_dir():
+        adrs = sorted(str(p.relative_to(root)) for p in (root / "docs" / "adr").glob("*.md"))
     shaped = []
     for f in adrs:
         try:
