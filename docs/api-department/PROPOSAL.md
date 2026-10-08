@@ -32,3 +32,65 @@ and checks: event contracts (AsyncAPI) for queues and webhooks, consumer-driven 
 builds, breaking-change detection by diffing the exported document against the last merged one, webhook signing and replay
 rules on both sides, and outbound resilience rules (timeouts, bounded jittered retries on idempotent calls only, circuit
 breakers, dead letters) with the negative tests that prove them.
+
+## 1. Same shape as the other departments
+
+The API department is a YAML-defined pack (`mix_agents/departments/api/department.yaml`): roles with the distilled checklists
+appended, vendored sources pinned in `VENDORED.yaml`, evidence collected by the shared `checks` collector. The board plans and
+evaluates exactly as for backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the API plan rules; evaluate against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, GPT-6.1 Sol, in the task worktree | contracts (OpenAPI 3.1, AsyncAPI), FastAPI implementation, versioning with Sunset/Deprecation headers, outbound adapters with timeouts and bounded jittered retries on idempotent calls only, webhook signature validation with replay protection, consumer-contract and negative tests |
+| api.auditor | `dept.auditor` (DeepSeek v4.1 flash, no reasoning; Qwen3 coder fallback), text only | applies `audit.md` to the diff plus the exported OpenAPI, Spectral and Schemathesis output; VERDICT PASS/FAIL |
+| backend.api, debug_worker, senior_engineer | as in backend / engineering | small isolated pieces at the planner's discretion |
+
+Plan rules in one paragraph: the objective is treated as an API & integration objective (task class `api_integration`); the
+contract is the product when external consumers depend on it; every error is documented as problem details; changes are
+additive or versioned; authz at every boundary; timeouts on every outbound call; retries only for idempotent calls;
+Idempotency-Key for POST; webhook signatures validated with replay protection; no review or lint tasks. The worker preface
+tells the builder to read the contract, compatibility, resilience and security checklists first, document every response code,
+validate signatures in constant time, ship negative tests, and run the suite and `python -m mix_agents.departments.api.checks .`
+before finishing. The planner sees `compatibility.md` and `review.md`.
+
+## 2. What proves an API task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree (executed / passed / failed, output tail).
+2. **Tool `api-contract-checks`** (`python -m mix_agents.departments.api.checks .`, runs only when a changed file matches `*.py`,
+   timeout 300 s, not advisory: a non-zero exit is MATERIAL). It reuses the backend department's runner: exports the FastAPI
+   app's OpenAPI document in a subprocess (no app found: nothing to check), lints it with Spectral via `npx` (errors are
+   material; npx missing or Spectral failing is recorded as skipped), runs Schemathesis conformance checks through the pytest
+   integration (violations are material; not installed or timed out is recorded as skipped), and flags undocumented error
+   responses: any `HTTPException(NNN)` raised in app code when no operation documents an `NNN` response (422 excluded).
+3. **The auditor** reads the changed files, the mechanical results and `audit.md`. Mechanical material findings are
+   authoritative: a PASS from the auditor with mechanical material findings becomes FAIL; if the auditor is unavailable the
+   verdict is mechanical-only. The report is written to `state/local/api_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (licence, handling) |
+|---|---|
+| `contract.md` | OpenAPI 3.2.1 and 3.1.2 (Apache-2.0, vendored), AsyncAPI 3.1.0 (Apache-2.0, vendored), Zalando guidelines (CC BY 4.0, backend copy), RFC 9457 (IETF Trust, copied verbatim with its notice), Spectral docs (backend copy) |
+| `compatibility.md` | Zalando compatibility and deprecation chapters (backend copy), OpenAPI 3.2.1, Pact docs (MIT, vendored) |
+| `resilience.md` | Stripe idempotent-requests reference and idempotency post (copyright, notes only in `NOTES.md`), Zalando http chapters, RFC 9457 |
+| `security.md` | Zalando security chapter, OWASP ASVS 5.0 V4/V8 and REST Security cheat sheet (CC BY-SA 4.0, backend copies, restated), OpenAPI security objects |
+| `review.md` | the four files above, ordered as a review skill |
+| `audit.md` | the auditor's instruction with the material/minor split and the verdict format |
+
+Pointers rather than copies: Zalando, Spectral, Schemathesis and the Stripe notes live in the backend department's vendor tree.
+
+## 4. Measurement
+
+One hidden-test benchmark task, `config/bench_tasks/api_signed_webhook.yaml` (category `api`, task class `api_integration`,
+scoring `hidden_tests`, max 16 rounds, 40 direct turns): a FastAPI webhook endpoint with HMAC-SHA256 over timestamp and raw
+body, secret from the environment, constant-time comparison, replay protection and negative tests. Run it with
+`uv run python scripts/fleet.py bench --suite depts3 --categories api --arms fleet`. Live run pending tonight; results recorded in
+`docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07 (wave 3, committed): pack, checks module, checklists, vendored sources, benchmark task, tests. Deliberately not done:
+breaking-change detection by diffing against the last merged document (the checks lint the current document only); Pact
+consumer tests are a checklist rule, not a harness tool; Stripe material is notes only.

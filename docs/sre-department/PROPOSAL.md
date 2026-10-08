@@ -37,3 +37,71 @@ version-controlled, no incident record or postmortem template exists for the fle
 evidence that instrumentation actually emits a span or a log field (a test that asserts `http.route` on a captured span, or
 `request_id` on a captured log record). The checklists in this department turn those gaps into rules the auditor can apply
 and the planner can assign.
+
+## 1. Same shape as the other departments
+
+The SRE department is a YAML-defined pack (`mix_agents/departments/sre/department.yaml`): roles with the distilled checklists
+appended, vendored sources pinned in `VENDORED.yaml`, evidence collected by the shared `checks` collector. The board plans and
+evaluates exactly as for backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the SRE plan rules; evaluate against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, GPT-6.1 Sol, in the task worktree | OpenTelemetry instrumentation with semantic-convention names, structured logs with request and trace ids and redaction, `/health` and `/ready`, SLI/SLO definitions with error budgets, burn-rate alert rules with a runbook per alert, dashboards as queries, incident and postmortem templates |
+| sre.auditor | `dept.auditor` (DeepSeek v4.1 flash, no reasoning; Qwen3 coder fallback), text only | applies `audit.md` to the diff; VERDICT PASS/FAIL |
+| backend.api, debug_worker, senior_engineer | as in backend / engineering | pieces at the planner's discretion |
+
+Plan rules in one paragraph: the objective is an observability / SRE objective (task class `sre`): make failures visible and
+services measurable and recoverable; instrumentation with semantic-convention attribute names; JSON logs carrying request and
+trace ids and never secrets; health and readiness endpoints; SLOs for user journeys with error budgets and burn-rate alerts;
+every alert names an action and a runbook; no review tasks. The worker preface tells the builder to read the telemetry, SLO,
+alerting, dashboards and incidents checklists first, correlate by request id and trace id, protect sensitive spans, alert on
+symptoms with an action, define SLOs only for journeys users care about, and run the suite and
+`python -m mix_agents.departments.sre.checks .` before finishing. The planner sees `slo.md` and `incidents.md`. Audited extensions
+are `.py .md .yml .yaml .json .toml`.
+
+## 2. What proves an SRE task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree.
+2. **Tool `sre-checks`** (`python -m mix_agents.departments.sre.checks .`, always runs, not advisory: a material finding exits 1).
+   Rules, all MATERIAL: `SRE-LOG-SENSITIVE` (a log or print statement naming a password, secret, token, key, authorization,
+   cookie, SSN or card field without redaction), `SRE-NO-TIMEOUT` (an `httpx` or `requests` call with no timeout within the
+   call), `SRE-METRIC-CARDINALITY` (a Counter/Gauge/Histogram/Summary labelled by user id, request id, trace id, session, email,
+   url, path or query), `SRE-NO-HEALTH` and `SRE-NO-READY` (a FastAPI app without `/health`-style and `/ready`-style routes),
+   `SRE-ALERT-NO-RUNBOOK`, `SRE-ALERT-NO-SEVERITY`, `SRE-ALERT-NO-FOR`, `SRE-ALERT-NO-ACTION` (Prometheus-style rule groups:
+   an alert missing a runbook annotation, a severity label, a `for:` window, or a summary/description/action annotation),
+   `SRE-SLO-NO-SLI`, `SRE-SLO-NO-TARGET`, `SRE-SLO-100` (a `slos:` entry without an SLI query or good/valid events, without an
+   objective and window, or targeting 100%). Tests, vendored trees and `.github` workflows are skipped.
+3. **The auditor** reads the changed files, the mechanical results and `audit.md`. Mechanical material findings are
+   authoritative: an auditor PASS with mechanical material findings becomes FAIL. The report is written to
+   `state/local/sre_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (licence, handling) |
+|---|---|
+| `telemetry.md` | OpenTelemetry semantic conventions: general trace and attributes, HTTP spans/metrics/exceptions, database spans/exceptions, exceptions on logs (Apache-2.0, vendored); opentelemetry.io Python exporters, propagation, distro, cookbook, baggage (CC BY 4.0 content, Apache-2.0 code, vendored); Prometheus "Instrumentation" and naming (Apache-2.0, vendored) |
+| `slo.md` | Google SRE Workbook "Implementing SLOs" and "Alerting on SLOs" (CC BY-NC-ND 4.0: summarised in our own words, never copied; notes in the backend department's `vendor/sre-workbook/NOTES.md`) |
+| `alerting.md` | Prometheus "Alerting", "Recording rules", "Metric and label naming" (vendored); Grafana alerting fundamentals (AGPL repository, no docs licence: notes only in `vendor/grafana-docs/NOTES.md`); SRE Workbook burn-rate ideas |
+| `dashboards.md` | Grafana dashboard best practices (notes only); Prometheus "Consoles and dashboards" and "Instrumentation" (vendored) |
+| `incidents.md` | SRE Workbook "Incident Response" (notes only in `vendor/sre-workbook/NOTES.md`); Twelve-Factor IX; the fleet's rollback and git rules (GIT-012, GIT-016) |
+| `audit.md` | the auditor's instruction with the material/minor split and the verdict format |
+
+The backend department's OpenTelemetry getting-started pages are referenced by pointer, not copied again.
+
+## 4. Measurement
+
+One hidden-test benchmark task, `config/bench_tasks/sre_otel_slo_alerts.yaml` (category `sre`, task class `sre`, scoring
+`hidden_tests`, max 16 rounds, 50 direct turns): make a small FastAPI service observable with request-id middleware and JSON
+logs, guarded OpenTelemetry instrumentation, `/health` and `/ready`, an `ops/slo.yml` with SLIs and objectives below 100%, a
+`docs/slo.md`, Prometheus-style burn-rate alerts with `for:`, severity, summary and a runbook file per alert; hidden tests also
+require the SRE checks to be clean. Run it with `uv run python scripts/fleet.py bench --suite depts4 --categories sre --arms fleet`.
+Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07 (wave 4, committed): pack, checks module, checklists, vendored sources, benchmark task, tests. Deliberately not done:
+no collector or backend is run by the harness (instrumentation is checked by tests that capture spans and log records, not by a
+live OTLP endpoint); the SRE Workbook and Grafana pages are notes only; the semantic-conventions messaging and database-metrics
+pages are pinned in the manifest but not copied.

@@ -34,3 +34,68 @@ remote writes in phase 2. What is missing, and what this department adds: build 
 Dockerfiles, actionlint on workflows, `fmt`/`validate` on IaC), an environment contract per project, a rollback runbook with required
 fields, a release promotion rule (build once, promote the digest, smoke test, roll back), the migration and infrastructure-spend
 approval gates, and an audit checklist with a material/minor split for the department's auditor.
+
+## 1. Same shape as the other departments
+
+The DevOps department is a YAML-defined pack (`mix_agents/departments/devops/department.yaml`): roles with the distilled
+checklists appended, vendored sources pinned in `VENDORED.yaml`, evidence collected by the shared `checks` collector. The board
+plans and evaluates exactly as for backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the DevOps plan rules; evaluate against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, GPT-6.1 Sol, in the task worktree | multi-stage Dockerfiles, GitHub Actions workflows with least-privilege permissions and SHA-pinned actions, environment contracts, Terraform/OpenTofu modules, release and rollback runbooks |
+| devops.auditor | `dept.auditor` (DeepSeek v4.1 flash, no reasoning; Qwen3 coder fallback), text only | applies `audit.md` to Dockerfiles, workflows, IaC, runbooks and the linter output; VERDICT PASS/FAIL |
+| coding_worker, senior_engineer | as in engineering | small pieces at the planner's discretion |
+
+Plan rules in one paragraph: the objective is a DevOps objective (task class `devops`): reproducible build and deploy with secure
+promotion and rollback; minimal multi-stage images with a pinned base and a non-root user; no secrets in images or workflows;
+least-privilege workflow permissions; actions pinned to full commit SHAs; no `pull_request_target` checkout of PR code; no event
+text in `run:`; hadolint and actionlint clean; a rollback runbook with every deploy change; destructive IaC needs approval. The
+fleet never deploys: merge is not deploy. The worker preface tells the builder to read the containers, CI, environments, release
+and IaC checklists first, pin everything, grant the minimum, keep config in the environment, write rollback steps beside every
+deploy step, and run the checks, hadolint and actionlint before finishing. The planner sees `environments.md` and `release.md`.
+
+## 2. What proves a DevOps task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree.
+2. **Tools** from `department.yaml`, each recorded when skipped:
+
+| Tool | Runs when | Material? |
+|---|---|---|
+| `devops-checks` (`python -m mix_agents.departments.devops.checks .`) | always | yes (exit 1) |
+| `hadolint --no-color Dockerfile` | `Dockerfile` exists; installed at `/opt/homebrew/bin/hadolint` | yes |
+| `actionlint -no-color` | `.github/workflows` exists; installed at `/opt/homebrew/bin/actionlint` | yes |
+
+   The checks module rules: `DOCKER-ROOT` (no non-root USER), `DOCKER-UNPINNED` (latest or untagged base), `DOCKER-SECRET`
+   (secret-like ENV/ARG value), `CI-WRITE-ALL` (write-all permissions), `CI-UNPINNED` (action pinned by tag, not SHA),
+   `CI-PRT-CHECKOUT` (`pull_request_target` with checkout of the PR head), `CI-INJECTION` (event text inside `run:`).
+3. **The auditor** reads the changed files, the tool output and `audit.md`. Mechanical material findings are authoritative: an
+   auditor PASS with mechanical material findings becomes FAIL. The report is written to
+   `state/local/devops_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (licence, handling) |
+|---|---|
+| `containers.md` | Docker docs: building best practices, multi-stage builds, cache optimize (Apache-2.0, vendored); hadolint README and rule table (GPL-3.0, docs copied with their licence; the binary runs locally) |
+| `ci.md` | GitHub Docs: workflow syntax, concurrency, dependency caching, artifacts, deployment environments (CC BY 4.0, vendored); Actions security pages and actionlint docs (vcs department copies) |
+| `environments.md` | Twelve-Factor (MIT, backend copy); GitHub deployment environments, manage environments, OIDC (CC BY 4.0, vendored); AWS Well-Architected (architecture department notes) |
+| `release.md` | Twelve-Factor build/release/run and disposability; GitHub deploy-to-environment; the vcs release checklist; the backend migration rules |
+| `iac.md` | OpenTofu language docs: variables, state, locking, backends, modules (MPL-2.0, vendored with its LICENSE beside the files); Terraform (BUSL-1.1, notes only in `NOTES.md`); AWS Well-Architected notes |
+| `audit.md` | the auditor's instruction with the material/minor split and the verdict format |
+
+## 4. Measurement
+
+One hidden-test benchmark task, `config/bench_tasks/devops_container_ci.yaml` (category `devops`, task class `devops`, scoring
+`hidden_tests`, max 16 rounds, 40 direct turns): containerise a small FastAPI service with a multi-stage pinned non-root
+Dockerfile, a SHA-pinned least-privilege CI workflow and a deploy runbook with rollback; hidden tests also require the checks,
+hadolint and actionlint to be clean. Run it with `uv run python scripts/fleet.py bench --suite depts3 --categories devops --arms fleet`.
+Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07 (wave 3, committed): pack, checks module, checklists, vendored sources, benchmark task, tests. Deliberately not
+done: `docker build --check`, `tofu fmt`/`validate` and IaC plan gates are checklist rules, not harness tools; Terraform docs are
+notes only (BUSL); the fleet produces pipelines and runbooks and never deploys.

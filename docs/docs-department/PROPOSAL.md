@@ -30,3 +30,64 @@ endpoints and config keys against the code at the commit (the README's rule, the
 structure (the fleet's own docs mix how-to, reference and explanation in `USAGE.md`), an onboarding test executed on a clean
 environment with a recorded command/exit code/timestamp, CONTRIBUTING and the other community health files for the projects
 the fleet builds, and a docs build gate (MkDocs `--strict` or equivalent) when a project has a docs site.
+
+## 1. Same shape as the other departments
+
+The Docs & DX department is a YAML-defined pack (`mix_agents/departments/docs/department.yaml`): roles with the distilled
+checklists appended, vendored sources pinned in `VENDORED.yaml`, evidence collected by the shared `checks` collector. The board
+plans and evaluates exactly as for backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the documentation plan rules; evaluate against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, GPT-6.1 Sol, in the task worktree | READMEs with a working quick start, how-to guides, reference verified against the code, explanations kept separate, runbooks, CONTRIBUTING with templates, MkDocs configuration when asked |
+| docs.auditor | `dept.auditor` (DeepSeek v4.1 flash, no reasoning; Qwen3 coder fallback), text only | applies `audit.md` to the Markdown changes and the code they describe; VERDICT PASS/FAIL |
+| coding_worker, senior_engineer | as in engineering | pieces at the planner's discretion |
+
+Plan rules in one paragraph: the objective is a documentation objective (task class `documentation`, minimum 12 rounds, task cap
+$0.30): the builder writes from the code as it actually is; every documented command and flag must exist; tutorials, how-to,
+reference and explanation stay separate (Diátaxis); the README has a quick start that works on a clean machine; no review tasks.
+The worker preface tells the builder to read the Diátaxis, README, reference, onboarding and contributing checklists first, read
+the code before describing it, never invent a flag, endpoint or file, and run `python -m mix_agents.departments.docs.checks .`
+before finishing. The planner sees `diataxis.md`. Audited extensions are `.md .rst .txt .yml .yaml .json .toml`.
+
+## 2. What proves a docs task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree (documentation tasks usually leave it unchanged).
+2. **Tool `docs-checks`** (`python -m mix_agents.departments.docs.checks .`, always runs, not advisory: exit 1 is MATERIAL). Rules:
+   `DOCS-PLACEHOLDER` (TODO, TBD, FIXME, lorem ipsum in any Markdown file), `DOCS-BROKEN-LINK` (a relative link whose target
+   does not exist), `DOCS-MISSING-SCRIPT` (a fenced shell command naming a `scripts/`, `src/`, `tools/` or `./` script that does
+   not exist), `DOCS-NO-QUICKSTART` (README without a Quick start, Getting started, Usage or Install heading). Vendored and
+   `rubrics` trees are skipped.
+3. **The auditor** reads the changed documentation, the code shown to it, the mechanical results and `audit.md`. Mechanical
+   material findings are authoritative: an auditor PASS with mechanical material findings becomes FAIL. The report is written
+   to `state/local/docs_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (licence, handling) |
+|---|---|
+| `diataxis.md` | Diátaxis framework (CC BY-SA 4.0, vendored; the checklist restates it in our wording with attribution) |
+| `readme.md` | Write the Docs guide (CC BY-NC-SA 4.0, notes only), MkDocs getting-started (BSD-2, vendored), GitHub community-profile docs (CC BY 4.0, vendored) |
+| `reference.md` | Diátaxis "Reference" (restated), MkDocs configuration and CLI docs (BSD-2), Write the Docs testing notes |
+| `onboarding.md` | Dev Containers specification (CC BY 4.0, vendored; code MIT), MkDocs getting-started, Write the Docs notes, the catalog's clean-environment onboarding scenario |
+| `contributing.md` | GitHub Docs "Setting up your project for healthy contributions" (CC BY 4.0, vendored), Write the Docs docs-as-code notes |
+| `audit.md` | the auditor's instruction with the material/minor split and the verdict format |
+
+Material for MkDocs (MIT) is vendored for docs-site tasks. Write the Docs is summarised in `rubrics/vendor/write-the-docs/NOTES.md`
+and never copied.
+
+## 4. Measurement
+
+One hidden-test benchmark task, `config/bench_tasks/docs_readme_runbook.yaml` (category `docs`, task class `documentation`,
+scoring `hidden_tests`, max 12 rounds, 40 direct turns): document a small FastAPI service following Diátaxis with a README quick
+start and usage, a how-to guide, an API reference verified against the code, a restart runbook and CONTRIBUTING; hidden tests
+also require the docs checks to be clean. Run it with `uv run python scripts/fleet.py bench --suite depts4 --categories docs --arms fleet`.
+Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07 (wave 4, committed): pack, checks module, checklists, vendored sources, benchmark task, tests. Deliberately not done:
+an executed clean-environment onboarding test and a MkDocs `--strict` build gate are checklist rules, not harness tools; the
+Dev Containers pages are vendored flat under one directory (no `keep_paths`); Write the Docs is notes only.

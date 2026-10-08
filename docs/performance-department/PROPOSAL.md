@@ -33,3 +33,67 @@ Locust are not installed (no CLI, no Python module); Chrome is present and `npx 
 audits can run via `npx lighthouse`; py-spy is not installed but is a `pip install py-spy` away. The department's checks must
 therefore record an absent tool as a gap, not a pass, and lean on what is present: pytest-timed benchmarks, Lighthouse via npx,
 and the database department's EXPLAIN evidence.
+
+## 1. Same shape as the other departments
+
+The Performance department is a YAML-defined pack (`mix_agents/departments/performance/department.yaml`): roles with the
+distilled checklists appended, vendored sources pinned in `VENDORED.yaml`, evidence collected by the shared `checks` collector.
+The board plans and evaluates exactly as for backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the performance plan rules; evaluate against the audit evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, GPT-6.1 Sol, in the task worktree | repeatable measurements before any change (micro-benchmarks, k6/Locust scripts against owned targets, Lighthouse for pages), budgets as tests with thresholds, profiling with py-spy/cProfile, fixing the measured bottleneck, re-measuring on the same workload, before/after evidence under `docs/perf/` |
+| performance.auditor | `dept.auditor` (DeepSeek v4.1 flash, no reasoning; Qwen3 coder fallback), text only | applies `audit.md` to the diff and the measurement artefacts; VERDICT PASS/FAIL |
+| coding_worker, debug_worker, senior_engineer | as in engineering | pieces at the planner's discretion |
+
+Plan rules in one paragraph: the objective is a performance objective (task class `performance`): measure, then improve, without
+guesses; a benchmark or load script committed to the repository; a performance budget as a test with a threshold; before/after
+numbers on the same workload with the environment recorded; profiling evidence for the bottleneck; no behaviour change without
+tests; no review tasks. The worker preface tells the builder to read the method, budgets, load, profiling and frontend
+checklists first, measure first (p50/p95/p99, repeated runs, recorded environment), commit the harness and the numbers under
+`docs/perf/`, optimise the measured bottleneck, re-measure, keep the tests green, and run the suite and
+`python -m mix_agents.departments.performance.checks .` before finishing. The planner sees `method.md` and `budgets.md`.
+
+## 2. What proves a performance task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree (behaviour-preserving tests and the budget test).
+2. **Tool `perf-checks`** (`python -m mix_agents.departments.performance.checks .`, always runs, not advisory: a material finding
+   exits 1). MATERIAL rules: `PERF-NO-REPORT` (no report under `docs/perf/*.md`), `PERF-NO-BASELINE` (report lacks a before or
+   baseline and an after), `PERF-NO-PERCENTILES` or `PERF-AVERAGE-ONLY` (no p50/p75/p90/p95/p99 or Web Vitals, averages only),
+   `PERF-NO-ENV` (neither a commit sha nor the environment, machine, versions or runs), `PERF-NO-BUDGET-TEST` (no test under
+   `tests/` asserting a threshold or using pytest-benchmark, and no k6 script with thresholds), `PERF-K6-NO-THRESHOLDS` (a k6
+   script that cannot fail), `PERF-REMOTE-TARGET` (a k6 or Locust script with a hard-coded non-local host). MINOR:
+   `PERF-SINGLE-RUN` (the report does not state how many runs the numbers come from).
+3. **The auditor** reads the changed files, the measurement artefacts, the mechanical results and `audit.md`. Mechanical material
+   findings are authoritative: an auditor PASS with mechanical material findings becomes FAIL. The report is written to
+   `state/local/performance_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (licence, handling) |
+|---|---|
+| `method.md` | k6 testing guides and thresholds (AGPL code, unlicensed docs repository: notes only in `vendor/k6/NOTES.md`), Lighthouse `docs/variability.md` (Apache-2.0, vendored), web.dev Web Vitals (archived repo CC BY 3.0 vendored; live page CC BY 4.0 facts in `NOTES.md`), py-spy README (MIT, vendored) |
+| `budgets.md` | web.dev Web Vitals, k6 thresholds (notes), Lighthouse scoring and variability |
+| `load.md` | k6 test types and thresholds (notes), Locust quickstart, writing a locustfile, configuration, running distributed (MIT, vendored) |
+| `profiling.md` | py-spy README (MIT), Chrome DevTools performance reference (archived repo CC BY-SA 4.0 vendored and restated; live page CC BY 4.0 facts in `NOTES.md`), the database department's queries checklist |
+| `frontend.md` | web.dev Web Vitals, Lighthouse `docs/scoring.md` and `docs/variability.md`, DevTools performance reference (notes) |
+| `audit.md` | the auditor's instruction with the material/minor split and the verdict format |
+
+## 4. Measurement
+
+One hidden-test benchmark task, `config/bench_tasks/perf_hot_path_budget.yaml` (category `performance`, task class
+`performance`, scoring `hidden_tests`, max 16 rounds, 50 direct turns): make two quadratic functions linear without changing
+behaviour, with a committed timeit benchmark reporting p50/p95 over at least 10 runs, a before/after report under
+`docs/perf/core.md` with the environment, property tests against the original implementation and a budget test with
+thresholds; hidden tests also require the performance checks to be clean. Run it with
+`uv run python scripts/fleet.py bench --suite depts4 --categories performance --arms fleet`. Live run pending tonight; results
+recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07 (wave 4, committed): pack, checks module, checklists, vendored sources, benchmark task, tests. Deliberately not done:
+k6, Locust and py-spy are not installed on this machine (the load checklist records them as optional and absent; Lighthouse
+12.8.2 runs via `npx -y lighthouse` and Chrome is present); no load test or Lighthouse run is executed by the harness; k6 docs
+are notes only because their repository carries no licence.

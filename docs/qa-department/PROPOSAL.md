@@ -31,3 +31,60 @@ was accepted today on a run that proved nothing about the tests' strength), no f
 from adding a retry or a sleep), no E2E layer for user journeys, no triage rubric when a run fails (the loop retries with
 feedback but never classifies real vs flaky vs environment), and no per-criterion mapping from acceptance criteria to
 named tests. The benchmark has no QA category; `test_writing` is a task class inside coding tasks.
+
+## 1. Same shape as the other departments
+
+The QA department is a YAML-defined pack (`mix_agents/departments/qa/department.yaml`): roles, plan rules, checklists appended to the role prompts, vendored sources pinned in `VENDORED.yaml`, evidence collected by the generic checks collector. The board plans and evaluates it exactly as for engineering and backend; disputes are settled by experiment.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the QA plan rules and `strategy.md`; evaluate every task against the checks evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, in the task worktree | writes tests, fixtures and data builders, runs them, fixes flakiness; task class `qa_testing` |
+| coding_worker, debug_worker, senior_engineer | as in engineering | small isolated pieces; diagnosing a failing test; genuinely hard pieces |
+| qa.auditor | `dept.auditor` capability (OpenRouter, text only) | applies `audit.md` to the diff of tests and the code they cover; VERDICT PASS/FAIL |
+
+Plan rules in one paragraph: a QA objective turns requirements into reproducible proofs. Every acceptance criterion maps to at least one named test; the layer is chosen by risk (unit for logic, integration with a real database or the ASGI interface across boundaries, Playwright only for real user journeys); no "run the suite" or "review" tasks because the harness runs pytest and the QA checks itself; tests must fail for the right reason first; no retry-until-green. Minimum 16 rounds and a $0.50 task cap.
+
+The worker preface tells the builder to read the testing checklists first, map each criterion to a test by name, write the failing test first, keep tests deterministic (no sleeps, no network, no shared mutable state), run the whole suite before finishing and report the exact command and counts.
+
+## 2. What proves a QA task done (evidence the harness collects)
+
+1. **pytest**, run by the harness in the worktree (executed / passed / failed, output tail).
+2. **Configured tools** from `department.yaml`:
+
+| Tool | Command | Condition | Material? |
+|---|---|---|---|
+| qa-checks | `python -m mix_agents.departments.qa.checks .` | always | yes, non-zero exit |
+| coverage | `python -m pytest --cov=. --cov-report=term-missing:skip-covered --cov-fail-under=0` | only when `pyproject.toml` exists | advisory (recorded, never blocks), 240 s timeout |
+
+A tool whose program is not installed is recorded as `skipped` with the reason; it never fails a task.
+
+3. **QA mechanical rules** (`qa/checks.py`, each finding `file:line`, exit 1 = MATERIAL): QA-SLEEP (`time.sleep` or a non-trivial `asyncio.sleep` in a test), QA-SKIP (`@pytest.mark.skip`/`xfail`, `pytest.skip()`/`xfail()`), QA-TRUE (`assert True` / `assert 1`), QA-NOASSERT (test function with no assert and no `pytest.raises`), QA-RETRY (a `for ... in range(n>=2)` loop wrapping a try/except around an assertion).
+4. **The auditor** reads the numbered changed files, the test run and the tool results together with `audit.md`. A PASS from the auditor with a material mechanical finding becomes FAIL; when the auditor returns nothing usable the verdict is mechanical-only (FAIL if any material finding, PASS otherwise). The report lands in `state/local/qa_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources (VENDORED.yaml) | Licence handling |
+|---|---|---|
+| `strategy.md` | Fowler/Vocke "The Practical Test Pyramid" (notes only), pytest `explanation/flaky.rst` + `how-to/skipping.rst`, Playwright `best-practices` + `test-retries`, the harness rules | pyramid article has no licence: notes only; pytest MIT and Playwright Apache-2.0 vendored |
+| `unit.md` | pytest how-to pages (fixtures, parametrize, assert, mark, monkeypatch, tmp_path, usage); Vitest guide (features, mocking, coverage, filtering) | MIT, vendored under `rubrics/vendor/pytest` and `vitest` |
+| `integration.md` | testcontainers-python and Schemathesis (pointers to the backend department's copies), Hypothesis tutorials | MPL-2.0 Hypothesis docs vendored; pointers for the rest |
+| `e2e.md` | Playwright `best-practices`, `locators`, `test-assertions`, `test-retries`, `trace-viewer`, `test-snapshots`, `ci` | Apache-2.0, vendored |
+| `triage.md` | pytest `flaky.rst`, Playwright `trace-viewer`, Superpowers systematic debugging as distilled in backend `testing.md` | as above |
+| `evidence.md` | the harness contract (`tools/worker_tools.collect_evidence`, backend `audit.py`), pytest `usage`, Vitest `coverage` | fleet rules plus MIT docs |
+| `audit.md` | the six files above | the auditor's instruction; MATERIAL/MINOR split; verdict line |
+
+## 4. Measurement
+
+One hidden-test benchmark task: `config/bench_tasks/qa_duration_tests.yaml` (category `qa`, task class `qa_testing`, capability `codex_builder`, scoring `hidden_tests`, 16 rounds / 40 direct turns). The builder must write `tests/test_dur.py` for a `parse_duration` function with six acceptance criteria mapped to named tests, parametrize, `pytest.raises(match=)`, one Hypothesis property test, and both the suite and the QA checks clean. Run:
+
+```
+uv run python scripts/fleet.py bench --suite depts1 --categories qa --arms fleet
+```
+
+Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+Built 2026-10-07 and committed in the wave 1-2 commit. Unit tests cover the pack loading, the five QA rules and the generic checks collector. Deliberately not done: mutation testing (no tool installed, only the coverage advisory), Playwright is documented but not installed as a harness tool, the Fowler article is notes only, and the integration checklist points at the backend department's testcontainers and Schemathesis copies rather than vendoring them twice.

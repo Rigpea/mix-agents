@@ -29,3 +29,84 @@ closest cultural match and is the model for the experiment charter. What this de
 rules written before instrumentation, an experiment charter approved before launch, a metrics taxonomy with guardrails, a
 mechanical SRM check in the harness, and a read-out rule where a confident decision on an invalid experiment is material and
 "inconclusive" is a first-class outcome.
+
+## 1. Same shape as the other departments
+
+The analytics department is a YAML pack (`mix_agents/departments/analytics/department.yaml`). The lead is `technical_manager`,
+oversight is `technical_ceo`, the board plans and judges as everywhere else. It is a direct-build department: the objective becomes
+one task of class `analytics` for `codex_builder` (GPT via Codex, in the task worktree); the planner may add `coding_worker` or
+`senior_engineer`; no review tasks. The auditor role `analytics.auditor` runs on the shared `dept.auditor` capability with
+`checklists/audit.md` appended. Minimum task cap is $0.50, at least 16 rounds, and the audit covers Python, Markdown, YAML, JSON,
+CSV and SQL files.
+
+The plan rules say the objective is to measure honestly and decide from evidence: an event catalog with `category:object_action`
+names in snake_case, metric definitions with numerator, denominator, unit and direction, an experiment charter before any launch,
+an SRM check before any metric is read, and a read-out whose decision is exactly SHIP, DO NOT SHIP or INCONCLUSIVE. The worker
+preface repeats the order: charter before launch, SRM before metrics, no peeking unless the charter declares a sequential method,
+and the checks command to run before finishing.
+
+## 2. What proves an analytics task done (evidence the harness collects)
+
+The evidence kind is `checks:analytics`: pytest in the worktree, then the one tool, then the auditor.
+
+| Tool | Command |
+|---|---|
+| analytics-checks | `python -m mix_agents.departments.analytics.checks .` |
+
+The checks module's `srm_check(observed, expected_ratio)` is a chi-squared goodness-of-fit test with one degree of freedom of the
+observed arm counts against the configured allocation; the p-value is `erfc(sqrt(chi2 / 2))`. A p-value below 0.001 is a sample
+ratio mismatch. The module applies it to every read-out under `docs/analytics/` whose name contains "readout" or "results",
+reading the exposures per arm and the configured split from the text.
+
+| Rule | Fires when | Severity |
+|---|---|---|
+| AN-SRM-DECISION | exposures fail the SRM test and the read-out says SHIP or DO NOT SHIP without INCONCLUSIVE | material |
+| AN-SRM-OPEN | exposures fail the SRM test and the read-out does not say INCONCLUSIVE | material |
+| AN-NO-SRM-LINE | a read-out does not report the SRM check | material |
+| AN-NO-DECISION | a read-out has no SHIP / DO NOT SHIP / INCONCLUSIVE line | material |
+| AN-NO-EXPOSURES | a read-out does not state exposures per arm | minor |
+| AN-CHARTER-SECTIONS | a charter lacks hypothesis, primary metric, guardrail, unit, split, sample size or duration | material |
+| AN-EVENT-UNCATALOGUED | a tracking call in source has no backticked row in the event catalog | material |
+| AN-EVENT-NAME | a tracking call's name is not snake_case `category:object_action` | minor |
+
+Any material finding fails the task regardless of the auditor; the auditor's own material set (`audit.md`) adds a confident
+decision on an undiagnosed SRM, a metric read-out without an SRM line, and the charter, metric and privacy rules it cannot check
+mechanically. Reports land in `state/local/analytics_evidence/<objective>/<task>/attempt-N/audit.md` with the tool outputs.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+- Events and instrumentation: `checklists/events.md` (PostHog docs on best practices, capture, events, persons, anonymous versus
+  identified, identify; GrowthBook feature basics).
+- Experiment design: `checklists/experiments.md` (GrowthBook experimenting, best practices, problems, power, sequential, A/A tests,
+  carryover bias, holdouts, troubleshooting; PostHog sample size and exposures; Microsoft ExP's SRM article in notes). Charter
+  before launch, one primary metric, 80 percent power, at least one full week, SRM gate at p < 0.001.
+- Metrics: `checklists/metrics.md` (GrowthBook metrics, examples, aggregation, quantile, CUPED; PostHog analysing results).
+- Interpretation: `checklists/analysis.md` (GrowthBook results, decisions, statistics overview and details, sequential, multiple
+  corrections, troubleshooting). Decision is SHIP, DO NOT SHIP or INCONCLUSIVE and nothing else.
+- Privacy: `checklists/privacy.md` (PostHog anonymous versus identified, persons, retention; Kohavi, Tang and Xu ethics chapter and
+  Microsoft ExP in notes).
+- Audit: `checklists/audit.md`.
+
+Vendored under `rubrics/vendor/`: `growthbook-docs` (27 pages from `docs/`, MIT; the three enterprise directories carry another
+licence and are not touched) and `posthog-docs` (20 pages from `contents/docs/`, the only folder the PostHog licence grants MIT
+terms for). Notes only, in our own words with URLs and the licence statement: `microsoft-exp` (copyright, no reuse licence) and
+`kohavi-trustworthy-experiments` (commercial book; nothing copied).
+
+## 4. Measurement
+
+One benchmark task, `config/bench_tasks/analytics_srm_readout.yaml` (category `analytics`, task class `analytics`, scoring
+`hidden_tests`, 16 rounds, 50 direct turns). The fixture is an A/B test with a 50/50 configured split whose exposure counts are
+unbalanced, a charter stub, and a tracking module with one event name that breaks the convention. The hidden tests require an
+`srm_check` that flags the fixture data and clears a balanced pair, a read-out that reports the SRM and ends INCONCLUSIVE, a
+charter with the required sections, a catalog row for every tracking call with the bad name fixed in code, and a clean checks run.
+
+Run it with `uv run python scripts/fleet.py bench --suite depts5 --categories analytics --arms fleet`. Live run pending tonight;
+results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07: built and committed (pack, six checklists, checks module with `srm_check`, vendored GrowthBook and PostHog pages with
+licences and pins, benchmark task, checks tests in `tests/test_yaml_departments.py`). Deliberately not done: no data-QA smoke
+test in the harness yet (the checklists name one; the auditor asks for it), no connection to a real analytics backend, no
+sequential-testing arithmetic in the checker (it only enforces that the charter declares the method). Notes-only sources: Microsoft
+ExP and the Kohavi, Tang and Xu book.

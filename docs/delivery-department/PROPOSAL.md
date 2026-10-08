@@ -32,3 +32,94 @@ departments and to the owner; blockers made visible; a release-readiness report 
 delivery metrics derived from the evidence store instead of claimed. The department produces those artefacts under
 `docs/delivery/` and audits them with a mechanical checker (owners, evidence kinds, dependency cycles, done-without-evidence)
 plus the checklist auditor.
+
+## 1. Same shape as the other departments
+
+The delivery department is a YAML pack (`mix_agents/departments/delivery/department.yaml`). The lead is `technical_manager`,
+oversight is `technical_ceo`, and the board plans and judges as for every other department. It is a direct-build department: the
+objective becomes one task of class `delivery_plan` for `codex_builder` (GPT via Codex, in the task worktree); the planner may add
+`senior_engineer`; no review tasks. The auditor role `delivery.auditor` runs on the shared `dept.auditor` capability with
+`checklists/audit.md` appended. Minimum task cap is $0.30, at least 12 rounds, and the audit covers Markdown, YAML and JSON.
+
+The plan rules say the objective is to turn an approved goal into an owned, dependency-aware task graph with evidence-linked
+states, and to report status only from evidence. The builder writes under `docs/delivery/`: plans with one goal, an appetite before
+the task list, a Definition of Ready, a Definition of Done that means verified, a Tasks table where every row has an owner, a
+registered department, an evidence kind and a state, an acyclic dependency list, milestones with dates, visible blockers and open
+questions; handoff records; release-readiness reports; status reports. The fleet never releases or deploys: readiness is a
+recommendation and the owner decides. DORA metrics are learning signals, never targets or comparisons between people. The worker
+preface repeats the row rules, says every "done" cites its evidence and every blocker has a name and an owner, and names the checks
+command to run before finishing.
+
+## 2. What proves a delivery task done (evidence the harness collects)
+
+The evidence kind is `artifact:delivery`. The artefact rules run first, then the department's one tool (artefact departments may
+list tools; the shared collector runs them exactly as in a checks department), then the auditor.
+
+| Check | Rule in `department.yaml` |
+|---|---|
+| Required files | at least one `docs/delivery/plan-*.md` |
+| Plan headings | Goal, Appetite, Definition of Ready, Definition of Done, Tasks, Dependencies, Milestones, Open questions |
+| Release headings | Scope, Evidence, Risks, Rollback, Go / No-go |
+| Handoff headings | Verified, Next action, Known gaps |
+| Minimum length | 200 words per required file |
+
+| Tool | Command |
+|---|---|
+| delivery-checks | `python -m mix_agents.departments.delivery.checks .` |
+
+The checks module parses the Tasks table of every plan under `docs/delivery/`.
+
+| Rule | Fires when | Severity |
+|---|---|---|
+| DEL-NO-TASK-TABLE | a plan has no Tasks table | material |
+| DEL-NO-DEPARTMENT-COLUMN | the table has no department column | material |
+| DEL-OWNER | a row has no owner | material |
+| DEL-DEPT-UNKNOWN | a row names a department that is not in the fleet registry | material |
+| DEL-EVIDENCE-KIND | a row has no evidence kind | material |
+| DEL-STATE | a row's state is not ready, in_progress, blocked, in_review, done, dropped or later | material |
+| DEL-DONE-UNVERIFIED | a row marked done cites no evidence | material |
+| DEL-DEP-UNKNOWN | a dependency names a task id that does not exist | material |
+| DEL-CYCLE | the dependency graph has a cycle | material |
+| DEL-PLACEHOLDER | TODO, TBD, FIXME, "someone" or "???" in a plan | material |
+| DEL-WIP | one owner has more than 2 tasks in progress | minor |
+
+Material findings from the artefact rules or the tool fail the task regardless of the auditor's verdict. The auditor's own material
+set adds a missing goal or appetite, hidden blockers, a release recommended without rollback or while a material finding from any
+department is open, metrics used as targets, and status claims not derived from evidence. Reports land in
+`state/local/delivery_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+- Plans: `checklists/plan.md` (GitHub Projects docs, CC BY 4.0; the Scrum Guide 2020, CC BY-SA 4.0; Shape Up via the product
+  department's notes; DORA, CC BY 4.0).
+- Tracking: `checklists/tracking.md` (GitHub Projects fields and automations; Scrum Guide; DORA).
+- Handoffs: `checklists/handoffs.md` (GitHub Projects, Scrum Guide, DORA value stream guidance).
+- Release readiness: `checklists/release_readiness.md` (DORA, Scrum Guide, GitHub Projects, and the fleet's git and devops rules).
+- Metrics: `checklists/metrics.md` (DORA and the Scrum Guide). DORA's elite/high/medium/low thresholds are not on any vendored
+  page, only in the yearly reports, so the checklist forbids quoting them without a report year.
+- Audit: `checklists/audit.md`, rule ids DEL-*.
+
+Vendored under `rubrics/vendor/`: `github-docs-projects` (16 pages, CC BY 4.0, paths kept), `dora` (6 pages from dora.dev;
+repository Apache-2.0, site content CC BY 4.0 per its footer), and `scrum-guide/scrum-guide-2020.txt` (the page text with HTML
+removed, otherwise unmodified, CC BY-SA 4.0 with attribution to Schwaber and Sutherland; the checklists restate rather than copy at
+length because of share-alike). Pointers instead of copies: Shape Up (the product department's notes) and GitHub Issues (the product
+department's vendored copy).
+
+## 4. Measurement
+
+One benchmark task, `config/bench_tasks/delivery_plan_csv_export.yaml` (category `delivery`, task class `delivery_plan`, scoring
+`artifact`, 12 rounds, 35 direct turns). It asks for the plan, one backend-to-QA handoff and a release-readiness report for a CSV
+export feature with a two-week appetite, at least eight tasks across four departments, one blocked task with a named blocker, one
+done task citing evidence, and a clean checks run. The artefact score requires `docs/delivery/plan-csv-export.md`,
+`docs/delivery/handoffs/csv-export-1.md` and `docs/delivery/release-csv-export.md`.
+
+Run it with `uv run python scripts/fleet.py bench --suite depts5 --categories delivery --arms fleet`. Live run pending tonight;
+results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07: built and committed (pack, six checklists, checks module, vendored sources with licences and pins, benchmark task,
+checks tests in `tests/test_yaml_departments.py`; the shared artefact collector learned to run a department's tools for this
+department). Deliberately not done: no status report generated from the evidence store by the harness (status numbers are still
+written by the builder from evidence it reads), no GitHub Projects integration, no DORA figures computed from git history. No
+notes-only sources; the Scrum Guide has no repository and was fetched as dated page text.

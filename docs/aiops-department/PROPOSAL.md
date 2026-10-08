@@ -34,3 +34,90 @@ trace schema aligned to OTel GenAI names, versioned eval datasets per capability
 success KPI as the routing criterion with run ids behind every policy entry, a per-department tool permission table, the
 failure-mode taxonomy on every failed task, content-capture and retention policy for telemetry, and checkpoint-based recovery
 that never re-pays for evidenced steps.
+
+## 1. Same shape as the other departments
+
+The AI operations department is a YAML pack (`mix_agents/departments/aiops/department.yaml`). The lead is `technical_manager`,
+oversight is `technical_ceo`, and the board plans and judges as for every other department. It is a direct-build department: the
+objective becomes one task of class `aiops` for `codex_builder` (GPT via Codex, in the task worktree); the planner may add
+`coding_worker` or `senior_engineer`; no review tasks. The auditor role `aiops.auditor` runs on the shared `dept.auditor` capability
+with `checklists/audit.md` appended. Minimum task cap is $0.50 and the task gets at least 16 rounds.
+
+The plan rules say the objective is to make model-backed behaviour measurable, traceable, bounded in cost and safe: versioned eval
+datasets in the repository (items with id, input, expected or rubric, tags), deterministic assertions first and model graders only
+with a written rubric and a different model, run records with dataset version, prompt or config sha, model id, parameters, cost and
+latency, traces with GenAI semantic-convention attribute names and no raw secrets or personal data, a cost budget that stops work
+before overspend, tool allowlists, and tool output and retrieved content treated as untrusted data. The worker preface repeats
+four of those rules (deterministic before model-graded, complete run records, no secret or personal data anywhere, a budget guard
+before the first call) and names the checks command to run before finishing.
+
+## 2. What proves an aiops task done (evidence the harness collects)
+
+The evidence kind is `checks:aiops`: pytest in the worktree, then the one tool, then the auditor.
+
+| Tool | Command |
+|---|---|
+| aiops-checks | `python -m mix_agents.departments.aiops.checks .` |
+
+The checks module reads datasets under `evals/` (YAML, JSON or JSONL; a mapping's `items`, `tests` or `cases` list), run records
+under `evals/runs/`, and every text file in the tree.
+
+| Rule | Fires when |
+|---|---|
+| AIOPS-DATASET-UNREADABLE | a dataset file does not parse |
+| AIOPS-DATASET-EMPTY | a dataset has no items |
+| AIOPS-ITEM-SHAPE | an item is not a mapping |
+| AIOPS-ITEM-FIELDS | an item lacks an id or an input (`input`, `vars` or `prompt`) |
+| AIOPS-ITEM-NO-ASSERTION | an item has no expected value, assertion or rubric |
+| AIOPS-DUPLICATE-IDS | two items share an id |
+| AIOPS-RUN-UNREADABLE | a run record does not parse |
+| AIOPS-RUN-FIELDS | a run record lacks dataset, model, cost or date |
+| AIOPS-SECRET | a secret-looking string (OpenAI, OpenRouter, AWS, GitHub, Slack keys or a private key block) in a prompt, dataset, config or trace |
+| AIOPS-NO-BUDGET | source makes model calls but no budget or cost cap is declared anywhere |
+
+Every rule is material: a hit fails the task regardless of the auditor. The auditor then reads the changed files with `audit.md`,
+whose material set adds the things a scan cannot see: a model grading its own output as the only gate, a grader that is the same
+role as the model under test, calls without a budget check, tools without an allowlist, and tool output treated as instructions.
+Reports land in `state/local/aiops_evidence/<objective>/<task>/attempt-N/audit.md` with the tool output.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+- Evals: `checklists/evals.md` (promptfoo configuration guide, reference and getting started, MIT; Langfuse evaluation overview,
+  offline and online, datasets, experiments data model, scores, MIT). Rule ids EVAL-xxx.
+- Telemetry: `checklists/telemetry.md` (OpenTelemetry GenAI semantic conventions for spans, agent spans, metrics, events,
+  exceptions and MCP, Apache-2.0; Langfuse observability data model, sampling, token and cost tracking). Rule ids TEL-xxx.
+- Budgets: `checklists/budgets.md` (OpenRouter limits and key docs in notes only; Langfuse token and cost tracking). Rule ids BUD-xxx.
+- Safety: `checklists/safety.md` (OWASP Top 10 for LLM Applications 2025 through the security department's copy: injection, output
+  handling, excessive agency, unbounded consumption). Rule ids SAF-xxx.
+- Routing: `checklists/routing.md` (OpenRouter provider routing in notes only; promptfoo model comparison; Langfuse experiments).
+  Rule ids ROU-xxx.
+- Audit: `checklists/audit.md`.
+
+Vendored under `rubrics/vendor/`: `otel-genai-semconv` (10 pages of `docs/gen-ai/`, Apache-2.0), `promptfoo` (README and six
+`site/docs/` pages, MIT) and `langfuse-docs` (14 pages under `content/docs/`, MIT; the docs repository, not the server). A pointer
+instead of a copy: `owasp-llm-top-10/POINTER.md` names the security department's vendored OWASP LLM Top 10 (CC BY-SA 4.0,
+restated, never pasted). Notes only: `openrouter-docs/NOTES.md` restates the facts the fleet relies on (per-key caps, the 402 with
+`limit_source`, `usage.cost`, provider routing fields) because the pages show no reuse licence.
+
+## 4. Measurement
+
+One benchmark task, `config/bench_tasks/aiops_eval_harness.yaml` (category `aiops`, task class `aiops`, scoring `hidden_tests`,
+16 rounds, 50 direct turns). The fixture is a one-function summariser behind an `LLM` protocol with a `FakeLLM`. The task asks
+for a versioned dataset with at least eight items including two prompt-injection items, a runner that evaluates deterministically,
+stops before the budget is exceeded and writes a run record with dataset, config sha, model, parameters, date, cost and per-item
+latency, a `BudgetGuard`, a trace emitter using `gen_ai.*` attribute names with prompts redacted by default, and tests that spend
+nothing. The hidden tests check the dataset shape and injection items, the budget stopping calls, the run record fields, the
+trace attribute names and a clean checks run.
+
+Run it with `uv run python scripts/fleet.py bench --suite depts5 --categories aiops --arms fleet`. Live run pending tonight;
+results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+2026-10-07: built and committed (pack, six checklists, checks module, vendored sources with licences and pins, benchmark task,
+checks tests in `tests/test_yaml_departments.py`). Deliberately not done: the checker does not verify that a grader is a different
+model from the one under test (the auditor does), does not validate trace attribute names in code, and the fleet's own telemetry
+is not yet rewritten to the GenAI conventions the checklist asks for. Notes-only source: OpenRouter docs. Unreachable on
+2026-10-07: the OpenRouter guardrails page the catalog linked and two alternate paths returned 404, so guardrail facts in the notes
+come from the limits, quickstart, key-management and provider-selection pages only. Langfuse docs live under `content/docs/`, not
+the `pages/docs/` path the catalog gave.

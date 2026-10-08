@@ -36,3 +36,62 @@ produce or update when it adds a boundary, a severity policy that decides what b
 LLM-specific checks (prompt-injection probes in the evaluation set, a tool-permission matrix) as reviewable rules rather than
 scattered code facts. The benchmark has no security category; the closest measured evidence is the backend suite's audit
 verdicts, which exercised the ten static rules and the auditor's checklist but never a dependency or SAST scan.
+
+## 1. Same shape as the other departments
+
+The security department is a YAML-defined pack (`mix_agents/departments/security/department.yaml`) with the same roles, board and evidence machinery as the other departments.
+
+| Role | Runtime | Does |
+|---|---|---|
+| technical_manager (lead) + codex_manager | Claude Code / Codex | decompose with the security plan rules, `severity.md` and `threat_model.md`; evaluate against the scan evidence |
+| technical_ceo + codex_chair | Claude Code / Codex | plan arbitration, guidance, dispute judge |
+| **codex_builder** (default implementer, direct build) | Codex, in the task worktree | hardening code, authorization checks, validation, secret handling, negative tests; threat models and severity assessments as documents under `docs/security/`; task class `security_hardening` |
+| coding_worker, debug_worker, senior_engineer | as in engineering | small pieces; diagnosis; hard pieces |
+| security.auditor | `dept.auditor` | applies `audit.md` to the diff plus the scanner output, cites ASVS / API Top 10 ids; never speculates about unseen code |
+
+Plan rules in one paragraph: the harness enforces bandit on changed Python (medium and above is material), gitleaks on the tree, pip-audit on declared dependencies (advisory when offline) and the fleet's static scan; every hardening change ships with a negative test that proves the attack no longer works; critical and high block, medium needs a fix or an exception with owner, compensating control and expiry; no review or scan tasks are created. Minimum 16 rounds, $0.50 task cap.
+
+The worker preface: deny by default, validate at the boundary, authorize every route and every object, secrets only from the environment, parameterised queries, no eval/exec/pickle on data, TLS verification on, a negative test per fix, bandit and the suite run before finishing.
+
+## 2. What proves a security task done (evidence the harness collects)
+
+1. **pytest** in the worktree.
+2. **Configured tools**:
+
+| Tool | Command | Condition | Material? |
+|---|---|---|---|
+| bandit | `python -m bandit -q -r . -x ./tests,./.venv,./_dispute,./_contract -ll -ii` | a changed `*.py` | yes (medium+ severity and confidence), 240 s |
+| gitleaks-tree | `gitleaks dir . --no-banner --redact --exit-code 1` | always | yes, 120 s; skipped with reason if gitleaks is absent |
+| pip-audit | `python -m pip_audit -r requirements.txt` | `requirements.txt` exists | advisory, 240 s |
+| fleet-static-scan | the backend department's `static_scan` over non-test Python | a changed `*.py` | yes: the ten static rules (string-built SQL, `shell=True`, eval/exec, credential literals, wildcard CORS with credentials, debug mode, swallowed exceptions, blocking sleep in async code, pickle on data, TLS verification off) |
+
+There is no `security/checks.py`; the mechanical rules come from the tools above. `artifacts.required_files` is empty, so a threat-model task is judged by the auditor.
+
+3. **The auditor** reads the changed files and the scanner output with `audit.md`; a material tool result overrides a PASS. Report: `state/local/security_evidence/<objective>/<task>/attempt-N/audit.md`.
+
+## 3. Rules the owner's resources gave us (where they live)
+
+| Checklist | Sources | Licence handling |
+|---|---|---|
+| `controls.md` | OWASP ASVS 5.0 (ids, L1 unless marked L2), OWASP API Security Top 10 2023, OWASP cheat sheets (Session Management, Cryptographic Storage, Key Management, Injection Prevention and others) | CC BY-SA 4.0: restated in our words, ids cited; ASVS itself is notes only, API Top 10 and cheat sheets vendored |
+| `agent_safety.md` | OWASP Top 10 for LLM Applications 2025, Prompt Injection Prevention Cheat Sheet, the fleet's own boundaries as of 2026-10-07 | CC BY-SA 4.0, restated |
+| `supply_chain.md` | NIST SP 800-218 v1.1 SSDF (practice ids), OpenSSF Scorecard checks, Trivy docs, OWASP Vulnerable Dependency Management | SSDF is US Government work, summarised in `nist-ssdf/NOTES.md` (PDF not vendored); Scorecard and Trivy Apache-2.0 vendored |
+| `threat_model.md` | OWASP Threat Modeling and Secure Product Design cheat sheets, API Top 10, SSDF PW.1/PW.2 | restated |
+| `severity.md` | the fleet's own rubric informed by ASVS levels, API Top 10, SSDF RV.2 and the blueprint's P0/P1/P2 | fleet rules |
+| `audit.md` | the five files above plus the harness scan results | auditor instruction |
+
+Semgrep docs (LGPL-2.1) are vendored as documentation only; no engine code is copied and semgrep is not a configured tool. gitleaks is notes only (MIT, used as the tree scanner).
+
+## 4. Measurement
+
+One hidden-test benchmark task: `config/bench_tasks/security_harden_notes.yaml` (category `security`, task class `security_hardening`, scoring `hidden_tests`, 16 rounds / 40 direct turns). The builder hardens a FastAPI notes service: keys only from `NOTES_API_KEYS`, constant-time comparison, 401 with `WWW-Authenticate: ApiKey`, parameterised SQL, owner isolation on list and get (404 for foreign notes), negative tests in `tests/test_security.py`. Run:
+
+```
+uv run python scripts/fleet.py bench --suite depts1 --categories security --arms fleet
+```
+
+Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
+
+## 5. Status
+
+Built 2026-10-07; knowledge committed in the "Security department knowledge" commit, the pack in the wave 1-2 commit. bandit, pip-audit and gitleaks are installed on this machine; Trivy and Semgrep are documented but not installed or configured as tools; pip-audit only runs when a `requirements.txt` exists (pyproject-only projects get no dependency scan yet). ASVS 5.0 is notes only. Threat-model tasks have no mechanical check beyond the auditor.
