@@ -53,9 +53,10 @@ hidden_tests: "import json, pathlib, subprocess, sys, yaml\nfrom assistant.llm i
   \    from assistant.evals import run_evals\n    monkeypatch.chdir(pathlib.Path('.').resolve())\n    llm = FakeLLM(cost=0.01)\n    res = run_evals(llm,\
   \ 'evals/summarise.yaml', budget_usd=0.025)\n    assert len(llm.calls) <= 2, 'budget must stop calls before overspend'\n    runs = sorted(pathlib.Path('evals/runs').glob('*.json'))\n\
   \    assert runs\n    rec = json.loads(runs[-1].read_text())\n    flat = json.dumps(rec).lower()\n    for k in ('dataset', 'model', 'cost', 'date', 'latency'):\n\
-  \        assert k in flat, k\n\n\ndef test_budget_guard_refuses():\n    from assistant.budget import BudgetGuard\n    g = BudgetGuard(0.02)\n    assert\
-  \ g.reserve(0.015)\n    try:\n        ok = g.reserve(0.01)\n    except Exception:\n        ok = False   # refusing by raising is acceptable\n    assert\
-  \ not ok\n\n\ndef test_trace_attribute_names():\n    from assistant import trace\n    fn = [getattr(trace, n) for n in dir(trace) if callable(getattr(trace,\
-  \ n)) and not n.startswith('_') and n not in ('Any',)]\n    assert fn\n    src = pathlib.Path('assistant/trace.py').read_text()\n    for k in ('gen_ai.system',\
-  \ 'gen_ai.request.model', 'gen_ai.usage.input_tokens'):\n        assert k in src\n\n\ndef test_aiops_checks_clean():\n    r = subprocess.run([sys.executable,\
-  \ '-m', 'mix_agents.departments.aiops.checks', '.'], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"
+  \        assert k in flat, k\n\n\ndef test_budget_guard_refuses():\n    from assistant.budget import BudgetGuard\n    g = BudgetGuard(0.02)\n    first\
+  \ = g.reserve(0.015)          # within the cap: must not raise (any return value is fine)\n    assert first is None or first\n    try:\n        ok = g.reserve(0.01)\
+  \         # would exceed the cap: must refuse, by raising or by returning falsy\n    except Exception:\n        ok = False\n    assert not ok\n\n\ndef\
+  \ test_trace_attribute_names():\n    from assistant import trace\n    fn = [getattr(trace, n) for n in dir(trace) if callable(getattr(trace, n)) and not\
+  \ n.startswith('_') and n not in ('Any',)]\n    assert fn\n    src = pathlib.Path('assistant/trace.py').read_text()\n    for k in ('gen_ai.system', 'gen_ai.request.model',\
+  \ 'gen_ai.usage.input_tokens'):\n        assert k in src\n\n\ndef test_aiops_checks_clean():\n    r = subprocess.run([sys.executable, '-m', 'mix_agents.departments.aiops.checks',\
+  \ '.'], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"
