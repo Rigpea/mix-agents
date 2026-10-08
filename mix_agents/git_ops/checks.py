@@ -48,7 +48,7 @@ def build_message(type_: str, scope: str | None, description: str, *, body: str 
     desc = description.rstrip(".")
     if len(desc) > room:
         desc = desc[:max(room - 3, 8)].rstrip() + "..."
-    head += desc"
+    head += desc
     parts = [head]
     if body and body.strip():
         parts.append(body.strip())
