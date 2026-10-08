@@ -1052,3 +1052,14 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   sources are notes only. Live measurements run suite by suite tonight
   (`depts1`, `depts3`, `depts4`, ...) and are recorded in
   `docs/overnight-2026-10-07.md`.
+- **2026-10-08 11:55** **Worktree cleanup race fixed.** `fleet.py git prune` removed
+  the worktree of a backend objective one second after its creation: the
+  tree was clean with zero commits (so "merged" by definition) and its
+  objective status was not yet recorded, and `removable` ignored the
+  objective status it already reported in `blocked_by`. The builder kept
+  writing into a directory that git no longer knew, which would have made
+  the acceptance commit land in the wrong repository. Repaired by hand
+  (`.git` link and `.git/worktrees/<id>` metadata recreated, `git worktree
+  repair`, `git reset` to rebuild the index); now a worktree whose objective
+  is running or queued, or younger than 30 minutes with no objective record,
+  is never removable. Test added.

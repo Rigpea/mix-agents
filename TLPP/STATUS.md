@@ -49,3 +49,4 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
 
 ## Log
 - 2026-10-08 morning: plan written from the owner's chapter 1-5 notes; owner approved with decisions above; repo scaffolded.
+- 2026-10-08 11:55: `git prune` had removed the backend objective's worktree registration one second after creation (cleanup race, fixed in git_ops with a test); the worktree was re-registered by hand and the builder's files were intact.

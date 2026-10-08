@@ -13,6 +13,9 @@ from mix_agents.git_ops.audit import GitAudit
 from mix_agents.git_ops.policy import is_generated, valid_branch_name
 
 
+YOUNG_WORKTREE_S = 30 * 60
+
+
 class WorkspaceError(RuntimeError):
     pass
 
@@ -104,7 +107,13 @@ class WorkspaceManager:
                 reason.append(f"branch not merged into {default or 'default'}")
             if status not in ("succeeded", "unknown"):
                 reason.append(f"objective {status}")
-            removable = exists and not dirty and (merged or bool(w.get("integrated")))
+            # 2026-10-08: a worktree created seconds earlier (clean, zero commits, objective not yet recorded) was pruned under a
+            # running builder; a young tree with an unknown objective is not removable either
+            young = exists and (time.time() - (root / ".git").stat().st_mtime < YOUNG_WORKTREE_S) if exists and (root / ".git").exists() else False
+            if status == "unknown" and young:
+                reason.append("worktree younger than 30 min with no objective record")
+            removable = (exists and not dirty and (merged or bool(w.get("integrated")))
+                         and status not in ("running", "queued", "pending") and not (status == "unknown" and young))
             out.append({**w, "exists": exists, "dirty": dirty, "default_branch": default, "merged": merged, "objective_status": status,
                         "removable": removable, "blocked_by": reason})
         return out

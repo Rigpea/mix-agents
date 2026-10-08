@@ -193,3 +193,14 @@ def test_long_titles_are_truncated_to_a_72_char_header():
     msg = build_message("feat", "ledger", "add is_expense property to Transaction in ledger/models.py with tests and docs for it", trailers={"Task-ID": "t"})
     head = msg.splitlines()[0]
     assert len(head) <= 72 and head.startswith("feat(ledger): add is_expense") and not head.endswith(".") and validate_message(msg) == []
+
+
+def test_fresh_or_running_worktrees_are_never_removable(tmp_path):     # 2026-10-08: a running builder's tree was pruned seconds after creation
+    repo = make_repo(tmp_path); g = gitops(tmp_path)
+    root = Path(g.create_workspace(repo, "obj-9").worktree)
+    # zero commits beyond main, clean: "merged" by definition, but the objective is running / not yet recorded
+    assert g.workspaces.candidates({"obj-9": "running"})[0]["removable"] is False
+    c = g.workspaces.candidates({})[0]
+    assert c["removable"] is False and any("younger" in b for b in c["blocked_by"])
+    assert g.workspaces.candidates({"obj-9": "succeeded"})[0]["removable"] is True
+    assert root.exists()
