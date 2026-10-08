@@ -61,3 +61,9 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   limit, two failed the design audit, then the $1 objective cap tripped: obj-41586574, budget_blocked). Added `MIX_DESIGN_DIRECT=1`
   (GPT-6.1 Sol builds the pages directly in the worktree; the design audit and the board judge, the owner's backend rule) and
   relaunched the same objective text as a direct build. The dead branch mix/obj-41586574 is left for pruning.
+- 2026-10-08 16:20: direct design build (obj-19441800) stalled on vendoring HTMX: the Codex sandbox has no network, the CEO turned
+  it into an "owner gate" prerequisite and the loop burned eight attempts at score 0. The operator fetched htmx 2.0.8 into
+  `tlpp/ui/static/vendor/` in the worktree and resumed the objective; the pages and tests written in the first attempt are
+  preserved in the checkpoint commits. Fleet backlog from this: (a) an operator-approved asset fetch (allowlisted URLs, pinned
+  versions, recorded hashes) so builders never block on a library file; (b) an "owner gate" escalation must stop after two
+  identical refusals and block the objective for the owner instead of retrying to the cap.
