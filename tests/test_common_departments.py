@@ -210,7 +210,18 @@ def test_worker_shell_denies_package_installs(tmp_path):
     from mix_agents.tools.sandbox import SandboxError
     sb = _git_sandbox(tmp_path)
     tr = ToolRunner(sb)
-    for cmd in ("python -m pip install -e .", "pip install requests", "uv pip install x", "uv add x", "npm install -g axe"):
+    for cmd in ("python -m pip install -e .", "pip install requests", "uv pip install x", "npm install -g axe"):
         with pytest.raises(SandboxError):
             tr._t_run_command(cmd)
+    from mix_agents.tools.worker_tools import _is_package_install
+    for ok in (".venv/bin/pip install -e .", "uv sync", "uv add httpx", "uv run pytest -q", "python -m venv .venv"):
+        assert not _is_package_install(ok.split()), ok
     assert "PYTHONPATH" in sb.clean_env() and sb.clean_env()["PIP_REQUIRE_VIRTUALENV"] == "1"
+
+
+def test_harness_prefers_the_workspace_venv(tmp_path):
+    import sys
+    from mix_agents.tools.sandbox import workspace_python
+    assert workspace_python(tmp_path) == sys.executable
+    (tmp_path / ".venv" / "bin").mkdir(parents=True); (tmp_path / ".venv" / "bin" / "python").write_text("")
+    assert workspace_python(tmp_path).endswith("/.venv/bin/python")

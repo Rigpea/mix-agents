@@ -163,5 +163,17 @@ class Sandbox:
         from mix_agents import settings as _settings
         return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(self.root), "LANG": "C.UTF-8",
                 "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "GIT_TERMINAL_PROMPT": "0",
-                "PYTHONPATH": str(_settings.ROOT),          # department checks (`python -m mix_agents...`) run inside workspaces
+                "PYTHONPATH": f"{self.root}{os.pathsep}{_settings.ROOT}",   # the workspace first (its packages win, even from a subprocess with
+                                                                          # another cwd), then the fleet for `python -m mix_agents...` checks
                 "PIP_REQUIRE_VIRTUALENV": "1", "PIP_NO_INPUT": "1"}
+
+
+def workspace_python(root: Path) -> str:
+    """The interpreter the harness uses for a workspace: the project's own virtualenv when it has one (its dependencies live
+    there; 2026-10-08: the fleet venv lacked pydantic-settings and 72 of 79 product tests 'failed' while the project's venv
+    passed them all), else the fleet's interpreter."""
+    import sys
+    for cand in (root / ".venv" / "bin" / "python", root / ".venv" / "Scripts" / "python.exe"):
+        if cand.exists():
+            return str(cand)
+    return sys.executable

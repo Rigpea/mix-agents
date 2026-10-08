@@ -6,7 +6,7 @@ with evidence and a status, loop-back to the layer that broke. Built layer by la
 reading notes of *The Lean Product Playbook* (Learning vault, `20 Sources/The Lean Product Playbook.md`); nothing from the book
 is copied into either repository.
 
-**Where.** Product repo `~/Desktop/TLPP` (GitHub: Rigpea/TLPP, private). Plans and hand-off notes live here in `mix-agents/TLPP/`.
+**Where.** Product repo `~/Desktop/TLPP` (GitHub: Rigpea/TLPP, private). Plans and hand-off notes live here in `mix-agents/tlpp-build/`.
 The fleet runs objectives against the product repo on `mix/<objective-id>` branches in worktrees; the operator (this session, on
 the owner's behalf) merges accepted branches into `main` and pushes.
 

@@ -124,7 +124,8 @@ def export_openapi(root: Path, target: str, out_path: Path, *, timeout_s: int = 
                                                              "OPENROUTER_KEY_EVAL", "OPENROUTER_MANAGEMENT_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")}
     env["PYTHONPATH"] = str(root)
     try:
-        r = subprocess.run([sys.executable, "-c", _EXPORT_SNIPPET, target, str(out_path)], cwd=root, env=env, capture_output=True, text=True, timeout=timeout_s)
+        from mix_agents.tools.sandbox import workspace_python
+        r = subprocess.run([workspace_python(root), "-c", _EXPORT_SNIPPET, target, str(out_path)], cwd=root, env=env, capture_output=True, text=True, timeout=timeout_s)
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": f"openapi export timed out after {timeout_s}s"}
     if r.returncode != 0:
@@ -197,7 +198,8 @@ def schemathesis_run(root: Path, target: str, spec_path: Path, *, max_examples: 
         (cdir / "test_contract.py").write_text(_CONTRACT_TEST.format(target=target, max_examples=max_examples))
         env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENROUTER_", "ANTHROPIC_", "OPENAI_"))}
         env["PYTHONPATH"] = str(root)
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "_contract/test_contract.py", "--hypothesis-seed=0"],
+        from mix_agents.tools.sandbox import workspace_python
+        r = subprocess.run([workspace_python(root), "-m", "pytest", "-q", "-p", "no:cacheprovider", "_contract/test_contract.py", "--hypothesis-seed=0"],
                            cwd=root, env=env, capture_output=True, text=True, timeout=timeout_s)
     except subprocess.TimeoutExpired:
         return {"ok": False, "skipped": f"schemathesis run timed out after {timeout_s}s"}

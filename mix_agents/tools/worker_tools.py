@@ -57,13 +57,18 @@ MAX_COMMAND_TIMEOUT_S = 600
 
 
 def _is_package_install(argv: list[str]) -> bool:
+    """True for installs into the shared fleet environment. Installs into the workspace's own `.venv` (uv sync/add/run/venv in
+    the project, `.venv/bin/pip`, `python -m venv .venv`) are the project's business and allowed."""
     prog = argv[0].rsplit("/", 1)[-1]
     low = [a.lower() for a in argv]
+    project_local = argv[0].startswith(".venv/")          # relative: the workspace's own environment
+    if project_local:
+        return False
     if prog in ("pip", "pip3") and "install" in low:
         return True
     if prog in ("python", "python3") and "-m" in low and any(m in low for m in ("pip", "pip3", "ensurepip")) and ("install" in low or "ensurepip" in low):
         return True
-    if prog == "uv" and (low[1:2] in (["add"], ["sync"], ["remove"], ["lock"]) or (low[1:2] == ["pip"] and "install" in low)):
+    if prog == "uv" and low[1:2] == ["pip"] and "install" in low and not any(a.startswith((".venv", "--python=.venv")) or a == ".venv/bin/python" for a in low):
         return True
     if prog in ("poetry", "pipx", "conda", "brew") and any(a in low for a in ("install", "add", "sync")):
         return True
@@ -194,12 +199,18 @@ class ToolRunner:
             raise SandboxError("shell operators are not allowed")
         if prog == "git" and (len(argv) < 2 or argv[1] not in GIT_READONLY):
             raise SandboxError(f"git is read-only here (allowed: {', '.join(GIT_READONLY)})")
-        if _is_package_install(argv):
+        if _is_package_install(argv):                     # judged on the command as written, before interpreter substitution
             # 2026-10-07: a worker ran `pip install -e .` in its workspace; the editable finder landed in the fleet's own venv and
             # hijacked `import mix_agents` for every process on the machine
             raise SandboxError("installing packages is not allowed here (the environment is shared with the fleet): declare the "
                                "dependency in the project's pyproject/requirements and say so in your result; the fleet's "
                                "department checks are already importable")
+        from mix_agents.tools.sandbox import workspace_python
+        wpy = workspace_python(self.sb.root)
+        if prog in ("python", "python3") and "/" not in argv[0]:
+            argv[0] = wpy                                   # the project's venv when it has one, else the fleet's interpreter
+        elif prog == "pytest" and "/" not in argv[0]:
+            argv = [wpy, "-m", "pytest", *argv[1:]]
         for tok in argv[1:]:
             if tok.startswith("/") or tok.startswith("~") or ".." in tok.split("/"):
                 raise SandboxError(f"argument must stay inside the workspace: {tok!r}")
@@ -213,7 +224,7 @@ class ToolRunner:
         r = subprocess.run(argv, cwd=self.sb.root, env=self.sb.clean_env(), capture_output=True, text=True,
                            timeout=timeout_s)
         out = (r.stdout + ("\n" + r.stderr if r.stderr else "")).strip()
-        if prog in ("pytest",) or (prog in ("python", "python3", "uv") and "pytest" in command):
+        if prog in ("pytest",) or (prog in ("python", "python3", "uv") and "pytest" in command) or (argv[0] == wpy and "pytest" in command):
             self._parse_pytest(out)
         if len(out) > MAX_OUTPUT:
             out = out[:MAX_OUTPUT] + f"\n... [output truncated, {len(out)} chars]"

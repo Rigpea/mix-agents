@@ -63,6 +63,7 @@ def run_tool(root: Path, tool: dict, *, changed: list[str]) -> dict:
     fleet_module = False
     if prog == "python":
         import sys
+        from mix_agents.tools.sandbox import workspace_python
         argv[0] = sys.executable
         # Fleet checkers must import mix_agents from the venv install, never from the workspace under test:
         # `-P` + PYTHONSAFEPATH=1 keep cwd off sys.path and the workspace is not put on PYTHONPATH.
@@ -80,6 +81,8 @@ def run_tool(root: Path, tool: dict, *, changed: list[str]) -> dict:
         env["PYTHONSAFEPATH"] = "1"                  # hidden-flagged venv .pth both broke the import when this relied on the venv alone)
     else:
         env["PYTHONPATH"] = str(root)
+        if prog == "python":
+            argv[0] = workspace_python(root)                 # the project's venv when it has one
     try:
         r = subprocess.run(argv, cwd=str(root / tool.get("cwd", ".")), env=env, capture_output=True, text=True, timeout=int(tool.get("timeout_s", 180)))
     except subprocess.TimeoutExpired:

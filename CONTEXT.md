@@ -6,7 +6,7 @@ ChatGPT Pro subscription via Codex; cheap OpenRouter workers (DeepSeek, Qwen, Ge
 review and audit. Everything runs locally on the owner's Mac; the only paid API spend is OpenRouter, under a hard monthly cap.
 
 **Use case.** The owner describes an objective in chat or on the command line; the fleet plans, builds, tests, audits and
-reviews it on a worktree of the owner's project, and reports with evidence. The owner's current product is TLPP (see `TLPP/`).
+reviews it on a worktree of the owner's project, and reports with evidence. The owner's current product is TLPP (see `tlpp-build/`).
 
 **How it works, in order.**
 1. *The board* (`mix_agents/agents/board.py`): every prompt goes to both vendors' managers; they must agree on the plan, judge every
