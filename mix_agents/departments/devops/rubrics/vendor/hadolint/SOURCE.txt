@@ -1,0 +1,4 @@
+hadolint
+repo: https://github.com/hadolint/hadolint
+commit: b3db4dd2cb10607a53ebb87f2105bfceb9eb19b4
+licence: see LICENSE in this directory

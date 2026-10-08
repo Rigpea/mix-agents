@@ -1,0 +1,45 @@
+# Third-party API/integration knowledge vendored into the API & Integration department, pinned to the commits read on
+# 2026-10-07. Bump a sha and re-run scripts/vendor_api_assets.py to refresh. Vendored files are never edited in place; our own
+# distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+sources:
+  openapi_specification:
+    repo: OAI/OpenAPI-Specification
+    sha: aebfd1370825c08f605681f0b3e87bf604c731f4
+    dest: rubrics/vendor/openapi-specification
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [versions/3.2.1.md, versions/3.1.2.md]   # 3.2.1 is the latest published; 3.1.2 is what FastAPI emits today (openapi: 3.1.0 family)
+  asyncapi_specification:
+    repo: asyncapi/spec
+    sha: 1dd65fd2c1ed13f06365c1e870c61cdc82d8a981
+    dest: rubrics/vendor/asyncapi-specification
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [spec/asyncapi.md]             # Version 3.1.0 of the specification at this commit
+  pact_docs:
+    repo: pact-foundation/docs.pact.io
+    sha: 774f355ebf1d5e53f5f917b98d3c0ad1b8e46b94
+    dest: rubrics/vendor/pact-docs
+    license: website/docs/LICENSE         # The MIT License (MIT), Copyright (c) 2015 Pact Foundation (no root LICENSE; the docs tree carries it)
+    keep_paths: true
+    files: [website/docs/getting_started.md, website/docs/5-minute-getting-started-guide.md, website/docs/consumer.md, website/docs/provider.md,
+            website/docs/getting_started/how_pact_works.md, website/docs/getting_started/terminology.md, website/docs/getting_started/provider_states.md,
+            website/docs/getting_started/matching.md, website/docs/getting_started/sharing_pacts.md, website/docs/getting_started/verifying_pacts.md,
+            website/docs/getting_started/testing-scope.md]
+pointers:                                 # already vendored by the backend department; the API checklists cite those copies
+  zalando_restful_api_guidelines: mix_agents/departments/backend/rubrics/vendor/zalando-api-guidelines   # CC BY 4.0, commit 19a1905a
+  spectral: mix_agents/departments/backend/rubrics/vendor/spectral                                        # Apache-2.0, commit 62527eec
+  schemathesis: mix_agents/departments/backend/rubrics/vendor/schemathesis                                # MIT, commit bfde538c
+  stripe_idempotency_blog: mix_agents/departments/backend/rubrics/vendor/stripe-idempotency                # notes only (copyright)
+vendored_text:                            # fetched outside GitHub by scripts/vendor_api_assets.py --rfc (plain text, with its notice)
+  rfc9457:
+    url: https://www.rfc-editor.org/rfc/rfc9457.txt
+    dest: rubrics/vendor/rfc9457
+    licence: "IETF Trust Legal Provisions (BCP 78; https://trustee.ietf.org/license-info): an RFC may be reproduced verbatim, with the copyright notice retained; derivative works outside the IETF process are not permitted. The text is copied unmodified."
+notes_only:
+  stripe_idempotent_requests:
+    url: https://docs.stripe.com/api/idempotent_requests
+    licence: copyright Stripe, Inc.; no reuse licence displayed
+    dest: rubrics/vendor/stripe-idempotent-requests
+    why: the API-reference facts (header, methods, 24-hour retention, parameter mismatch error, what is replayed) are recorded in NOTES.md in our own words

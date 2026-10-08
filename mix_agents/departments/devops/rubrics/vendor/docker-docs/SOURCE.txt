@@ -1,0 +1,4 @@
+docker_docs_build
+repo: https://github.com/docker/docs
+commit: 7ba25eeb0c4c594f79e6efadad1af5eaca0500a8
+licence: see LICENSE in this directory

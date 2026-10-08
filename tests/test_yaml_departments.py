@@ -42,3 +42,22 @@ def test_qa_checks_catch_sleeps_skips_and_assertion_free_tests(tmp_path):
     rules = sorted({f["rule"] for f in scan(tmp_path)})
     assert rules == ["QA-NOASSERT", "QA-SKIP", "QA-SLEEP", "QA-TRUE"]
     assert not [f for f in scan(tmp_path) if "test_good" in f["message"]]
+
+
+def test_database_checks_catch_missing_downgrade_destructive_and_dynamic(tmp_path):
+    from mix_agents.departments.database.checks import scan
+    d = tmp_path / "migrations" / "versions"; d.mkdir(parents=True)
+    (d / "001_bad.py").write_text("from alembic import op\ndef upgrade():\n    op.drop_column('users', 'email')\n    for t in ['a','b']:\n        op.create_table(t)\n    op.execute(f\"DELETE FROM x WHERE y={1}\")\n")
+    (d / "002_ok.py").write_text("from alembic import op\ndef upgrade():\n    # approved-destructive: owner 2026-10-07, backup verified\n    op.drop_column('users', 'email')\ndef downgrade():\n    op.add_column('users', 'email')\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["DB-DESTRUCTIVE", "DB-DYNAMIC", "DB-NO-DOWNGRADE", "DB-STRING-SQL"]
+    assert not [f for f in scan(tmp_path) if f["file"].endswith("002_ok.py")]
+
+
+def test_devops_checks_catch_image_and_workflow_rules(tmp_path):
+    from mix_agents.departments.devops.checks import scan
+    (tmp_path / "Dockerfile").write_text("FROM python:latest\nENV API_TOKEN=abcdefghijklmnop\nCMD [\"python\"]\n")
+    wf = tmp_path / ".github" / "workflows"; wf.mkdir(parents=True)
+    (wf / "ci.yml").write_text("on: pull_request_target\npermissions: write-all\njobs:\n  t:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: echo ${{ github.event.pull_request.title }}\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["CI-INJECTION", "CI-PRT-CHECKOUT", "CI-UNPINNED", "CI-WRITE-ALL", "DOCKER-ROOT", "DOCKER-SECRET", "DOCKER-UNPINNED"]

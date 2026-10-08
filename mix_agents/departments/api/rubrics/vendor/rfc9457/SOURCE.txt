@@ -1,0 +1,4 @@
+rfc9457
+url: https://www.rfc-editor.org/rfc/rfc9457.txt
+fetched: 2026-10-07
+licence: see LICENSE (IETF Trust Legal Provisions; the RFC's own Copyright Notice is in the text)

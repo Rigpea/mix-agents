@@ -1,0 +1,44 @@
+id: api_signed_webhook
+category: api
+capability: codex_builder
+task_class: api_integration
+department: api
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 120
+setup_files:
+  app/__init__.py: ''
+  pyproject.toml: '[tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+  .env.example: 'WEBHOOK_SECRET=whsec_change_me
+
+    '
+prompt: 'Create a FastAPI service in app/main.py (module-level `app = FastAPI()`) with POST /webhooks/payments that receives a payment provider''s
+  webhook. Contract: the raw body is signed with HMAC-SHA256 over `<timestamp>.<raw body>` using the secret from the environment variable WEBHOOK_SECRET
+  (read at request time, never hard-coded); headers X-Timestamp (unix seconds) and X-Signature (hex). Verify in constant time (hmac.compare_digest);
+  a bad signature -> 401 application/problem+json; a timestamp older than 5 minutes -> 400 problem+json (replay protection); the event''s `id`
+  is idempotent: the first delivery returns 202 {"received": true, "duplicate": false}, a redelivery with the same id returns 202 {"received":
+  true, "duplicate": true} without reprocessing (in-memory store is fine). Document 401 and 400 responses in the OpenAPI operation (`responses=`)
+  with the problem+json media type and give the operation an operationId and summary. Write tests in tests/test_webhooks.py (TestClient; set WEBHOOK_SECRET
+  with monkeypatch) covering valid, bad signature, stale timestamp and replay. Run ''python -m pytest -q -p no:cacheprovider'' and ''python -m
+  mix_agents.departments.api.checks .'' before finishing; both must be clean.'
+hidden_tests: "import hashlib, hmac, json, time, pytest\nfrom fastapi.testclient import TestClient\n\nSECRET = \"whsec_test_123456789\"\n\n@pytest.fixture\n\
+  def c(monkeypatch):\n    monkeypatch.setenv(\"WEBHOOK_SECRET\", SECRET)\n    import importlib, app.main as m\n    importlib.reload(m)\n    return\
+  \ TestClient(m.app)\n\ndef sign(body: bytes, ts: int) -> str:\n    return hmac.new(SECRET.encode(), f\"{ts}.\".encode() + body, hashlib.sha256).hexdigest()\n\
+  \ndef post(c, event_id=\"evt_1\", ts=None, sig=None, body=None):\n    ts = ts or int(time.time())\n    body = body if body is not None else\
+  \ json.dumps({\"id\": event_id, \"type\": \"payment.succeeded\", \"amount\": 500}).encode()\n    headers = {\"X-Timestamp\": str(ts), \"X-Signature\"\
+  : sig or sign(body, ts), \"Content-Type\": \"application/json\"}\n    return c.post(\"/webhooks/payments\", content=body, headers=headers)\n\
+  \ndef test_valid_signature_accepted_once_then_replayed_as_duplicate(c):\n    r = post(c); assert r.status_code in (200, 202) and r.json().get(\"\
+  received\") is True\n    r2 = post(c); assert r2.status_code in (200, 202) and r2.json().get(\"duplicate\") is True\n\ndef test_bad_signature_is_401_problem_details(c):\n\
+  \    r = post(c, event_id=\"evt_2\", sig=\"0\" * 64)\n    assert r.status_code == 401 and r.headers[\"content-type\"].startswith(\"application/problem+json\"\
+  )\n\ndef test_stale_timestamp_rejected(c):\n    r = post(c, event_id=\"evt_3\", ts=int(time.time()) - 3600)\n    assert r.status_code in (400,\
+  \ 401) and r.headers[\"content-type\"].startswith(\"application/problem+json\")\n\ndef test_errors_are_documented_in_openapi(c):\n    spec =\
+  \ c.get(\"/openapi.json\").json()\n    responses = spec[\"paths\"][\"/webhooks/payments\"][\"post\"][\"responses\"]\n    assert \"401\" in responses\
+  \ and (\"400\" in responses or \"422\" in responses)\n\ndef test_negative_tests_exist():\n    import pathlib\n    src = \"\\n\".join(p.read_text()\
+  \ for p in pathlib.Path(\"tests\").glob(\"test_*.py\") if \"hidden\" not in p.name)\n    assert \"401\" in src and \"replay\" in src.lower()\
+  \ or \"duplicate\" in src.lower()\n"

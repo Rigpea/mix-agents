@@ -1,0 +1,4 @@
+openapi_specification
+repo: https://github.com/OAI/OpenAPI-Specification
+commit: aebfd1370825c08f605681f0b3e87bf604c731f4
+licence: see LICENSE in this directory

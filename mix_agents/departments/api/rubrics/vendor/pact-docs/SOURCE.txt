@@ -1,0 +1,4 @@
+pact_docs
+repo: https://github.com/pact-foundation/docs.pact.io
+commit: 774f355ebf1d5e53f5f917b98d3c0ad1b8e46b94
+licence: see LICENSE in this directory

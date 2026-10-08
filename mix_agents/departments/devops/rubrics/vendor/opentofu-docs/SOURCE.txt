@@ -1,0 +1,4 @@
+opentofu_language
+repo: https://github.com/opentofu/opentofu
+commit: 74c9df80e6f118d02af93fba24ba035c48a15303
+licence: see LICENSE in this directory

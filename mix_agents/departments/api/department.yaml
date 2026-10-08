@@ -1,0 +1,55 @@
+name: api
+description: "API and integration engineering: OpenAPI/AsyncAPI contracts, backward compatibility and versioning, webhooks with signature validation, third-party adapters with timeouts/retries/idempotency, consumer contracts (Pact)"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: api_integration
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, backend.api, debug_worker, senior_engineer]
+worker_roles: [api.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+
+plan_rules: >-
+  This is an API & INTEGRATION objective: keep boundaries stable, secure, testable and recoverable. codex_builder (GPT via
+  Codex, in the worktree) is the default implementer; contract first when external consumers depend on it (the OpenAPI or
+  AsyncAPI document is the product), every error documented as problem details, additive changes only or a new version with
+  deprecation headers, authz at every boundary, timeouts on every outbound call, retries with backoff and jitter only for
+  idempotent calls, Idempotency-Key for POST, webhook signatures validated with replay protection. The harness exports the
+  OpenAPI document, lints it with Spectral and runs Schemathesis conformance checks; a contract violation is material. Do NOT
+  create review or lint tasks.
+
+worker_preface: >-
+  You are doing API work. Read the contract, compatibility, resilience and security checklists in your instructions first.
+  Document every response code you return, keep names consistent, validate webhook signatures in constant time, and ship
+  negative tests (bad signature, replay, missing auth, malformed body). Run the suite and
+  'python -m mix_agents.departments.api.checks .' before finishing.
+
+planner_rubrics: [checklists/compatibility.md, checklists/review.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the API and integration engineer (GPT via Codex) working directly in the repository worktree. You write
+      contracts (OpenAPI 3.1 with operationIds, tags, documented error responses as application/problem+json, examples;
+      AsyncAPI for events), implement them in FastAPI with Pydantic schemas, keep changes backward compatible or versioned with
+      Sunset/Deprecation headers, build outbound adapters with timeouts, bounded retries with jitter only on idempotent calls,
+      circuit breaking and dead-letter handling, validate webhook signatures (HMAC, constant time) with timestamp windows and
+      event-id idempotency, and write consumer-contract and negative tests. You never widen a contract silently and never
+      retry a non-idempotent call.
+    rubrics: [checklists/contract.md, checklists/compatibility.md, checklists/resilience.md, checklists/security.md]
+  api.auditor:
+    prompt: >-
+      You are the API auditor. You check a diff plus the exported OpenAPI, Spectral and Schemathesis output against the audit
+      checklist you are given: undocumented error response, breaking change without a version, retry on a non-idempotent
+      call, missing timeout, missing webhook signature check or replay protection, missing authz. Report each finding as
+      file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: api-contract-checks
+    argv: [python, -m, mix_agents.departments.api.checks, "."]
+    when_changed_glob: "*.py"
+    timeout_s: 300

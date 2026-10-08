@@ -1,0 +1,4 @@
+alembic
+repo: https://github.com/sqlalchemy/alembic
+commit: 1bc21b86dd6ddd07ac696e2d73b6cb200dd97bbd
+licence: see LICENSE in this directory

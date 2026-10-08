@@ -1,0 +1,35 @@
+# Third-party database knowledge vendored into the Database department, pinned to the commits read on 2026-10-07. Bump a sha
+# and re-run scripts/vendor_database_assets.py to refresh. Vendored files are never edited in place: our own distillations live
+# in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with repo + commit). Text only:
+# nothing under vendor/ is ever imported or executed by the fleet.
+sources:
+  postgresql_docs:
+    repo: postgres/postgres
+    sha: 1f2245371e31f0def347546f5ad250552a4eb8a4
+    dest: rubrics/vendor/postgresql-docs
+    license: COPYRIGHT                    # The PostgreSQL Licence (permissive, MIT-like): copy/modify/distribute with the notice
+    keep_paths: true
+    files: [doc/src/sgml/indices.sgml,    # chapter "Indexes" (the web page is /docs/current/indexes.html)
+            doc/src/sgml/perform.sgml,    # "Performance Tips": EXPLAIN, statistics, populating a database
+            doc/src/sgml/backup.sgml,     # "Backup and Restore": pg_dump, file-system level, continuous archiving / PITR
+            doc/src/sgml/mvcc.sgml,       # "Concurrency Control": isolation levels, locking
+            doc/src/sgml/ddl.sgml]        # "Data Definition": constraints, schemas, partitioning
+  alembic:
+    repo: sqlalchemy/alembic
+    sha: 1bc21b86dd6ddd07ac696e2d73b6cb200dd97bbd
+    dest: rubrics/vendor/alembic
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [docs/build/tutorial.rst, docs/build/autogenerate.rst, docs/build/batch.rst, docs/build/cookbook.rst, docs/build/ops.rst]
+
+notes_only:
+  prisma_migrate:
+    url: "https://www.prisma.io/docs/orm/prisma-migrate ; repository prisma/docs @ 0264cc52def64d3ddc44693a523751f4703ac4e1 (apps/docs/content/docs/orm/*/prisma-migrate)"
+    licence: none found (no LICENSE file in prisma/docs at the pinned commit; the README states no licence) -> all rights reserved by default
+    dest: rubrics/vendor/prisma-migrate
+    why: relevant only for TypeScript/Prisma stacks; the migrate workflow facts are summarised in NOTES.md in our own words
+  use_the_index_luke:
+    url: https://use-the-index-luke.com/
+    licence: copyright Markus Winand (the book "SQL Performance Explained" online; no open licence)
+    dest: rubrics/vendor/use-the-index-luke
+    why: the index-reasoning ideas are summarised in NOTES.md in our own words; the site is the reference to read

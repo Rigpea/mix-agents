@@ -1,0 +1,4 @@
+asyncapi_specification
+repo: https://github.com/asyncapi/spec
+commit: 1dd65fd2c1ed13f06365c1e870c61cdc82d8a981
+licence: see LICENSE in this directory

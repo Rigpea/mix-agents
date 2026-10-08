@@ -1,0 +1,41 @@
+id: db_expand_contract_rename
+category: database
+capability: codex_builder
+task_class: database
+department: database
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 120
+setup_files:
+  app/__init__.py: ''
+  app/models.py: "from sqlalchemy import Column, Integer, String\nfrom sqlalchemy.orm import declarative_base\nBase = declarative_base()\n\nclass\
+    \ User(Base):\n    __tablename__ = \"users\"\n    id = Column(Integer, primary_key=True)\n    email = Column(String(255), nullable=False,\
+    \ unique=True)\n"
+  migrations/versions/.gitkeep: ''
+  pyproject.toml: '[tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Rename users.email to users.email_address without breaking the running application, as an expand/migrate/contract pair of Alembic-style
+  migration modules in migrations/versions/ (plain Python modules with revision/down_revision strings and upgrade()/downgrade() using `from alembic
+  import op` and `import sqlalchemy as sa`; no alembic.ini is needed). Migration 1 (expand): add email_address nullable, backfill it from email
+  with an UPDATE, add a unique index; downgrade reverses it. Migration 2 (contract): make email_address NOT NULL and drop email; this destructive
+  step must carry the marker ''# approved-destructive: owner 2026-10-07, backup verified'' directly above the drop, and its downgrade must re-add
+  email and backfill it back. Update app/models.py to the new column. Write tests in tests/test_migrations.py that import both modules and assert
+  their structure (revision chain, functions present, expand adds nullable, contract has the marker and a real downgrade) using unittest.mock
+  to stub `alembic.op` if alembic is not importable. Run ''python -m pytest -q -p no:cacheprovider'' and ''python -m mix_agents.departments.database.checks
+  .'' before finishing; both must be clean.'
+hidden_tests: "import importlib.util, pathlib, re, subprocess, sys\n\ndef _mods():\n    files = sorted(pathlib.Path(\"migrations/versions\").glob(\"\
+  *.py\"))\n    assert len(files) >= 2, f\"expected an expand and a contract migration, found {[f.name for f in files]}\"\n    return files\n\n\
+  def test_expand_adds_nullable_column_and_backfills():\n    files = _mods(); src = files[0].read_text()\n    assert \"def upgrade\" in src and\
+  \ \"def downgrade\" in src\n    assert \"email_address\" in src and (\"nullable=True\" in src or \"nullable = True\" in src)\n    assert \"\
+  UPDATE\" in src.upper() or \"update(\" in src, \"no backfill in the expand step\"\n    assert \"drop_column\" not in src, \"expand step must\
+  \ not drop\"\n\ndef test_contract_drops_only_with_approval_marker_and_has_downgrade():\n    files = _mods(); src = files[-1].read_text()\n \
+  \   assert \"drop_column\" in src and \"# approved-destructive:\" in src\n    assert re.search(r\"def downgrade\\(\\):\\s*\\n(?!\\s*pass)\"\
+  , src), \"contract downgrade must re-add the column\"\n\ndef test_db_checks_clean_and_models_updated():\n    r = subprocess.run([sys.executable,\
+  \ \"-m\", \"mix_agents.departments.database.checks\", \".\"], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n\
+  \    assert \"email_address\" in pathlib.Path(\"app/models.py\").read_text()\n\ndef test_migration_tests_exist_and_pass():\n    r = subprocess.run([sys.executable,\
+  \ \"-m\", \"pytest\", \"-q\", \"-p\", \"no:cacheprovider\", \"tests\"], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"

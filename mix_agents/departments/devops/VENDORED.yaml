@@ -1,0 +1,71 @@
+# Third-party DevOps & Infrastructure knowledge vendored into the devops department, pinned to the commits read on
+# 2026-10-07 (overnight build). Bump a sha and re-run scripts/vendor_devops_assets.py to refresh. Vendored files are never
+# edited in place: our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE
+# (plus SOURCE.txt with repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Licence decisions: Docker docs Apache-2.0 (vendored); GitHub Docs content CC BY 4.0 (vendored, attribution); OpenTofu docs
+# MPL-2.0 (vendored, file-level copyleft kept with its LICENSE); Terraform repo and hashicorp/web-unified-docs are BUSL-1.1
+# (notes only: the department vendors OpenTofu's language docs instead and cites Terraform's by URL); hadolint GPL-3.0
+# (README vendored with its licence; the tool itself runs locally, nothing of it is linked into the fleet).
+sources:
+  docker_docs_build:
+    repo: docker/docs
+    sha: 7ba25eeb0c4c594f79e6efadad1af5eaca0500a8
+    dest: rubrics/vendor/docker-docs
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [content/manuals/build/building/_index.md,
+            content/manuals/build/building/best-practices.md,
+            content/manuals/build/building/multi-stage.md,
+            content/manuals/build/cache/_index.md,
+            content/manuals/build/cache/optimize.md]
+  github_docs_actions:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs-actions
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content)
+    keep_paths: true
+    files: [content/actions/reference/workflows-and-actions/workflow-syntax.md,
+            content/actions/concepts/workflows-and-actions/workflows.md,
+            content/actions/concepts/workflows-and-actions/concurrency.md,
+            content/actions/concepts/workflows-and-actions/dependency-caching.md,
+            content/actions/concepts/workflows-and-actions/deployment-environments.md,
+            content/actions/concepts/workflows-and-actions/variables.md,
+            content/actions/concepts/workflows-and-actions/workflow-artifacts.md,
+            content/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments.md,
+            content/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment.md,
+            content/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-cloud-providers.md]
+    # the Actions security pages (secure-use, pull_request_target, secrets) are vendored by the vcs department: see pointers
+  opentofu_language:
+    repo: opentofu/opentofu
+    sha: 74c9df80e6f118d02af93fba24ba035c48a15303
+    dest: rubrics/vendor/opentofu-docs
+    license: LICENSE                      # Mozilla Public License 2.0 (file-level copyleft: these files stay MPL with this LICENSE beside them)
+    keep_paths: true
+    files: [website/docs/language/index.mdx,
+            website/docs/language/resources/index.mdx,
+            website/docs/language/resources/syntax.mdx,
+            website/docs/language/values/variables.mdx,
+            website/docs/language/state/index.mdx,
+            website/docs/language/state/locking.mdx,
+            website/docs/language/modules/index.mdx,
+            website/docs/language/modules/syntax.mdx,
+            website/docs/language/settings/index.mdx,
+            website/docs/language/settings/backends/configuration.mdx]
+  hadolint:
+    repo: hadolint/hadolint
+    sha: b3db4dd2cb10607a53ebb87f2105bfceb9eb19b4
+    dest: rubrics/vendor/hadolint
+    license: LICENSE                      # GNU General Public License v3.0 (documentation copied with its licence; the binary runs locally)
+    files: [README.md, docs/INTEGRATION.md]
+pointers:                                 # already vendored elsewhere; the devops checklists cite those copies
+  actions_security: mix_agents/departments/vcs/rubrics/vendor/github-docs/content/actions/reference/security   # secure-use, pull_request_target, secrets (CC BY 4.0)
+  actionlint: mix_agents/departments/vcs/rubrics/vendor/actionlint                                                 # MIT, README + docs/checks.md, usage.md, config.md
+  twelve_factor: mix_agents/departments/backend/rubrics/vendor/twelve-factor                                      # MIT, the 13 factor pages
+  aws_well_architected: mix_agents/departments/architecture/rubrics/vendor/aws-well-architected                   # notes only (AWS documentation terms)
+  google_cloud_architecture_framework: mix_agents/departments/architecture/rubrics/vendor/google-cloud-architecture-framework   # notes only
+notes_only:
+  terraform_language:
+    url: "https://developer.hashicorp.com/terraform/language ; https://github.com/hashicorp/terraform ; https://github.com/hashicorp/web-unified-docs"
+    licence: Business Source License 1.1 (hashicorp/terraform LICENSE and hashicorp/web-unified-docs LICENSE, both BUSL-1.1 text; GitHub reports NOASSERTION)
+    dest: rubrics/vendor/terraform-language
+    why: BUSL is source-available, not an open licence; the department vendors OpenTofu's MPL-2.0 language docs (same HCL language) and keeps Terraform-specific differences in NOTES.md

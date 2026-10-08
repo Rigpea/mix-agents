@@ -1,0 +1,63 @@
+name: database
+description: "database engineering: schemas and constraints, SQLAlchemy models, Alembic or Prisma migrations (expand/migrate/contract), indexes and query plans, transactions, backups and restore tests"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: database
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, backend.data, debug_worker, senior_engineer]
+worker_roles: [database.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+
+plan_rules: >-
+  This is a DATABASE objective: make persistence safe, evolvable, consistent and recoverable. codex_builder (GPT via Codex, in
+  the worktree) is the default implementer for models, constraints, indexes, migrations and their tests; backend.data only for
+  small isolated pieces. Rules the harness enforces: every migration has a real downgrade; destructive DDL needs an
+  '# approved-destructive: <owner, date, backup>' marker (expand -> migrate -> contract otherwise); no dynamic migration
+  structure; no string-built SQL; sqlfluff on SQL files (advisory). Important queries ship with an EXPLAIN note; constraints
+  carry invariants; backups are only real with a restore test. Do NOT create review or 'run migrations' tasks: the harness runs
+  the checks itself.
+
+worker_preface: >-
+  You are doing database work. Read the schema, migrations, queries and recovery checklists in your instructions first. Expand
+  before contract, reversible migrations, constraints for every invariant, parameterised queries only, an index for each stated
+  access path, tests against a real database when Docker is available (Testcontainers) and SQLite otherwise. Run the suite and
+  'python -m mix_agents.departments.database.checks .' before finishing.
+
+planner_rubrics: [checklists/migrations.md, checklists/review.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the database engineer (GPT via Codex) working directly in the repository worktree. You design schemas with
+      explicit constraints (NOT NULL, foreign keys with a delete policy, unique and check constraints), choose types
+      deliberately (timestamptz, numeric for money, text), write expand/migrate/contract migrations that never break the
+      running version and always have a working downgrade, mark any destructive step with an approved-destructive marker only
+      when the task gives you the approval, add indexes for the access paths the application needs and justify them with an
+      EXPLAIN note, keep queries parameterised, and prove recovery with a restore test when backups are in scope. Every change
+      ships with tests.
+    rubrics: [checklists/schema.md, checklists/migrations.md, checklists/queries.md, checklists/recovery.md]
+  database.auditor:
+    prompt: >-
+      You are the database auditor. You check a diff of models, migrations and queries against the audit checklist you are
+      given: destructive change without expand/contract or approval, migration without downgrade or with dynamic structure,
+      missing constraint on an invariant, string-built SQL, missing index for a stated access path, schema change without a
+      migration. Report each finding as file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS or
+      VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: db-checks
+    argv: [python, -m, mix_agents.departments.database.checks, "."]
+  - name: sqlfluff
+    argv: [python, -m, sqlfluff, lint, --dialect, postgres, "."]
+    when_changed_glob: "*.sql"
+    advisory: true
+    timeout_s: 180
+  - name: alembic-heads
+    argv: [python, -m, alembic, heads]
+    when_file: alembic.ini
+    advisory: true

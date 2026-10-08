@@ -1,0 +1,5 @@
+Sources the API checklists cite that are already vendored by the backend department (not duplicated here):
+- Zalando RESTful API Guidelines (CC BY 4.0): mix_agents/departments/backend/rubrics/vendor/zalando-api-guidelines  (commit 19a1905ad50ad71968c473009b157fd9245f5c66)
+- Spectral docs (Apache-2.0): mix_agents/departments/backend/rubrics/vendor/spectral  (commit 62527eec1143a7f7b013aa605b5cab4e1e466aee)
+- Schemathesis docs (MIT): mix_agents/departments/backend/rubrics/vendor/schemathesis  (commit bfde538ce2a927ba5875f7ae2e22d7142d56e5d1)
+- Stripe idempotency blog post (copyright, notes only): mix_agents/departments/backend/rubrics/vendor/stripe-idempotency/NOTES.md

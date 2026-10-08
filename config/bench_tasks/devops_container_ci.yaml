@@ -1,0 +1,51 @@
+id: devops_container_ci
+category: devops
+capability: codex_builder
+task_class: devops
+department: devops
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 120
+setup_files:
+  app/__init__.py: ''
+  app/main.py: "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/health')\ndef health():\n    return {'status': 'ok'}\n"
+  tests/test_health.py: "from fastapi.testclient import TestClient\nfrom app.main import app\n\ndef test_health():\n    assert TestClient(app).get('/health').json()\
+    \ == {'status': 'ok'}\n"
+  pyproject.toml: '[project]
+
+    name = "svc"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = ["fastapi", "uvicorn", "httpx"]
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Containerise and add CI for this small FastAPI service. (1) Dockerfile: multi-stage (builder installs dependencies from pyproject with
+  pip; final stage copies only what is needed), base images pinned to an explicit version tag (e.g. python:3.12-slim-bookworm) or digest, never
+  latest, a non-root USER, HEALTHCHECK against /health, EXPOSE 8000, uvicorn entrypoint; plus a .dockerignore (venv, caches, tests, .git). (2)
+  .github/workflows/ci.yml: top-level `permissions: contents: read`, every action pinned to a full 40-char commit SHA with a version comment,
+  a test job that installs the project and runs ''python -m pytest -q'', a build job that builds the image with docker/build-push-action (push:
+  false), concurrency group per ref. (3) docs/runbooks/deploy.md: deploy steps, smoke test (curl /health), rollback steps (previous image tag),
+  and what to check before promoting to prod. Run ''python -m mix_agents.departments.devops.checks .'', ''hadolint Dockerfile'' and ''actionlint''
+  before finishing; all must be clean. Do not deploy anything.'
+hidden_tests: "import pathlib, re, shutil, subprocess, sys\n\ndef test_dockerfile_rules():\n    src = pathlib.Path(\"Dockerfile\").read_text()\n\
+  \    froms = re.findall(r\"^FROM\\s+(\\S+)\", src, flags=re.M)\n    assert len(froms) >= 2, \"multi-stage build expected\"\n    assert all(\"\
+  :\" in f or \"@sha256:\" in f for f in froms) and not any(f.endswith(\":latest\") for f in froms)\n    assert re.search(r\"^USER\\s+(?!root)\\\
+  S+\", src, flags=re.M) and \"HEALTHCHECK\" in src\n    assert pathlib.Path(\".dockerignore\").exists()\n\ndef test_workflow_rules():\n    wf\
+  \ = list(pathlib.Path(\".github/workflows\").glob(\"*.y*ml\")); assert wf, \"no workflow\"\n    src = wf[0].read_text()\n    assert \"permissions:\"\
+  \ in src and \"write-all\" not in src\n    uses = re.findall(r\"uses:\\s*([\\w./-]+)@([0-9a-f]{40})\", src)\n    assert uses, \"actions must\
+  \ be pinned to full commit SHAs\"\n    assert \"pytest\" in src\n\ndef test_checks_and_linters_clean():\n    r = subprocess.run([sys.executable,\
+  \ \"-m\", \"mix_agents.departments.devops.checks\", \".\"], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-600:]\n\
+  \    if shutil.which(\"hadolint\"):\n        h = subprocess.run([\"hadolint\", \"--no-color\", \"Dockerfile\"], capture_output=True, text=True);\
+  \ assert h.returncode == 0, h.stdout[-600:]\n    if shutil.which(\"actionlint\"):\n        a = subprocess.run([\"actionlint\", \"-no-color\"\
+  ], capture_output=True, text=True); assert a.returncode == 0, a.stdout[-600:]\n\ndef test_rollback_runbook_exists():\n    p = pathlib.Path(\"\
+  docs/runbooks/deploy.md\"); assert p.exists()\n    body = p.read_text().lower(); assert \"rollback\" in body and \"smoke\" in body\n"
