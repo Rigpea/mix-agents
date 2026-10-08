@@ -27,7 +27,7 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 2 | ADRs + C4 | architecture | done 11:14, merged | `docs/adr/0001..0007`, `docs/architecture/{c4-context,c4-container,nfr,tradeoffs}.md`; ADR 0005 proposes a $10/month assistant cap and a 20 s deadline |
 | 3 | Core + layer 1 backend | backend (direct build) | done 13:17, merged | 59 files; core ledger (products, hypotheses with revisions, evidence, loop-backs), candidates, attributes, segment statement, personas + primary, respondents, screener, HTML/PDF export, guard; 85 tests; audit 0 material; board unanimous | models, migrations, API, persona export, screener, respondents, tests |
 | 4 | Assistant | backend (direct build) | done 14:40, merged | OpenRouter adapter behind the Protocol, SecretStr key from .env, $10/month cap with $0.05 reservations (migration), not_configured path, categorize / draft-persona / segment-sentence endpoints writing only evidence, allowlisted payloads; 134 tests; attempt 1 sent back for ADR 0010's MADR format, attempt 2 accepted |
-| 5 | Design interview, then pages | design | interview running from 14:50 | needs the owner in the browser (~20 min) |
+| 5 | Design interview, then pages | design | interview approved 15:30 (dsn-3013852f), DESIGN.md committed; page build running | references: recent.design hairline isometric page + six video frames (extracted by the operator with ffmpeg; video references are a planned fleet feature) |
 | 6 | QA, security, docs, compliance passes | those departments | pending | |
 | 7 | Delivery plan + release readiness "layer 1 usable" | delivery | pending | |
 
