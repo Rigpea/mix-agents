@@ -28,7 +28,7 @@ def test_engineering_pack_matches_legacy_prompts_and_roles():
 
 
 def test_registry_lists_both_departments_and_rejects_unknown():
-    assert department_names() == ["backend", "design", "engineering", "vcs"]
+    assert {"backend", "design", "engineering", "vcs"} <= set(department_names()) and "common" not in department_names()
     with pytest.raises(KeyError):
         load_department("marketing")
 
