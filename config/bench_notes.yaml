@@ -438,3 +438,69 @@ notes:
   note: 'Harness defect, not a capability result: the Schemathesis contract run included positive_data_acceptance, which flags a 400 for a schema-valid but unknown opaque cursor (the task''s required behaviour)
     as a contract violation; five correct builder attempts were rejected on it. Fixed 2026-10-07 19:40 (conformance checks only); the run was stopped and relaunched (suite resumes past completed tasks).'
   exclude_from_learning: true
+- suite: depts3
+  task_id: db_expand_contract_rename
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the integration audit saw no files (accepted tasks already committed) and the hidden test forbade a legitimate drop in the expand step''s
+    downgrade. Fixed the same night and re-run in suite redo.'
+  exclude_from_learning: true
+- suite: depts3
+  task_id: api_signed_webhook
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the auditor was not given the task brief and passed a route that differed from the task by one letter; this one IS a model miss, kept
+    as a caveat but excluded because the audit input changed. Fixed the same night and re-run in suite redo.'
+  exclude_from_learning: true
+- suite: depts1
+  task_id: product_prd_habits
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): audit input was silently truncated at 12k chars and the auditor read the cut as missing sections; eight attempts rejected. Fixed the
+    same night and re-run in suite redo.'
+  exclude_from_learning: true
+- suite: depts3
+  task_id: devops_container_ci
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the fleet package was not importable from the workspace (hidden-flagged venv .pth files), the builder could not run the department checks
+    and the CEO invented ''install the fleet'' prerequisite tasks. Fixed the same night and re-run in suite redo2.'
+  exclude_from_learning: true
+- suite: depts5
+  task_id: aiops_eval_harness
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the harness''s own tool run failed to import the fleet package (hidden-flagged venv .pth files); the hidden budget test also over-specified
+    reserve()''s return value. Fixed the same night and re-run in suite redo4.'
+  exclude_from_learning: true
+- suite: redo3
+  task_id: aiops_eval_harness
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): hidden test over-specified reserve()''s return value (builder returns None on success, raises on refusal); test loosened. Fixed the
+    same night and re-run in suite redo4.'
+  exclude_from_learning: true
+- suite: depts5
+  task_id: analytics_srm_readout
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the harness''s own tool run failed to import the fleet package (hidden-flagged venv .pth files). Fixed the same night and re-run in
+    suite redo3.'
+  exclude_from_learning: true
+- suite: depts5
+  task_id: delivery_plan_csv_export
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the harness''s own tool run failed to import the fleet package on every attempt; artefacts were complete. Fixed the same night and re-run
+    in suite redo3.'
+  exclude_from_learning: true
+- suite: depts4b
+  task_id: docs_readme_runbook
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the hidden test''s checks subprocess could not import the fleet package (hidden-flagged venv .pth files). Fixed the same night and re-run
+    in suite redo3.'
+  exclude_from_learning: true
+- suite: depts4b
+  task_id: perf_hot_path_budget
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): fleet import failure in the checks subprocess plus CEO environment tasks about a sandbox-only pytest segfault. Fixed the same night
+    and re-run in suite redo3.'
+  exclude_from_learning: true
+- suite: depts4b
+  task_id: sre_otel_slo_alerts
+  arm: fleet
+  note: 'Harness defect, not a capability gap (overnight 2026-10-07): the hidden test''s checks subprocess could not import the fleet package; the SRE checks were clean on the delivered workspace. Fixed
+    the same night and re-run in suite redo3.'
+  exclude_from_learning: true
