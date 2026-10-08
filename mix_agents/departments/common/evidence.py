@@ -20,8 +20,8 @@ from mix_agents.departments import load_department
 from mix_agents.departments.common import load_spec
 from mix_agents.providers import Message
 
-MAX_FILE_CHARS = 12_000
-MAX_TOTAL_CHARS = 60_000
+MAX_FILE_CHARS = 40_000      # measured 2026-10-07: at 12k the product auditor read a cut-off PRD as 'section missing' and failed 8 attempts
+MAX_TOTAL_CHARS = 120_000
 _PLACEHOLDERS = re.compile(r"\b(TODO|TBD|FIXME|lorem ipsum|placeholder|\.\.\.)\b", re.I)
 
 
@@ -79,6 +79,22 @@ def run_tool(root: Path, tool: dict, *, changed: list[str]) -> dict:
         ok = r.returncode in tool["ok_exit_codes"]
     return {"name": name, "status": "pass" if ok else "fail", "exit": r.returncode, "material": (not ok) and not tool.get("advisory"),
             "advisory": bool(tool.get("advisory")), "output": out}
+
+
+def numbered_excerpt(root: Path, rel: str, max_chars: int) -> str | None:
+    """A file as 'n| line' text for an auditor, cut at max_chars with an explicit HARNESS marker. Silent truncation made the
+    product auditor fail eight attempts for 'missing sections' that existed below the cut (2026-10-07)."""
+    try:
+        full = (root / rel).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    txt = full[:max_chars]
+    numbered = "\n".join(f"{i + 1}| {l}" for i, l in enumerate(txt.splitlines()))
+    if len(full) > len(txt):
+        shown, all_lines = txt.count("\n") + 1, full.count("\n") + 1
+        numbered += (f"\n[HARNESS: file truncated here, {shown} of {all_lines} lines shown. The rest of the file exists and was not shown;"
+                     f" do not report anything after line {shown} as missing, incomplete or cut off.]")
+    return numbered
 
 
 def files_since_baseline(sb) -> list[str]:
@@ -194,14 +210,13 @@ def _audit_and_finish(ev: dict, name: str, spec: dict, root: Path, task: dict, t
              + "\nEnd with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'."]
     total = 0
     for f in files_for_audit:
-        try:
-            txt = (root / f).read_text(encoding="utf-8", errors="replace")[:MAX_FILE_CHARS]
-        except OSError:
+        numbered = numbered_excerpt(root, f, MAX_FILE_CHARS)
+        if numbered is None:
             continue
-        numbered = "\n".join(f"{i + 1}| {l}" for i, l in enumerate(txt.splitlines()))
         total += len(numbered)
         if total > MAX_TOTAL_CHARS:
-            break
+            parts.append(f"--- {f} ---\n[HARNESS: not shown, audit input full; the file exists and is not to be reported as missing]")
+            continue
         parts.append(f"--- {f} ---\n{numbered}")
     text = ""
     try:

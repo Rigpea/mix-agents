@@ -30,8 +30,8 @@ from pathlib import Path
 from mix_agents.departments import load_department
 from mix_agents.providers import Message
 
-MAX_FILE_CHARS = 12_000
-MAX_TOTAL_CHARS = 60_000
+MAX_FILE_CHARS = 40_000
+MAX_TOTAL_CHARS = 120_000
 PY_EXTS = {".py"}
 APP_CANDIDATES = ("app.main:app", "main:app", "app:app", "src.app.main:app", "api.main:app", "backend.app.main:app", "app.api:app", "server:app")
 
@@ -310,14 +310,14 @@ def collect_backend_evidence(sb, task: dict, fleet, *, all_pages: bool = False) 
              "missing tests for new behaviour, or a correctness defect; naming and style are minor."]
     total = 0
     for f in files_for_audit:
-        try:
-            txt = (root / f).read_text(encoding="utf-8", errors="replace")[:MAX_FILE_CHARS]
-        except OSError:
+        from mix_agents.departments.common.evidence import numbered_excerpt
+        numbered = numbered_excerpt(root, f, MAX_FILE_CHARS)
+        if numbered is None:
             continue
-        numbered = "\n".join(f"{i + 1}| {l}" for i, l in enumerate(txt.splitlines()))
         total += len(numbered)
         if total > MAX_TOTAL_CHARS:
-            break
+            parts.append(f"--- {f} ---\n[HARNESS: not shown, audit input full; the file exists and is not to be reported as missing]")
+            continue
         parts.append(f"--- {f} ---\n{numbered}")
     text = ""
     try:

@@ -272,14 +272,14 @@ def collect_design_evidence(sb, task: dict, fleet, *, all_pages: bool = False, c
         "and 'material: N, minor: M'. A material finding is one a user would notice or that breaks accessibility or the brief.")]
     total = 0
     for f in files_for_audit:
-        try:
-            txt = (root / f).read_text(encoding="utf-8", errors="replace")[:MAX_FILE_CHARS]
-        except OSError:
+        from mix_agents.departments.common.evidence import numbered_excerpt
+        numbered = numbered_excerpt(root, f, MAX_FILE_CHARS)
+        if numbered is None:
             continue
-        numbered = "\n".join(f"{i + 1}| {l}" for i, l in enumerate(txt.splitlines()))
         total += len(numbered)
         if total > MAX_TOTAL_CHARS:
-            break
+            parts.append(text_part(f"--- {f} ---\n[HARNESS: not shown, audit input full; the file exists and is not to be reported as missing]"))
+            continue
         parts.append(text_part(f"--- {f} ---\n{numbered}"))
     desktop_shots = [Path(s) for s in ev["shots"] if s.endswith("-desktop.png") or s.endswith("-mobile.png")][:4]
     for s in desktop_shots:

@@ -160,3 +160,20 @@ def test_auditor_fail_without_material_findings_is_normalised_to_pass(tmp_path, 
     fleet = _Fleet("No file:line findings can be produced.\nVERDICT: FAIL\nmaterial: 0, minor: 0")
     ev = collect_artifact_evidence(sb, {"id": "t9", "evidence_kind": "artifact:_tmpdept"}, fleet)
     assert ev["audit_verdict"] == "PASS" and ev["audit_material"] == 0 and "normalised" in Path(ev["audit_path"]).read_text()
+
+
+def test_truncated_audit_input_is_announced_not_silent(tmp_path, tmp_dept):
+    from mix_agents.departments.common import evidence as E
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + ("line of words here\n" * 4000) + "\n## Acceptance criteria\n- a\n")
+    captured = {}
+    class R:
+        @staticmethod
+        def complete(cap, msgs, **kw):
+            captured["user"] = msgs[-1].content
+            return type("X", (), {"content": "ok\nVERDICT: PASS\nmaterial: 0, minor: 0"})(), None
+    fleet = type("F", (), {"router": R})()
+    collect_artifact_evidence(sb, {"id": "t10", "evidence_kind": "artifact:_tmpdept"}, fleet)
+    assert "HARNESS: file truncated here" in captured["user"] and "do not report anything after line" in captured["user"]
+    assert len(captured["user"]) < E.MAX_FILE_CHARS * 1.6
