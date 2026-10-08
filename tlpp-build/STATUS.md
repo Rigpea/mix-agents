@@ -50,3 +50,10 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
 ## Log
 - 2026-10-08 morning: plan written from the owner's chapter 1-5 notes; owner approved with decisions above; repo scaffolded.
 - 2026-10-08 11:55: `git prune` had removed the backend objective's worktree registration one second after creation (cleanup race, fixed in git_ops with a test); the worktree was re-registered by hand and the builder's files were intact.
+- 2026-10-08 13:10: backend core build: attempt 1 hit the 60-minute deadline mid-refactor (import error, 63/66 tests failing) and
+  was rejected by the board, correctly. Attempts 2-4 then failed for a harness reason: the harness ran the product's tests with the
+  fleet's own Python, which lacks the product's dependencies (pydantic-settings), while the builder's project venv passed all 79.
+  Fixed in the fleet (harness, worker shells and the backend audit now use the workspace's `.venv` when present; installs into
+  the workspace venv are allowed, installs into the fleet's never). A second false finding fixed: the backend audit demanded a
+  new ADR although the build implements the seven approved ones. The objective was stopped and resumed (`--resume obj-51571320`)
+  on the fixed harness at 13:08; objective text kept in `objectives/03-backend-core.txt`.
