@@ -139,7 +139,7 @@ function rDials(m, b){
   const live = el(`<iframe class="tall" title="live sample"></iframe>`);
   const refresh = () => { live.src = previewUrl({variance: d.variance, density: d.density, motion: d.motion, theme: theme==='both'?'light':theme}); };
   for (const [k, title, lo, hi] of dials) {
-    const box = el(`<div class="dial"><div class="row"><b>${title}</b><input type="range" min="1" max="10" value="${d[k]}" id="r-${k}"><span id="v-${k}">${d[k]}</span></div>
+    const box = el(`<div class="dial"><div class="row"><b>${title}</b><input type="range" min="1" max="10" value="${d[k]}" id="r-${k}" aria-label="${title}"><span id="v-${k}">${d[k]}</span></div>
       <div class="pair"><div><small>1 · ${lo}</small><div class="frame"><iframe loading="lazy" title="${title} low" src="${previewUrl({[k]: 1, theme: theme==='both'?'light':theme})}"></iframe></div></div><div><small>10 · ${hi}</small><div class="frame"><iframe loading="lazy" title="${title} high" src="${previewUrl({[k]: 10, theme: theme==='both'?'light':theme})}"></iframe></div></div></div></div>`);
     box.querySelector('input').oninput = (e) => { d[k] = +e.target.value; box.querySelector(`#v-${k}`).textContent = d[k]; refresh(); };
     m.appendChild(box);

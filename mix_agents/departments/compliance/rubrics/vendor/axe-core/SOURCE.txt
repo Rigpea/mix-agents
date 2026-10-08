@@ -1,0 +1,4 @@
+axe_core
+repo: https://github.com/dequelabs/axe-core
+commit: cfd2ea6004e681a97eaca8bedd3add1c7219c8e9
+licence: see LICENSE in this directory

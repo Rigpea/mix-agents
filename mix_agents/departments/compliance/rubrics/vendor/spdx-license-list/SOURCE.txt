@@ -1,0 +1,4 @@
+spdx_license_list
+repo: https://github.com/spdx/license-list-data
+commit: 31ba1a50e5397e00a304dbadc76531740e89ee48
+licence: see LICENSE in this directory

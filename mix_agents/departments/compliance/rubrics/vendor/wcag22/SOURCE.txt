@@ -1,0 +1,4 @@
+wcag22
+repo: https://github.com/w3c/wcag
+commit: 23bad5904949904275a08f1c6e395b78a02aa6f3
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+aria_practices
+repo: https://github.com/w3c/aria-practices
+commit: 0f765e4dc33e966026114ac12a8380db1de3b787
+licence: see LICENSE in this directory

@@ -173,3 +173,51 @@ def test_analytics_checks_block_decisions_on_srm_and_uncatalogued_events(tmp_pat
     assert rules == ["AN-CHARTER-SECTIONS", "AN-EVENT-NAME", "AN-EVENT-UNCATALOGUED", "AN-SRM-DECISION"]
     (d / "readout-x.md").write_text("# Read-out\n\nExposures: 10400 vs 9600 (configured 50/50 split). SRM p = 1.5e-8.\n\nDecision: INCONCLUSIVE\n")
     assert "AN-SRM-DECISION" not in {f["rule"] for f in scan(tmp_path)}
+
+
+def test_compliance_checks_catch_a11y_privacy_licensing_and_documents(tmp_path):
+    from mix_agents.departments.compliance.checks import scan
+    (tmp_path / "site").mkdir(); (tmp_path / "app").mkdir(); (tmp_path / "vendor" / "lib").mkdir(parents=True)
+    (tmp_path / "site" / "signup.html").write_text(
+        '<html><head><meta name="viewport" content="width=device-width, user-scalable=no"><style>a{outline:none}</style></head>\n'
+        '<body><img src="logo.png"><form><input type="text" name="email"><label for="pw">Password</label><input id="pw" type="password">\n'
+        '<label>Phone <input type="tel"></label><input type="submit" value="Go"><div onclick="go()">Submit</div><a href="/x"></a>\n'
+        '<button><svg></svg></button><span tabindex="3">x</span></form><video autoplay src="a.mp4"></video></body></html>\n')
+    (tmp_path / "app" / "models.py").write_text("from sqlalchemy import Column, String\nclass User(Base):\n    email = Column(String)\n    password = Column(String)\n")
+    (tmp_path / "app" / "main.py").write_text(
+        "import logging\nlogger = logging.getLogger(__name__)\n@app.post('/signup')\ndef signup(user):\n    logger.info(f'new signup {user.email}')\n"
+        "    logger.info('new signup id=%s', user.id)\n@app.get('/users/{email}')\ndef by_email(email: str): ...\n")
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "x"\nversion = "0.1"\nlicense = "MIT-ish"\n')
+    (tmp_path / "vendor" / "lib" / "thing.js").write_text("code\n")
+    findings, axe = scan(tmp_path, run_axe=False)
+    rules = sorted({f["rule"] for f in findings})
+    assert rules == ["A11Y-AUTOPLAY", "A11Y-CLICK-DIV", "A11Y-EMPTY-BUTTON", "A11Y-EMPTY-LINK", "A11Y-HTML-LANG", "A11Y-IMG-ALT", "A11Y-INPUT-LABEL",
+                     "A11Y-NO-ZOOM", "A11Y-OUTLINE-NONE", "A11Y-TABINDEX", "A11Y-TITLE", "COMP-NO-APPLICABILITY", "LIC-NO-LICENSE-FILE",
+                     "LIC-UNKNOWN-SPDX", "LIC-VENDORED-NO-LICENSE", "PRIV-LOG-PII", "PRIV-PII-IN-URL", "PRIV-PII-NO-INVENTORY", "PRIV-PLAINTEXT-SECRET-FIELD"]
+    labels = [f for f in findings if f["rule"] == "A11Y-INPUT-LABEL"]
+    assert len(labels) == 1 and "without id" in labels[0]["message"]          # the for= and wrapping-label inputs pass
+    assert len([f for f in findings if f["rule"] == "PRIV-LOG-PII"]) == 1       # the id-only log line passes
+    assert axe == {"skipped": "not requested"}
+    # Fixing everything clears the scan.
+    (tmp_path / "site" / "signup.html").write_text('<html lang="en"><head><title>Sign up</title></head><body><h1>Sign up</h1><img src="l.png" alt="">'
+                                                   '<form><label for="e">Email</label><input id="e" type="email" autocomplete="email"><button type="submit">Go</button></form></body></html>\n')
+    (tmp_path / "app" / "models.py").write_text("class User(Base):\n    email = Column(String)\n    password_hash = Column(String)\n")
+    (tmp_path / "app" / "main.py").write_text("@app.get('/users/{user_id}')\ndef by_id(user_id: int):\n    logger.info('lookup %s', user_id)\n")
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "x"\nversion = "0.1"\nlicense = "MIT OR Apache-2.0"\n')
+    (tmp_path / "LICENSE").write_text("MIT\n"); (tmp_path / "vendor" / "lib" / "LICENSE").write_text("MIT\n")
+    (tmp_path / "docs" / "compliance").mkdir(parents=True)
+    (tmp_path / "docs" / "compliance" / "data-inventory.md").write_text("# Data inventory\n| element | purpose | retention |\n|---|---|---|\n| email | login | account life |\n")
+    (tmp_path / "docs" / "compliance" / "applicability.md").write_text("# Applicability\n" + "".join(f"## {h}\nnone yet decided\n" for h in
+        ["Scope", "Personal data", "Jurisdictions", "Special categories", "Accessibility", "Licensing", "Decisions", "Open questions"]))
+    assert scan(tmp_path, run_axe=False)[0] == []
+
+
+def test_compliance_axe_runs_in_headless_chrome_when_available(tmp_path):
+    from mix_agents.departments.compliance.checks import _axe_js, _chrome, axe_scan
+    if not (_chrome() and _axe_js()):
+        pytest.skip("no Chrome or axe.min.js on this machine")
+    page = tmp_path / "p.html"
+    page.write_text('<html lang="en"><head><title>t</title></head><body><img src="x.png"><video autoplay src="a.mp4"></video></body></html>')
+    res = axe_scan(tmp_path, [page])
+    assert res["scanned"] == 1 and res["pages"][0].get("error") is None, res
+    assert "image-alt" in {v["id"] for v in res["pages"][0]["violations"]}

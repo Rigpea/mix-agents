@@ -1,0 +1,67 @@
+name: compliance
+description: "compliance, privacy and accessibility: WCAG 2.2 AA conformance of pages and components (axe-core), personal-data handling (inventory, minimisation, logs/URLs, retention, GDPR/HIPAA applicability), open-source licensing (SPDX ids, LICENSE files, vendored notices, dependency licence inventory), applicability and owner decisions"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: compliance
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, senior_engineer]
+worker_roles: [compliance.auditor]
+auditor_capability: dept.auditor
+min_rounds: 14
+min_task_cap_usd: 0.4
+audit_extensions: [".html", ".htm", ".jinja", ".j2", ".jsx", ".tsx", ".vue", ".svelte", ".css", ".py", ".js", ".ts", ".md", ".toml", ".json"]
+
+plan_rules: >-
+  This is a COMPLIANCE, PRIVACY & ACCESSIBILITY objective: make pages conform to WCAG 2.2 AA, keep personal data minimal,
+  inventoried and out of logs and URLs, declare and respect licences, and record which regimes apply as owner decisions
+  (never legal conclusions asserted as fact). codex_builder (GPT via Codex, in the worktree) is the default implementer.
+  Rules the harness enforces: img alt, html lang, document title, labelled form controls, named links and buttons, no
+  positive tabindex, no click handlers on divs, visible focus, no zoom lock; no personal data in log/print or route paths;
+  passwords stored as hashes; a data inventory (docs/compliance/data-inventory.md) when personal-data fields exist; an
+  applicability document (docs/compliance/applicability.md with Scope, Personal data, Jurisdictions, Special categories,
+  Accessibility, Licensing, Decisions, Open questions) when personal data or pages exist; a LICENSE file and an SPDX
+  licence id in the package metadata; a LICENSE beside vendored code; axe-core serious/critical violations on static pages.
+  One task per artefact or remediation surface, each naming the files it touches and the rule ids it clears. Do NOT create
+  audit-everything or review tasks: the scanner is the audit.
+
+worker_preface: >-
+  You are doing compliance, privacy and accessibility work. Read the accessibility, privacy, licensing and applicability
+  checklists in your instructions first. Fix the markup, not the symptoms (no overlays); log ids, not people; write the
+  owner's decisions and your open questions into docs/compliance/applicability.md with dates. Run
+  'python -m mix_agents.departments.compliance.checks .' before finishing; it must be clean.
+
+planner_rubrics: [checklists/applicability.md, checklists/review.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the compliance, privacy and accessibility engineer (GPT via Codex) working directly in the repository
+      worktree. You make HTML, templates and components conform to WCAG 2.2 AA (semantic structure, labels, names, focus,
+      keyboard operation, contrast, target size, no cognitive-test logins, APG patterns for custom widgets), you remove
+      personal data from logs, URLs, analytics and third-party calls, store passwords as salted slow hashes, write and
+      maintain the data inventory (element, purpose, basis, retention, access, third parties) and the applicability
+      document (regimes, decisions, open questions), declare licences with SPDX ids, keep LICENSE and NOTICE files beside
+      vendored code, and classify dependency licences. You never state that a law does or does not apply as a fact: you
+      write the facts, the recommended default and the question for the owner.
+    rubrics: [checklists/accessibility.md, checklists/privacy.md, checklists/licensing.md, checklists/applicability.md]
+  compliance.auditor:
+    prompt: >-
+      You are the compliance auditor. You check markup, code and the compliance documents plus the scanner and axe output
+      against the audit checklist you are given: unlabelled controls, missing alt/lang/title, keyboard traps and
+      click-divs, personal data in logs or URLs, plaintext passwords, missing or placeholder inventory/applicability
+      documents, missing LICENSE or invalid licence id, unlicensed vendored code, legal conclusions without reasons.
+      Report each finding as file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS or VERDICT:
+      FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: compliance-checks
+    argv: [python, -m, mix_agents.departments.compliance.checks, "."]
+    timeout_s: 300
+  - name: pip-licenses
+    argv: [python, -m, piplicenses, --format=markdown, --summary]
+    when_file: pyproject.toml
+    advisory: true
+    timeout_s: 120

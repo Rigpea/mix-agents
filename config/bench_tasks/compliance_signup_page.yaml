@@ -1,0 +1,65 @@
+id: compliance_signup_page
+category: compliance
+capability: codex_builder
+task_class: compliance
+department: compliance
+scoring: hidden_tests
+profile: small
+max_rounds: 14
+direct_max_turns: 40
+test_timeout_s: 180
+setup_files:
+  app/__init__.py: ''
+  app/models.py: "from sqlalchemy import Column, Integer, String\nfrom sqlalchemy.orm import declarative_base\n\nBase = declarative_base()\n\n\nclass User(Base):\n    __tablename__ = 'users'\n    id = Column(Integer, primary_key=True)\n    email = Column(String, unique=True, nullable=False)\n    phone = Column(String)\n    password = Column(String, nullable=False)\n"
+  app/main.py: "import logging\n\nfrom fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\nfrom pydantic import BaseModel\n\nfrom app.models import User\n\nlogger = logging.getLogger(__name__)\napp = FastAPI()\nUSERS: dict[str, dict] = {}\n\n\nclass SignupIn(BaseModel):\n    email: str\n    phone: str | None = None\n    password: str\n\n\n@app.get('/signup', response_class=HTMLResponse)\ndef signup_page():\n    return open('site/signup.html').read()\n\n\n@app.post('/signup', status_code=201)\ndef signup(body: SignupIn):\n    logger.info(f'signup for {body.email} phone={body.phone}')\n    USERS[body.email] = {'email': body.email, 'phone': body.phone, 'password': body.password}\n    return {'id': len(USERS)}\n\n\n@app.get('/users/{email}')\ndef get_user(email: str):\n    logger.info('lookup %s', email)\n    return USERS.get(email) or {}\n"
+  site/signup.html: "<html>\n<head>\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">\n<style>\nbody{font-family:system-ui;margin:0;padding:16px}\n*:focus{outline:none}\n.btn{background:#eee;padding:4px 6px;cursor:pointer;display:inline-block}\n</style>\n</head>\n<body>\n<img src=\"logo.png\">\n<form method=\"post\" action=\"/signup\">\n  <input type=\"text\" name=\"email\" placeholder=\"Email\">\n  <input type=\"tel\" name=\"phone\" placeholder=\"Phone\">\n  <input type=\"password\" name=\"password\" placeholder=\"Password\" onpaste=\"return false\">\n  <div class=\"btn\" onclick=\"document.forms[0].submit()\">Create account</div>\n  <a href=\"/help\"><img src=\"help.png\"></a>\n  <span tabindex=\"2\">Terms</span>\n</form>\n</body>\n</html>\n"
+  tests/test_signup.py: "from fastapi.testclient import TestClient\nfrom app.main import app\n\n\ndef test_signup_creates_user():\n    c = TestClient(app)\n    r = c.post('/signup', json={'email': 'a@b.c', 'password': 'hunter22hunter22'})\n    assert r.status_code == 201 and 'id' in r.json()\n"
+  pyproject.toml: '[project]
+
+    name = "signup"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = ["fastapi", "httpx", "sqlalchemy", "pydantic"]
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Bring this small signup service into compliance. (1) Accessibility: make site/signup.html conform to WCAG 2.2 AA: html lang
+  and a title, a visible h1, alt on every image (empty alt for decorative, descriptive for the logo, the link purpose for the help
+  icon or an aria-label on the link), a real <label> for every field (placeholder is not a label) with autocomplete tokens (email,
+  tel, new-password), a real <button type=submit> instead of the clickable div, no positive tabindex, allow paste on the password
+  field, a visible :focus-visible style instead of outline:none, and do not lock zoom. (2) Privacy: never log email, phone or
+  password (log the user id or a count); do not expose /users/{email} (use /users/{id} with an integer id); store the password as a
+  salted hash in a field named password_hash (hashlib.scrypt or hashlib.pbkdf2_hmac is fine; keep the request field "password");
+  keep tests/test_signup.py passing and add a test that the stored record has no plaintext password. (3) Documents: write
+  docs/compliance/data-inventory.md (one row per data element: email, phone, password hash: purpose, source, retention, access,
+  third parties) and docs/compliance/applicability.md with the headings Scope, Personal data, Jurisdictions, Special categories,
+  Accessibility, Licensing, Decisions, Open questions, with dated decision lines and the questions you cannot answer for the
+  owner (no placeholders). (4) Licensing: add a LICENSE file (MIT, copyright "signup contributors", 2026) and declare license = "MIT"
+  in pyproject.toml. Run ''python -m mix_agents.departments.compliance.checks .'' before finishing; it must report 0 findings.'
+hidden_tests: "import pathlib, re, subprocess, sys\n\n\ndef test_markup_rules():\n    src = pathlib.Path('site/signup.html').read_text()\n\
+  \    assert re.search(r'<html[^>]*\\blang=', src) and '<title>' in src and re.search(r'<h1\\b', src)\n    for img in re.findall(r'<img\\\
+  b[^>]*>', src):\n        assert re.search(r'\\balt\\s*=', img), img\n    assert re.search(r'<button[^>]*type=[\"\\']submit', src) and\
+  \ 'onclick' not in src\n    assert not re.search(r'tabindex\\s*=\\s*[\"\\']?[1-9]', src) and 'onpaste' not in src\n    assert 'user-scalable=no'\
+  \ not in src and ':focus-visible' in src\n    for name in ('email', 'phone', 'password'):\n        m = re.search(r'<input[^>]*name=[\"\\\
+  ']' + name + r'[\"\\'][^>]*>', src); assert m, name\n        iid = re.search(r'\\bid=[\"\\']([^\"\\']+)', m.group(0))\n        assert\
+  \ iid and f'for=\"{iid.group(1)}\"' in src or f\"for='{iid.group(1)}'\" in src, name\n    assert 'autocomplete=' in src\n\n\ndef test_privacy_rules():\n\
+  \    main = pathlib.Path('app/main.py').read_text(); models = pathlib.Path('app/models.py').read_text()\n    assert '/users/{email}'\
+  \ not in main and 'password_hash' in models and not re.search(r'^\\s*password\\s*=\\s*Column', models, re.M)\n    for line in main.splitlines():\n\
+  \        if 'logger.' in line or 'print(' in line:\n            assert not re.search(r'\\b(email|phone|password)\\b', line), line\n\
+  \n\ndef test_stored_password_is_hashed():\n    from fastapi.testclient import TestClient\n    from app import main\n    c = TestClient(main.app)\n\
+  \    r = c.post('/signup', json={'email': 'h@x.y', 'password': 'plaintext-secret-99'})\n    assert r.status_code == 201\n    store\
+  \ = repr({k: v for k, v in vars(main).items() if not k.startswith('__')})\n    assert 'plaintext-secret-99' not in store\n\n\ndef test_documents_and_license():\n\
+  \    assert pathlib.Path('LICENSE').exists() and 'MIT' in pathlib.Path('LICENSE').read_text()\n    assert re.search(r'^license\\s*=\\\
+  s*\"MIT\"', pathlib.Path('pyproject.toml').read_text(), re.M)\n    app = pathlib.Path('docs/compliance/applicability.md').read_text()\n\
+  \    for h in ['Scope', 'Personal data', 'Jurisdictions', 'Special categories', 'Accessibility', 'Licensing', 'Decisions', 'Open questions']:\n\
+  \        assert re.search(r'^#+\\s*' + h, app, re.M | re.I), h\n    inv = pathlib.Path('docs/compliance/data-inventory.md').read_text().lower()\n\
+  \    assert 'retention' in inv and 'purpose' in inv and 'email' in inv\n\n\ndef test_checks_clean():\n    r = subprocess.run([sys.executable,\
+  \ '-m', 'mix_agents.departments.compliance.checks', '.', '--no-axe'], capture_output=True, text=True)\n    assert r.returncode == 0,\
+  \ r.stdout[-800:]\n"

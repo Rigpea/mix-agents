@@ -1,0 +1,167 @@
+# Third-party Compliance, Privacy & Accessibility knowledge vendored into the compliance department, pinned to the commits
+# read on 2026-10-07 (overnight build). Bump a sha and re-run scripts/vendor_compliance_assets.py to refresh. Vendored files are
+# never edited in place: our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as
+# LICENSE (plus SOURCE.txt with repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Licence decisions: WCAG 2.2 sources are under the W3C Document License (copying and distribution permitted with the W3C
+# notice, no modification: vendored verbatim, never edited; our rules restate, they do not alter); ARIA Authoring Practices
+# under the W3C Software and Document License (vendored); axe-core MPL-2.0 (docs vendored with the licence; the tool runs via
+# npx as a separate process); SPDX license-list-data has no LICENSE file in the data repo: the SPDX License List is published
+# under CC0-1.0 per the spdx/license-list-XML README (recorded verbatim as LICENSE via license_text); NIST Privacy Framework
+# (US Government work, public domain) and OSI (CC BY 4.0 site), the European Commission data-protection page and HHS HIPAA
+# pages are notes only (summaries in our words with URLs; the HHS site refused automated fetches, so its note cites the CDC's
+# public-domain summary). Nothing here is legal advice; the department records applicability questions for the owner.
+sources:
+  wcag22:
+    repo: w3c/wcag
+    sha: 23bad5904949904275a08f1c6e395b78a02aa6f3
+    dest: rubrics/vendor/wcag22
+    license: LICENSE.md                   # W3C Document License (all documents in the repository)
+    keep_paths: true
+    files: [
+            README.md,
+            guidelines/index.html,
+            guidelines/relative-luminance.html,
+            guidelines/input-purposes.html,
+            guidelines/sc/20/abbreviations.html,
+            guidelines/sc/20/audio-control.html,
+            guidelines/sc/20/audio-description-or-media-alternative-prerecorded.html,
+            guidelines/sc/20/audio-description-prerecorded.html,
+            guidelines/sc/20/audio-only-and-video-only-prerecorded.html,
+            guidelines/sc/20/audio-only-live.html,
+            guidelines/sc/20/bypass-blocks.html,
+            guidelines/sc/20/captions-live.html,
+            guidelines/sc/20/captions-prerecorded.html,
+            guidelines/sc/20/change-on-request.html,
+            guidelines/sc/20/consistent-identification.html,
+            guidelines/sc/20/consistent-navigation.html,
+            guidelines/sc/20/contrast-enhanced.html,
+            guidelines/sc/20/contrast-minimum.html,
+            guidelines/sc/20/error-identification.html,
+            guidelines/sc/20/error-prevention-all.html,
+            guidelines/sc/20/error-prevention-legal-financial-data.html,
+            guidelines/sc/20/error-suggestion.html,
+            guidelines/sc/20/extended-audio-description-prerecorded.html,
+            guidelines/sc/20/focus-order.html,
+            guidelines/sc/20/focus-visible.html,
+            guidelines/sc/20/headings-and-labels.html,
+            guidelines/sc/20/help.html,
+            guidelines/sc/20/images-of-text-no-exception.html,
+            guidelines/sc/20/images-of-text.html,
+            guidelines/sc/20/info-and-relationships.html,
+            guidelines/sc/20/interruptions.html,
+            guidelines/sc/20/keyboard-no-exception.html,
+            guidelines/sc/20/keyboard.html,
+            guidelines/sc/20/labels-or-instructions.html,
+            guidelines/sc/20/language-of-page.html,
+            guidelines/sc/20/language-of-parts.html,
+            guidelines/sc/20/link-purpose-in-context.html,
+            guidelines/sc/20/link-purpose-link-only.html,
+            guidelines/sc/20/location.html,
+            guidelines/sc/20/low-or-no-background-audio.html,
+            guidelines/sc/20/meaningful-sequence.html,
+            guidelines/sc/20/media-alternative-prerecorded.html,
+            guidelines/sc/20/multiple-ways.html,
+            guidelines/sc/20/name-role-value.html,
+            guidelines/sc/20/no-keyboard-trap.html,
+            guidelines/sc/20/no-timing.html,
+            guidelines/sc/20/non-text-content.html,
+            guidelines/sc/20/on-focus.html,
+            guidelines/sc/20/on-input.html,
+            guidelines/sc/20/page-titled.html,
+            guidelines/sc/20/parsing.html,
+            guidelines/sc/20/pause-stop-hide.html,
+            guidelines/sc/20/pronunciation.html,
+            guidelines/sc/20/re-authenticating.html,
+            guidelines/sc/20/reading-level.html,
+            guidelines/sc/20/resize-text.html,
+            guidelines/sc/20/section-headings.html,
+            guidelines/sc/20/sensory-characteristics.html,
+            guidelines/sc/20/sign-language-prerecorded.html,
+            guidelines/sc/20/three-flashes-or-below-threshold.html,
+            guidelines/sc/20/three-flashes.html,
+            guidelines/sc/20/timing-adjustable.html,
+            guidelines/sc/20/unusual-words.html,
+            guidelines/sc/20/use-of-color.html,
+            guidelines/sc/20/visual-presentation.html,
+            guidelines/sc/21/animation-from-interactions.html,
+            guidelines/sc/21/change-of-content.html,
+            guidelines/sc/21/character-key-shortcuts.html,
+            guidelines/sc/21/concurrent-input-mechanisms.html,
+            guidelines/sc/21/content-on-hover-or-focus.html,
+            guidelines/sc/21/identify-input-purpose.html,
+            guidelines/sc/21/identify-purpose.html,
+            guidelines/sc/21/label-in-name.html,
+            guidelines/sc/21/motion-actuation.html,
+            guidelines/sc/21/non-text-contrast.html,
+            guidelines/sc/21/orientation.html,
+            guidelines/sc/21/pointer-cancellation.html,
+            guidelines/sc/21/pointer-gestures.html,
+            guidelines/sc/21/reflow.html,
+            guidelines/sc/21/status-messages.html,
+            guidelines/sc/21/target-size-enhanced.html,
+            guidelines/sc/21/text-spacing.html,
+            guidelines/sc/21/timeouts.html,
+            guidelines/sc/22/accessible-authentication-enhanced.html,
+            guidelines/sc/22/accessible-authentication-minimum.html,
+            guidelines/sc/22/consistent-help.html,
+            guidelines/sc/22/dragging-movements.html,
+            guidelines/sc/22/focus-appearance.html,
+            guidelines/sc/22/focus-not-obscured-enhanced.html,
+            guidelines/sc/22/focus-not-obscured-minimum.html,
+            guidelines/sc/22/redundant-entry.html,
+            guidelines/sc/22/target-size-minimum.html,
+            understanding/22/focus-appearance.html,
+            understanding/22/target-size-minimum.html,
+            understanding/22/consistent-help.html,
+            understanding/22/redundant-entry.html,
+            understanding/22/dragging-movements.html,
+            understanding/22/focus-not-obscured-minimum.html,
+            understanding/22/accessible-authentication-minimum.html]
+  aria_practices:
+    repo: w3c/aria-practices
+    sha: 0f765e4dc33e966026114ac12a8380db1de3b787
+    dest: rubrics/vendor/aria-practices
+    license: LICENSE.md                   # W3C Software and Document License
+    keep_paths: true
+    files: [content/patterns/dialog-modal/dialog-modal-pattern.html,
+            content/patterns/menu-button/menu-button-pattern.html,
+            content/patterns/menubar/menu-and-menubar-pattern.html,
+            content/patterns/tabs/tabs-pattern.html,
+            content/patterns/combobox/combobox-pattern.html]
+  axe_core:
+    repo: dequelabs/axe-core
+    sha: cfd2ea6004e681a97eaca8bedd3add1c7219c8e9
+    dest: rubrics/vendor/axe-core
+    license: LICENSE                      # Mozilla Public License 2.0 (file-level copyleft: these files stay MPL with this LICENSE beside them)
+    files: [README.md, doc/rule-descriptions.md, doc/API.md, doc/accessibility-supported.md]
+  spdx_license_list:
+    repo: spdx/license-list-data
+    sha: 31ba1a50e5397e00a304dbadc76531740e89ee48
+    dest: rubrics/vendor/spdx-license-list
+    license_text: |
+      SPDX License List data (spdx/license-list-data, generated from spdx/license-list-XML).
+      The SPDX License List is published by the SPDX legal team under CC0-1.0 (Creative Commons Zero v1.0 Universal); the
+      data repository ships no LICENSE file of its own. Recorded here on 2026-10-07 from the spdx/license-list-XML README
+      and https://spdx.org/licenses/. See SOURCE.txt for the pinned commit.
+    files: [README.md, accessingLicenses.md, json/licenses.json]
+notes_only:                               # summaries in our words, with the URL and the licence statement; never pasted text
+  nist_privacy_framework:
+    url: "https://www.nist.gov/privacy-framework ; https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf"
+    licence: US Government work (NIST), public domain; "The contents of this document do not have the force and effect of law"
+    dest: rubrics/vendor/nist-privacy-framework
+    why: the Core's five Functions and their Categories are the privacy checklist's spine; notes record ids and names only
+  osi_licenses:
+    url: "https://opensource.org/licenses ; https://opensource.org/osd"
+    licence: site content CC BY 4.0 (footer); licence texts themselves are their own
+    dest: rubrics/vendor/osi-licenses
+    why: the "Popular / Strong Community" list and the OSI-approval meaning feed licensing.md; notes only, SPDX ids are the canonical names
+  eu_data_protection:
+    url: "https://commission.europa.eu/law/law-topic/data-protection_en"
+    licence: European Commission reuse policy (Decision 2011/833/EU, CC BY 4.0 for most documents); the topic page states no licence itself
+    dest: rubrics/vendor/eu-data-protection
+    why: applicability questions only (personal data of people in the EU, controller/processor, principles, DPIA, transfers); not legal advice
+  hipaa:
+    url: "https://www.hhs.gov/hipaa/for-professionals/index.html ; https://www.cdc.gov/phlp/php/resources/health-insurance-portability-and-accountability-act-of-1996-hipaa.html"
+    licence: US Government works, public domain (HHS pages refused automated fetches on 2026-10-07; the CDC summary was read instead)
+    dest: rubrics/vendor/hipaa
+    why: applicability questions only (covered entities, business associates, PHI, the three rules); consult counsel when it applies
