@@ -1,0 +1,4 @@
+release_please
+repo: https://github.com/googleapis/release-please
+commit: fa67225b42d8133331a1b48e89640b60e9ca6a23
+licence: see LICENSE in this directory

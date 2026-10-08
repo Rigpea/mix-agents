@@ -1,0 +1,4 @@
+semver
+repo: https://github.com/semver/semver.org
+commit: e5be1ca9195a8a422980e5918707edce06f08ba8
+licence: see LICENSE in this directory

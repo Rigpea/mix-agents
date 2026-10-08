@@ -1,0 +1,4 @@
+gh_cli
+repo: https://github.com/cli/cli
+commit: 31d9601e292365301cb5d66c73b4e12334895be1
+licence: see LICENSE in this directory

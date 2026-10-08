@@ -79,5 +79,7 @@ def _decisions_log_in_tmp(tmp_path_factory):
     import os
     os.environ["MIX_DECISIONS_PATH"] = str(tmp_path_factory.mktemp("decisions") / "board_decisions.jsonl")
     os.environ["MIX_DISPUTES_PATH"] = str(tmp_path_factory.mktemp("disputes") / "disputes.jsonl")
+    os.environ["MIX_GIT_OPS_DB"] = str(tmp_path_factory.mktemp("gitops") / "git_ops.sqlite3")
     yield
-    os.environ.pop("MIX_DECISIONS_PATH", None); os.environ.pop("MIX_DISPUTES_PATH", None)
+    for k in ("MIX_DECISIONS_PATH", "MIX_DISPUTES_PATH", "MIX_GIT_OPS_DB"):
+        os.environ.pop(k, None)

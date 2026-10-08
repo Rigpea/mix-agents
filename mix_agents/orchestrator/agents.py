@@ -84,7 +84,17 @@ def _checkpoint_before_task(sb, task: dict) -> None:
     """Commit everything in the workspace before a task runs, so this task's diff/changed_files are its own and a
     test-writing revert restores the pre-task state instead of deleting files earlier tasks created (measured: the first
     version of the guard emptied csvstats.py that way)."""
-    sb.commit_baseline(f"checkpoint before {task.get('id', 'task')}")
+    # Git Manager checkpoint (GIT-004/005/020): scoped stage of the uncommitted work, Conventional Commit `chore(mix): checkpoint
+    # before <task>` with trailers; no-op on a clean tree; never `git add -A`.
+    try:
+        from mix_agents.git_ops import GitOps
+        g = GitOps()
+        g.adapter.mark_owned(sb.root)
+        r = g.checkpoint(sb.root, {"id": task.get("id", "task"), "parent_id": task.get("parent_id")})
+        if r.status in ("failed", "blocked"):
+            print(f"[git] checkpoint {r.status}: {r.error}")
+    except Exception as e:  # noqa: BLE001 - a checkpoint problem is reported, never fatal
+        print(f"[git] checkpoint unavailable: {e}")
 
 
 def _guard_test_writing(sb, task: dict, ev: dict, reverted: list[str] | None = None) -> dict:

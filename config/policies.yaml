@@ -127,3 +127,14 @@ runtime_timeouts:
   implementation_s: 3600   # Claude roles working inside a sandbox
   probe_s: 120             # the diagnostic probe after a timeout
   retry_factor: 1.5        # second attempt gets this x the timeout
+
+# Version control (docs/git-department/GIT_CONSTITUTION.md). Phase 1 (owner 2026-10-07): local operations only; no remote
+# writes are pre-authorised for the first week; merges, tags and releases always need a human approval per operation.
+vcs:
+  protected: [main, master]
+  remote_writes: []             # repository slugs (owner/name) pre-authorised for push / PR (medium tier); empty = ask every time
+  auto_merge: off
+  require_task_trailer: true    # every fleet commit carries Task-ID / Objective / Mix-Operation trailers
+  scanner: gitleaks             # gitleaks (installed 8.30.1) with a pattern fallback recorded as `scanner: fallback`
+  checkpoint_type: chore
+  checkpoint_scope: mix

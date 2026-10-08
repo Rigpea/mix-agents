@@ -65,6 +65,8 @@ def test_worktree_sandbox_from_repo(tmp_path):
     assert sb.changed_files() == ["new.py"]
     assert not (repo / "new.py").exists()  # main checkout untouched
     sb.remove()
+    assert sb.root.exists()                    # GIT-015: a dirty worktree is never removed without force (the Git Manager reports it)
+    sb.remove(force=True)
     assert not sb.root.exists()
 
 

@@ -7,6 +7,7 @@
   uv run python scripts/fleet.py schedule [--once]           # resume queued / waiting_runtime work
   uv run python scripts/fleet.py decisions [--last N] [--objective ID] [--stage plan|evaluate|sign_off|answer]   # every board evaluation, in full
   uv run python scripts/fleet.py disputes [--last N] [--objective ID]   # disagreements settled by experiment: hypotheses, procedure, results, conclusion
+  uv run python scripts/fleet.py git status|log|prune        # Git Manager: fleet workspaces, operation audit, cleanup (GIT-015 preconditions)
   uv run python scripts/fleet.py report [--task-class X]     # measured success / cost / latency per model
   uv run python scripts/fleet.py eval --capability coding_worker [--models a,b] [--tasks id1,id2]
   uv run python scripts/fleet.py routing                     # current adaptive candidate order + the stats behind it
@@ -120,6 +121,65 @@ def cmd_disputes(a: argparse.Namespace) -> int:
         print(describe(d)); print()
     print(f"{len(rows)} disputes shown; file: {DisputeLog().path}")
     return 0
+
+
+def cmd_git(a: argparse.Namespace) -> int:
+    """Git Manager (phase 1): status of fleet workspaces, the operation audit, and cleanup with GIT-015 preconditions."""
+    from mix_agents.git_ops import GitOps
+    g = GitOps()
+    if a.git_cmd == "status":
+        adopted = g.workspaces.adopt_existing()
+        if adopted:
+            print(f"adopted {len(adopted)} pre-registry worktree(s) into the registry")
+        st = {}
+        try:
+            from mix_agents.orchestrator.app import STATE_DB
+            from mix_agents.state import TaskStore
+            st = {o["id"]: o["status"] for o in TaskStore(STATE_DB).list_objectives(limit=200)}
+        except Exception:  # noqa: BLE001
+            pass
+        rows = g.workspaces.candidates(st)
+        if not rows:
+            print("no fleet workspaces registered"); return 0
+        print(f"{'worktree':62s} {'branch':24s} {'objective':14s} {'clean':5s} {'merged':6s} {'removable':9s} blocked_by")
+        for w in rows:
+            print(f"{w['worktree'][-62:]:62s} {w['branch'][:24]:24s} {w['objective_status'][:14]:14s} {'yes' if not w['dirty'] else 'NO':5s} "
+                  f"{'yes' if w['merged'] else 'no':6s} {'yes' if w['removable'] else 'no':9s} {'; '.join(w['blocked_by'])}")
+        return 0
+    if a.git_cmd == "log":
+        rows = g.audit.recent(a.last, objective_id=a.objective)
+        if not rows:
+            print("no git operations recorded"); return 0
+        for r in rows:
+            when = datetime.fromtimestamp(r["ts"]).strftime("%Y-%m-%d %H:%M:%S")
+            print(f"{when}  {r['operation']:16s} {r['status']:9s} {r['tier']:6s} task={r.get('task_id') or '-':14s} obj={str(r.get('objective_id') or '-')[:16]:16s} "
+                  f"{(r.get('after_sha') or '')[:10]:10s} {', '.join(r.get('commit_ids') or [])[:0]}{(r.get('error') or r.get('next_action') or '')[:90]}")
+        print(f"{len(rows)} operations; db: {g.audit.path}")
+        return 0
+    if a.git_cmd == "prune":
+        g.workspaces.adopt_existing()
+        pruned = g.workspaces.prune_missing()
+        for p_ in pruned:
+            print(f"pruned registry entry (directory gone): {p_}")
+        st = {}
+        try:
+            from mix_agents.orchestrator.app import STATE_DB
+            from mix_agents.state import TaskStore
+            st = {o["id"]: o["status"] for o in TaskStore(STATE_DB).list_objectives(limit=200)}
+        except Exception:  # noqa: BLE001
+            pass
+        removed = kept = 0
+        for w in g.workspaces.candidates(st):
+            if w["removable"]:
+                r = g.cleanup(Path(w["worktree"]), reason="merged into the default branch; clean tree")
+                print(f"{'removed' if r.status == 'success' else 'kept   '} {w['worktree']} {r.error or ''}")
+                removed += r.status == "success"
+            else:
+                kept += 1
+                print(f"kept    {w['worktree']} ({'; '.join(w['blocked_by'])})")
+        print(f"removed {removed}, kept {kept} (GIT-015: only clean, integrated worktrees are removed)")
+        return 0
+    return 1
 
 
 def cmd_task(a: argparse.Namespace) -> int:
@@ -504,6 +564,8 @@ def main() -> int:
     dc = sub.add_parser("decisions"); dc.add_argument("--last", type=int, default=20); dc.add_argument("--objective"); dc.add_argument("--stage")
     dc.set_defaults(fn=cmd_decisions)
     dp = sub.add_parser("disputes"); dp.add_argument("--last", type=int, default=10); dp.add_argument("--objective"); dp.set_defaults(fn=cmd_disputes)
+    gt = sub.add_parser("git"); gt.add_argument("git_cmd", choices=["status", "log", "prune"]); gt.add_argument("--last", type=int, default=30)
+    gt.add_argument("--objective"); gt.set_defaults(fn=cmd_git)
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")
     im.add_argument("--categories", help="comma-separated; default = every category except long"); im.set_defaults(fn=cmd_improve)
     rb = sub.add_parser("report-build"); rb.set_defaults(fn=cmd_report_build)

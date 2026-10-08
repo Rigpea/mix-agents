@@ -1,0 +1,4 @@
+git_town
+repo: https://github.com/git-town/git-town
+commit: 2fabf99bfd18f6ddc4e80e23f970df4ce3de9ff5
+licence: see LICENSE in this directory

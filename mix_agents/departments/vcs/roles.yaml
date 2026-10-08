@@ -1,0 +1,11 @@
+# VCS (Git & Release) department. Phase 1: a policy-enforced git service (mix_agents/git_ops) used by the Manager loop for
+# every objective; the git_manager role prompt + checklists are what the board seats read when they judge version-control
+# questions (phase 2 adds PRs behind approval, phase 3 releases). No worker roles: git operations are deterministic.
+lead_role: technical_manager
+oversight_role: technical_ceo
+plan_roles: []
+worker_roles: []
+claude_roles: [technical_ceo, technical_manager, senior_engineer]
+default_worker_role: git_manager
+reassign_chain: {}
+evidence: tests

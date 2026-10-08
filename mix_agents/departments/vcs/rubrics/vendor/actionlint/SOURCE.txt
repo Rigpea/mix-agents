@@ -1,0 +1,4 @@
+actionlint
+repo: https://github.com/rhysd/actionlint
+commit: 011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7
+licence: see LICENSE in this directory

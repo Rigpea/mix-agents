@@ -65,10 +65,15 @@ class Sandbox:
         base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
         return cls(root=root, created=True, base_rev=base)
 
-    def remove(self) -> None:
+    def remove(self, *, force: bool = False) -> None:
+        """Remove this workspace. Worktrees are removed without --force (GIT-015: git refuses a dirty tree) unless `force` is
+        given, which only the parallel-wave code does for its detached forks AFTER their patch has been captured."""
         if self.repo and self.branch:
-            subprocess.run(["git", "-C", str(self.repo), "worktree", "remove", "--force", str(self.root)], check=False, capture_output=True)
-        if self.root.exists():
+            args = ["git", "-C", str(self.repo), "worktree", "remove"] + (["--force"] if force else []) + [str(self.root)]
+            r = subprocess.run(args, check=False, capture_output=True, text=True)
+            if r.returncode != 0 and not force:
+                return                                   # dirty or locked: leave it for `fleet.py git prune` to report
+        if self.root.exists() and (force or not (self.repo and self.branch)):
             shutil.rmtree(self.root, ignore_errors=True)
 
     # ---- path confinement ---------------------------------------------------------

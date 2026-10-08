@@ -304,6 +304,15 @@ class ManagerAgent(BaseAgent):
         return self.department or load_department("engineering")
 
     @property
+    def git(self):
+        g = getattr(self, "_git", None)
+        if g is None:
+            from mix_agents.git_ops import GitOps
+            g = GitOps()
+            object.__setattr__(self, "_git", g)
+        return g
+
+    @property
     def board(self) -> Board:
         b = getattr(self, "_board", None)
         if b is None or b.dept is not self.dept:
@@ -495,6 +504,14 @@ class ManagerAgent(BaseAgent):
                 except SandboxError as e:
                     raise _Stop("failed", f"sandbox: {e}")
                 summary["sandbox"], summary["branch"] = str(sandbox.root), sandbox.branch
+                try:   # Git Manager registry (GIT-002): the worktree, its owner, branch and base SHA; temp sandboxes are owned too
+                    self.git.adapter.mark_owned(sandbox.root)
+                    if sandbox.repo and sandbox.branch:
+                        self.git.audit.register_workspace(worktree=sandbox.root, repo=sandbox.repo, branch=sandbox.branch, objective_id=obj_id,
+                                                          owner="manager", base_sha=sandbox.base_rev)
+                        summary["base_sha"] = sandbox.base_rev
+                except Exception as e:  # noqa: BLE001 - the registry never stops an objective
+                    yield _ev(ctx, self.name, f"GIT registry unavailable: {e}")
                 wmap = repo_map(sandbox)
                 context = (context or "") + "\n\nWorkers operate inside a workspace copy of the repository. Workspace map:\n" + wmap
                 yield _ev(ctx, self.name, f"SANDBOX {sandbox.root} (branch {sandbox.branch}){' [resumed]' if resuming else ''}")
@@ -662,9 +679,16 @@ class ManagerAgent(BaseAgent):
             if sandbox is not None:
                 summary["files_changed"] = sandbox.changed_files()
                 summary["diff"] = sandbox.diff()
+                try:
+                    summary["pr_body"] = str(self.git.evidence_report(sandbox.root, summary, objective=objective, objective_id=obj_id))
+                    summary["commits"] = self.git.adapter.git(sandbox.root, "log", "--format=%h %s", f"{summary.get('base_sha')}..HEAD").out.strip().splitlines() \
+                        if summary.get("base_sha") else []
+                except Exception as e:  # noqa: BLE001
+                    summary["pr_body"] = f"unavailable: {e}"
             save("succeeded", plan.tasks, sandbox)
             yield _ev(ctx, self.name, f"OBJECTIVE DONE {obj_id}: {len(done)} tasks accepted" +
-                      (f", integration {summary['integration']}" if summary.get("integration") else ""), {"objective_result": summary})
+                      (f", integration {summary['integration']}" if summary.get("integration") else "") +
+                      (f", {len(summary['commits'])} commit(s) on {summary.get('branch')}" if summary.get("commits") else ""), {"objective_result": summary})
         except _Stop as stop:
             summary.update(status=stop.status, message=stop.message, **stop.extra)
             save(stop.status, None, sandbox)
@@ -753,7 +777,7 @@ class ManagerAgent(BaseAgent):
                 else:
                     out[key] = {"task": t, "payload": dict(res), "patch": fork.patch()}
             finally:
-                fork.remove()
+                fork.remove(force=True)       # detached fork; its patch is already captured above (the only forced removal in the fleet)
         return out
 
     def _merge_wave_result(self, sandbox, fr: dict) -> dict | None:
@@ -854,6 +878,25 @@ class ManagerAgent(BaseAgent):
                 if added:
                     yield _ev(ctx, self.name, f"FOLLOW-UP from review: +{len(added)} tasks: " + ", ".join(a['key'] for a in added), {"plan": plan.tasks})
 
+            if verdict.verdict == "accept" and sandbox is not None:
+                # Git Manager (GIT-004/005/006): commit exactly this task's files as a Conventional Commit with trailers; a secret
+                # in the change blocks the commit and turns the acceptance into a retry with the scan findings as feedback.
+                try:
+                    gres = self.git.commit_task(sandbox.root, {"id": t.id, "parent_id": obj_id, "task_class": spec.get("task_class"), "title": spec.get("title") or spec["key"]},
+                                                body=(f"Accepted by the board (score {verdict.score:.2f}).") , operation_id=f"gitop-{t.id}-a{attempt}")
+                except Exception as e:  # noqa: BLE001
+                    gres = None
+                    yield _ev(ctx, self.name, f"GIT commit skipped: {e}")
+                if gres is not None:
+                    summary.setdefault("git", []).append(gres.human())
+                    if gres.status == "success":
+                        yield _ev(ctx, self.name, f"GIT commit {gres.resulting_ref_sha[:10]} {gres.detail.get('message', '')[:80]}")
+                    elif gres.status == "blocked" and "GIT-006" in (gres.error or ""):
+                        verdict = Verdict("retry", 0.0, f"{gres.error}. {gres.next_action}")
+                        record_rejection(self.fleet.telemetry, role, spec.get("task_class"), verdict.feedback, origin="git:secret_scan")
+                        yield _ev(ctx, self.name, f"GIT BLOCKED {t.id}: {gres.error[:140]}")
+                    elif gres.status not in ("noop", "blocked"):
+                        yield _ev(ctx, self.name, f"GIT {gres.status}: {gres.error or ''}")
             if verdict.verdict == "accept":
                 done[spec["key"]] = output
                 t.status, t.result, t.attempts = "succeeded", {"content": output, "score": verdict.score, "role": role, "attempts": attempt}, attempt

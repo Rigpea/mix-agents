@@ -1,0 +1,4 @@
+pre_commit_site
+repo: https://github.com/pre-commit/pre-commit.com
+commit: 96eab4664853930849b3f85286168060c2a8df55
+licence: see LICENSE in this directory

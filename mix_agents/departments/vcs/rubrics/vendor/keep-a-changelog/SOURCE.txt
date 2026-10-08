@@ -1,0 +1,4 @@
+keep_a_changelog
+repo: https://github.com/olivierlacan/keep-a-changelog
+commit: 08d0df5a7e93b71d902def8be0f0d40025b56289
+licence: see LICENSE in this directory

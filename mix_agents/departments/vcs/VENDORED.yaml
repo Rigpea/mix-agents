@@ -1,0 +1,148 @@
+# Third-party version-control knowledge vendored into the VCS (Git & Release) department, pinned to the commits read on
+# 2026-10-07. Bump a sha and re-run scripts/vendor_vcs_assets.py to refresh. Vendored files are never edited in place: our own
+# distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Attribution: CC BY 4.0 (GitHub Docs content) and CC BY 3.0 (Conventional Commits, SemVer) require attribution when quoted
+# or adapted; MIT/Apache sources need their licence text kept beside the copy. Licence facts: docs/git-department/source-notes-*.md.
+sources:
+  github_docs:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content); code is LICENSE-CODE (MIT)
+    keep_paths: true
+    files: [content/get-started/using-github/github-flow.md,
+            content/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets.md,
+            content/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches.md,
+            content/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners.md,
+            content/actions/reference/security/secure-use.md,
+            content/actions/reference/security/securely-using-pull_request_target.md,
+            content/actions/reference/security/secrets.md]
+  gh_cli:
+    repo: cli/cli
+    sha: 31d9601e292365301cb5d66c73b4e12334895be1
+    dest: rubrics/vendor/gh-cli
+    license: LICENSE                      # MIT License
+    files: [docs/command-line-syntax.md, docs/multiple-accounts.md]
+    # the pr/auth manual pages are generated from Go sources (code): their exact flags are captured locally in NOTES.md
+    # from `gh <cmd> --help` (gh 2.96.0) instead of vendoring code.
+  conventional_commits:
+    repo: conventional-commits/conventionalcommits.org
+    sha: 7d293dc59e88abc8ce6c6698344d4da518ff3f27
+    dest: rubrics/vendor/conventional-commits
+    license: LICENSE                      # Creative Commons Attribution 3.0 Unported
+    files: [content/v1.0.0/index.md]
+  semver:
+    repo: semver/semver.org
+    sha: e5be1ca9195a8a422980e5918707edce06f08ba8
+    dest: rubrics/vendor/semver
+    license_text: |                       # the repository ships no LICENSE file; the site footer states the licence
+      Semantic Versioning 2.0.0 (https://semver.org), by Tom Preston-Werner and contributors.
+      Licence as stated in the site footer: "Creative Commons - CC BY 3.0" (https://creativecommons.org/licenses/by/3.0/).
+      Repository: https://github.com/semver/semver.org (no LICENSE file at the pinned commit; README.md states the same licence).
+    files: [spec/v2.0.0.md, README.md]
+  keep_a_changelog:
+    repo: olivierlacan/keep-a-changelog
+    sha: 08d0df5a7e93b71d902def8be0f0d40025b56289
+    dest: rubrics/vendor/keep-a-changelog
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [source/en/1.1.0/index.html.haml]   # the 1.1.0 text is authored in HAML; read it as text
+  release_please:
+    repo: googleapis/release-please
+    sha: fa67225b42d8133331a1b48e89640b60e9ca6a23
+    dest: rubrics/vendor/release-please
+    license: LICENSE                      # Apache License 2.0
+    files: [README.md, docs/customizing.md, docs/manifest-releaser.md, docs/cli.md, docs/design.md, docs/troubleshooting.md]
+  release_please_action:
+    repo: googleapis/release-please-action
+    sha: 0b6b3fc0186a2f7118bfd88fab9ea481e1839504
+    dest: rubrics/vendor/release-please-action
+    license: LICENSE                      # Apache License 2.0
+    files: [README.md, action.yml]        # action.yml is read for its inputs, never executed by the fleet
+  changesets:
+    repo: changesets/changesets
+    sha: c73949ba7b3160a4aa5729223335c190de1528f8
+    dest: rubrics/vendor/changesets
+    license: LICENSE                      # MIT License
+    files: [README.md, docs/intro-to-using-changesets.md, docs/config-file-options.md]
+  git_cliff:
+    repo: orhun/git-cliff
+    sha: 60e0be97e945f71148172675be82399d382c9677
+    dest: rubrics/vendor/git-cliff
+    license: LICENSE-MIT                  # "MIT OR Apache-2.0"; we take MIT (LICENSE-APACHE also in the repo)
+    keep_paths: true
+    files: [README.md, website/docs/index.md, website/docs/configuration/index.md, website/docs/configuration/changelog.md,
+            website/docs/configuration/git.md, website/docs/configuration/bump.md, website/docs/usage/initializing.md,
+            website/docs/usage/bump-version.md, website/docs/usage/args.md]
+  pre_commit:
+    repo: pre-commit/pre-commit
+    sha: c4292384c94590cd8e6c68f677d95e3675994602
+    dest: rubrics/vendor/pre-commit
+    license: LICENSE                      # MIT License
+    files: [README.md]
+  pre_commit_site:
+    repo: pre-commit/pre-commit.com
+    sha: 96eab4664853930849b3f85286168060c2a8df55
+    dest: rubrics/vendor/pre-commit-site
+    license_text: |                       # the site repository ships no LICENSE file; it is the documentation of pre-commit (MIT)
+      pre-commit.com documentation sources (https://github.com/pre-commit/pre-commit.com), the website of pre-commit
+      (https://github.com/pre-commit/pre-commit, MIT License, Copyright (c) 2014 pre-commit dev team). No separate LICENSE
+      file at the pinned commit; treated as documentation of the MIT project and kept with attribution.
+    keep_paths: true
+    files: [sections/intro.md, sections/install.md, sections/usage.md, sections/hooks.md, sections/plugins.md, sections/advanced.md,
+            sections/cli.md, sections/new-hooks.md]
+  pre_commit_hooks:
+    repo: pre-commit/pre-commit-hooks
+    sha: ccfd9947817b7c328abdbe1b9867adbae8fc6843
+    dest: rubrics/vendor/pre-commit-hooks
+    license: LICENSE                      # MIT License
+    files: [README.md, .pre-commit-hooks.yaml]
+  gitleaks:
+    repo: gitleaks/gitleaks
+    sha: b58d3f102cf3a2c84cb7f923d05c25c9b1aed84b
+    dest: rubrics/vendor/gitleaks
+    license: LICENSE                      # MIT License
+    files: [README.md, .pre-commit-hooks.yaml]
+  actionlint:
+    repo: rhysd/actionlint
+    sha: 011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7
+    dest: rubrics/vendor/actionlint
+    license: LICENSE.txt                  # MIT License
+    files: [README.md, docs/checks.md, docs/usage.md, docs/install.md, docs/config.md]
+  git_town:
+    repo: git-town/git-town
+    sha: 2fabf99bfd18f6ddc4e80e23f970df4ce3de9ff5
+    dest: rubrics/vendor/git-town
+    license: LICENSE                      # The MIT License (MIT)
+    keep_paths: true
+    files: [README.md, website/src/SUMMARY.md, website/src/configuration.md, website/src/stacked-changes.md, website/src/commands/sync.md,
+            website/src/commands/hack.md, website/src/commands/append.md, website/src/commands/prepend.md, website/src/commands/propose.md,
+            website/src/commands/ship.md]
+
+notes_only:
+  pro_git:
+    url: https://git-scm.com/book/en/v2
+    licence: Creative Commons Attribution Non Commercial Share Alike 3.0 (as stated on the book page)
+    dest: rubrics/vendor/pro-git
+    why: NonCommercial and ShareAlike terms; the recovery, rebase and worktree semantics are summarised in NOTES.md in our own words
+  git_worktree_manual:
+    url: https://git-scm.com/docs/git-worktree
+    licence: GPL-2.0 (git/git COPYING; Documentation tree)
+    dest: rubrics/vendor/git-worktree-manual
+    why: GPL text could be copied with its licence, but the department needs only the rules; summarised in NOTES.md
+  trunk_based_development:
+    url: https://trunkbaseddevelopment.com/
+    licence: 'none found ("(c) 2017-2020: Paul Hammant"; repo paul-hammant/tbd licence NOASSERTION)'
+    dest: rubrics/vendor/trunk-based-development
+    why: no open licence; the short-lived-branch rules are summarised in NOTES.md
+  gitbutler:
+    url: "https://github.com/gitbutlerapp/gitbutler ; https://github.com/gitbutlerapp/gitbutler-docs/blob/main/content/docs/ai-agents/parallel-agents.mdx"
+    licence: Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT), GitButler Inc
+    dest: rubrics/vendor/gitbutler
+    why: source-available with a Competing-Use restriction; studied for the worktrees-vs-virtual-branches decision, summarised in NOTES.md
+  renovate:
+    url: "https://github.com/renovatebot/renovate ; https://docs.renovatebot.com/"
+    licence: GNU Affero General Public License v3.0 (AGPL-3.0)
+    dest: rubrics/vendor/renovate
+    why: AGPL network copyleft; docs may be cited, code is never vendored; configuration facts summarised in NOTES.md

@@ -1,0 +1,4 @@
+release_please_action
+repo: https://github.com/googleapis/release-please-action
+commit: 0b6b3fc0186a2f7118bfd88fab9ea481e1839504
+licence: see LICENSE in this directory
