@@ -325,7 +325,7 @@ class ManagerAgent(BaseAgent):
         from mix_agents.departments import evidence_collector
         fn = evidence_collector(self.dept.evidence)
         if fn is not None:
-            return fn(sandbox, {"id": task_id}, self.fleet, all_pages=all_pages)
+            return fn(sandbox, {"id": task_id, "evidence_kind": self.dept.evidence}, self.fleet, all_pages=all_pages)
         from mix_agents.tools import collect_evidence
         return collect_evidence(sandbox)
 

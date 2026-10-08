@@ -121,3 +121,15 @@ def test_bench_artifact_scoring(tmp_path, tmp_dept):
     assert s0 < 1.0 and "required_file" in d0
     (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# S\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
     assert score_artifact(sb, task) == (1.0, "artefacts ok")
+
+
+def test_integration_evidence_with_only_an_id_and_kind(tmp_path, tmp_dept):
+    """The Manager's whole-workspace call passes {"id", "evidence_kind"} only (measured 2026-10-07: a missing kind crashed the first
+    run of the YAML departments)."""
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "a.py").write_text("A = 1\n")
+    fleet = _Fleet("ok\nVERDICT: PASS\nmaterial: 0, minor: 0")
+    ev = collect_checks_evidence(sb, {"id": "integration", "evidence_kind": "checks:_tmpdept"}, fleet, all_pages=True)
+    assert ev["evidence_kind"] == "checks:_tmpdept" and ev["audit_verdict"] in ("PASS", "FAIL")
+    ev2 = collect_artifact_evidence(sb, {"id": "integration", "evidence_kind": "artifact:_tmpdept"}, fleet, all_pages=True)
+    assert ev2["evidence_kind"] == "artifact:_tmpdept"

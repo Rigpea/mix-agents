@@ -186,10 +186,10 @@ capabilities:
   backend.auditor:
     description: backend auditor; applies the security/API/testing/operations checklist to a diff and the exported OpenAPI (text only)
     candidates:
-      - model: deepseek/deepseek-v4.1-flash    # reasoning on, text only; the design auditor measured flash-lite as too nitpicky
-        key_env: OPENROUTER_KEY_DEBUG
-        reasoning: true
-        max_tokens: 10240                      # 6144 measured 2026-10-07: one audit returned empty (reasoning consumed the budget)
+      - model: deepseek/deepseek-v4.1-flash    # reasoning OFF (measured 2026-10-07 evening: with reasoning on, audits of large diffs returned empty
+        key_env: OPENROUTER_KEY_DEBUG          # content twice at 10240 tokens; the checklist pass does not need chain-of-thought)
+        reasoning: false
+        max_tokens: 6144
       - model: qwen/qwen3-coder-next
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 4096
@@ -199,8 +199,8 @@ capabilities:
     candidates:
       - model: deepseek/deepseek-v4.1-flash
         key_env: OPENROUTER_KEY_DEBUG
-        reasoning: true
-        max_tokens: 10240
+        reasoning: false                       # see backend.auditor: reasoning exhausted the budget on large inputs
+        max_tokens: 6144
       - model: qwen/qwen3-coder-next
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 4096
