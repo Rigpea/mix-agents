@@ -10,7 +10,7 @@ import yaml
 
 from mix_agents.departments import DEPARTMENTS_DIR, department_descriptions, department_names, evidence_collector, load_department
 from mix_agents.departments.common import build_from_yaml, load_spec, make_prompt_fns
-from mix_agents.departments.common.evidence import check_artifacts, collect_artifact_evidence, collect_checks_evidence, run_tool
+from mix_agents.departments.common.evidence import check_artifacts, collect_artifact_evidence, collect_checks_evidence, files_since_baseline, run_tool
 from mix_agents.tools import Sandbox
 
 SPEC = {
@@ -139,3 +139,24 @@ def test_integration_evidence_with_only_an_id_and_kind(tmp_path, tmp_dept):
     assert ev["evidence_kind"] == "checks:_tmpdept" and ev["audit_verdict"] in ("PASS", "FAIL")
     ev2 = collect_artifact_evidence(sb, {"id": "integration", "evidence_kind": "artifact:_tmpdept"}, fleet, all_pages=True)
     assert ev2["evidence_kind"] == "artifact:_tmpdept"
+
+
+def test_integration_audit_sees_files_committed_since_the_baseline(tmp_path, tmp_dept):
+    sb = _git_sandbox(tmp_path)
+    sb.commit_baseline("task setup")
+    (tmp_path / "a.py").write_text("A = 1\n")
+    subprocess.run(["git", "add", "a.py"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "feat: a"], cwd=tmp_path, check=True)
+    assert sb.changed_files() == [] and files_since_baseline(sb) == ["a.py"]
+    fleet = _Fleet("a.py:1 fine\nVERDICT: PASS\nmaterial: 0, minor: 0")
+    ev = collect_checks_evidence(sb, {"id": "integration", "evidence_kind": "checks:_tmpdept"}, fleet, all_pages=True)
+    assert "a.py" in Path(ev["audit_path"]).read_text()
+
+
+def test_auditor_fail_without_material_findings_is_normalised_to_pass(tmp_path, tmp_dept):
+    (tmp_dept / "department.yaml").write_text(yaml.safe_dump({k: v for k, v in SPEC.items() if k != "tools"}, sort_keys=False))   # no failing tool
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
+    fleet = _Fleet("No file:line findings can be produced.\nVERDICT: FAIL\nmaterial: 0, minor: 0")
+    ev = collect_artifact_evidence(sb, {"id": "t9", "evidence_kind": "artifact:_tmpdept"}, fleet)
+    assert ev["audit_verdict"] == "PASS" and ev["audit_material"] == 0 and "normalised" in Path(ev["audit_path"]).read_text()

@@ -702,7 +702,7 @@ class ManagerAgent(BaseAgent):
         if self.dept.min_task_cap_usd and hasattr(self.fleet.router.guard, "set_task_cap"):
             g = self.fleet.router.guard   # department floor for one task's API spend; objective and project caps still apply
             g.set_task_cap(t.id, max(g.per_task_cap, self.dept.min_task_cap_usd))
-        task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt,
+        task = {**spec, "id": t.id, "parent_id": obj_id, "required_role": role, "attempt": attempt, "brief": spec.get("prompt"),
                 "system": self.dept.prompt(role) + lessons_block(self.fleet.telemetry, role, spec.get("task_class")),
                 "allowed_tools": spec.get("allowed_tools") or None,
                 "max_rounds": max(profile.max_rounds, self.dept.min_rounds, int(spec.get("_rounds_boost") or 0)),

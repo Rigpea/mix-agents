@@ -267,6 +267,9 @@ def collect_backend_evidence(sb, task: dict, fleet, *, all_pages: bool = False) 
     ev.update({"evidence_kind": "backend", "audit_verdict": None, "audit_material": 0, "audit_minor": 0, "audit_path": None,
                "static_findings": [], "openapi_summary": None, "spectral": None, "schemathesis": None, "adr": None})
     changed = [f for f in ev["files_changed"] if not f.startswith("_backend_check")]
+    if all_pages:                                                # integration: accepted tasks are already committed (git_ops)
+        from mix_agents.departments.common.evidence import files_since_baseline
+        changed = [f for f in files_since_baseline(sb) if not f.startswith("_backend_check")] or changed
     py_changed = [f for f in changed if f.endswith(".py")]
     if not changed and not all_pages:
         return ev                                                # nothing to audit: the reviewer judges on the task's own terms
