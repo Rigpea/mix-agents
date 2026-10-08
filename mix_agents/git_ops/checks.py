@@ -43,7 +43,12 @@ def description_from_title(title: str) -> str:
 def build_message(type_: str, scope: str | None, description: str, *, body: str | None = None, breaking: bool = False,
                   trailers: dict[str, str] | None = None) -> str:
     head = f"{type_}({scope})" if scope else type_
-    head += ("!" if breaking else "") + f": {description}"
+    head += ("!" if breaking else "") + ": "
+    room = 72 - len(head)                       # the 72-char rule applies to the whole header, prefix included (measured 2026-10-07: 75 chars failed a commit)
+    desc = description.rstrip(".")
+    if len(desc) > room:
+        desc = desc[:max(room - 3, 8)].rstrip() + "..."
+    head += desc"
     parts = [head]
     if body and body.strip():
         parts.append(body.strip())

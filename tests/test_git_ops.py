@@ -187,3 +187,9 @@ def test_adopts_pre_registry_worktrees_and_prunes_missing(tmp_path):
     assert g.audit.workspace(wt)["owner"] == "legacy"
     subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=repo, check=True)
     assert g.workspaces.prune_missing() == [str(wt.resolve())] and g.audit.workspaces() == []
+
+
+def test_long_titles_are_truncated_to_a_72_char_header():
+    msg = build_message("feat", "ledger", "add is_expense property to Transaction in ledger/models.py with tests and docs for it", trailers={"Task-ID": "t"})
+    head = msg.splitlines()[0]
+    assert len(head) <= 72 and head.startswith("feat(ledger): add is_expense") and head.endswith("...") and validate_message(msg) == []
