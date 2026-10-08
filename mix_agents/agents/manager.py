@@ -14,6 +14,7 @@ Budget stops and runtime limits end the loop immediately with a clear status and
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
@@ -49,6 +50,10 @@ def parse_json_block(text: str) -> dict:
     if not m:
         raise ValueError("no JSON object in text")
     return json.loads(m.group(0))
+
+
+log = logging.getLogger(__name__)
+_FLEET_TASK = re.compile(r"\b(mix[_-]?agents|the fleet|fleet (install|import|package)|harness (import|install|package|setup)|install (the )?(fleet|harness|checks? module))\b", re.I)
 
 
 @dataclass
@@ -357,7 +362,16 @@ class ManagerAgent(BaseAgent):
                 continue
             nt = d.get("new_tasks")
             if isinstance(nt, list) and nt:
-                return [x for x in nt if isinstance(x, dict)]
+                keep = []
+                for x in nt:
+                    if not isinstance(x, dict):
+                        continue
+                    blob = " ".join(str(x.get(k) or "") for k in ("key", "title", "prompt")).lower()
+                    if _FLEET_TASK.search(blob):     # the harness is not the project's job (devops run 2026-10-07: "install the fleet" x6, no files)
+                        log.warning("CEO prerequisite about the fleet/harness dropped: %s", x.get("key") or x.get("title"))
+                        continue
+                    keep.append(x)
+                return keep
         return []
 
     def _defer_for(self, ctx, spec: dict, t, plan, profile, obj_id: str, advice: str, summary: dict):

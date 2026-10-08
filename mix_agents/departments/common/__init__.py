@@ -43,8 +43,10 @@ def make_prompt_fns(spec: dict) -> dict:
     def decompose_prompt(objective: str, context: str | None, max_tasks: int) -> str:
         base = ENG.decompose_prompt(objective, context, max_tasks)
         if plan_rules:
+            plan_rules_full = plan_rules.rstrip() + (" The harness provides the department's checks; never create tasks to install, import, "
+                                                     "vendor or configure the fleet, the harness or its check commands.")
             return base.replace("Prefer coding_worker for implementation, debug_worker for diagnosis, visual_worker for UI. Use senior_engineer "
-                                "only for genuinely hard pieces.", plan_rules)
+                                "only for genuinely hard pieces.", plan_rules_full)
         return base
 
     def review_prompt(task: dict, worker_output: str, attempt: int, evidence: dict | None = None) -> str:
@@ -82,7 +84,11 @@ def make_prompt_fns(spec: dict) -> dict:
 
     def worker_prompt_with_feedback(task: dict, feedback: str | None, prior_output: str | None, upstream: dict[str, str], workspace_map: str | None = None) -> str:
         text = ENG.worker_prompt_with_feedback(task, feedback, prior_output, upstream, workspace_map)
-        return (worker_preface.strip() + "\n\n" + text) if worker_preface else text
+        from mix_agents import settings as _settings
+        harness = (f"The fleet's department checks are provided by the harness at {_settings.ROOT} (already on PYTHONPATH). If "
+                   f"'python -m mix_agents...' says the module is missing, run it as 'PYTHONPATH={_settings.ROOT} python -m ...'. Never install, "
+                   "vendor, copy or modify the fleet, and never report its absence as a blocker: finish the project work and say what you ran.")
+        return (worker_preface.strip() + "\n" + harness + "\n\n" + text) if worker_preface else (harness + "\n\n" + text)
 
     return {"decompose": decompose_prompt, "review": review_prompt, "replan": ENG.replan_prompt, "worker": worker_prompt_with_feedback,
             "plan_review": ENG.ceo_plan_review_prompt, "integration": ENG.ceo_integration_prompt}

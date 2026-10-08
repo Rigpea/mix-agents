@@ -177,3 +177,19 @@ def test_truncated_audit_input_is_announced_not_silent(tmp_path, tmp_dept):
     collect_artifact_evidence(sb, {"id": "t10", "evidence_kind": "artifact:_tmpdept"}, fleet)
     assert "HARNESS: file truncated here" in captured["user"] and "do not report anything after line" in captured["user"]
     assert len(captured["user"]) < E.MAX_FILE_CHARS * 1.6
+
+
+def test_worker_prompt_names_the_fleet_root_and_forbids_touching_it(tmp_dept):
+    from mix_agents import settings
+    d = build_from_yaml(tmp_dept)
+    text = d.prompt_fns["worker"]({"title": "t", "prompt": "p"}, None, None, {}, None)
+    assert str(settings.ROOT) in text and "Never install, vendor, copy or modify the fleet" in text
+    assert "never create tasks to install, import, vendor or configure the fleet" in d.prompt_fns["decompose"]("o", None, 4)
+
+
+def test_ceo_prerequisites_about_the_fleet_are_dropped():
+    from mix_agents.agents.manager import ManagerAgent
+    advice = ('Add these first. {"new_tasks": [{"key": "t_fleet_install", "title": "Install the mix_agents harness in the sandbox", "prompt": "pip install the fleet"},'
+              ' {"key": "t0_harness_import", "title": "Make the harness import work", "prompt": "fix mix_agents import"},'
+              ' {"key": "t_models", "title": "Add the User model", "prompt": "SQLAlchemy model + migration"}]}')
+    assert [t["key"] for t in ManagerAgent._ceo_new_tasks(advice)] == ["t_models"]
