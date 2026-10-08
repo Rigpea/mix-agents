@@ -529,3 +529,14 @@ def test_design_pack_ships_vendored_libraries_with_licences():
         assert all((libs / sub / f).exists() for f in must), sub
         assert (libs / sub / "SOURCE.txt").exists() and (libs / sub / "LICENSE").exists()
     assert "ScrollTrigger" in d.rubric("checklists/libraries.md") and "react-bits" in d.rubric("checklists/libraries.md")
+
+
+def test_design_direct_build_switch(monkeypatch):
+    from mix_agents.departments import load_department
+    from mix_agents.departments.design import build
+    monkeypatch.setenv("MIX_DESIGN_DIRECT", "1")
+    d = build()
+    assert d.direct_build and d.default_worker_role == "codex_builder" and d.plan_roles[0] == "codex_builder"
+    assert d.prompt("codex_builder").startswith("You are the frontend builder") and "DESIGN.md" in d.prompt("codex_builder")
+    monkeypatch.delenv("MIX_DESIGN_DIRECT")
+    assert build().direct_build is False
