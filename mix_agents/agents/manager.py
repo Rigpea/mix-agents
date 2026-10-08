@@ -53,6 +53,7 @@ def parse_json_block(text: str) -> dict:
 
 
 log = logging.getLogger(__name__)
+ESCALATE_STREAK_STOP = 3
 _FLEET_TASK = re.compile(r"\b(mix[_-]?agents|the fleet|fleet\b|harness|sandbox environment|harness workspaces?|venv|virtualenv|site-packages|SIGSEGV|segfault|exit 139|exit code 139|install (the )?(fleet|harness|checks? module)|reproduce or disprove)\b", re.I)
 
 
@@ -818,6 +819,7 @@ class ManagerAgent(BaseAgent):
         role, attempt, feedback, prior = spec["required_role"], 0, None, None
         chain = self.dept.chain(role, self.policy.reassign_chain)
         retries_left = self.policy.max_retries
+        escalate_streak = 0      # consecutive "no worker action can meet this" reviews (2026-10-08: twelve such attempts burned on one task)
         t = task_row or self.fleet.store.add(Task(title=spec["title"], task_class=spec.get("task_class", "unspecified"),
                                                   required_role=role, spec=spec, parent_id=obj_id))
         final: dict | None = None
@@ -921,6 +923,14 @@ class ManagerAgent(BaseAgent):
                 break
             ceo_available = (self.policy.escalate_to in self.fleet.runtimes
                              and summary.get("ceo_consults", 0) < self.policy.max_consults_per_objective)
+            escalate_streak = escalate_streak + 1 if verdict.verdict == "escalate" else 0
+            if escalate_streak >= ESCALATE_STREAK_STOP:
+                t.status, t.error = "failed", (f"blocked for the owner: the review said {escalate_streak} times in a row that no worker action "
+                                               f"can meet the criteria; last feedback: {verdict.feedback}")
+                self.fleet.store.update(t)
+                final = {"status": "failed", "role": role, "attempts": attempt, "feedback": t.error, "task_id": t.id, "blocked_for_owner": True}
+                yield _ev(ctx, self.name, f"BLOCKED {t.id} ({spec['key']}): {t.error[:200]}")
+                break
             if verdict.verdict == "escalate":
                 reason = verdict.escalation_reason
                 allowed = (reason in self.policy.escalation_reasons and (attempt >= 2 or reason == "security_sensitive")

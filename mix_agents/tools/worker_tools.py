@@ -193,7 +193,8 @@ class ToolRunner:
         if not argv:
             raise SandboxError("empty command")
         prog = argv[0].rsplit("/", 1)[-1]
-        if prog not in ALLOWED_COMMANDS or "/" in argv[0]:
+        venv_exe = argv[0].startswith(".venv/bin/") and (self.sb.root / argv[0]).is_file()   # the workspace's own venv executables
+        if (prog not in ALLOWED_COMMANDS and not venv_exe) or ("/" in argv[0] and not venv_exe):
             raise SandboxError(f"command not allowed: {argv[0]!r} (allowed: {', '.join(ALLOWED_COMMANDS)})")
         if any(tok in ("|", "&&", ";", ">", "<", "`", "$(") for tok in argv):
             raise SandboxError("shell operators are not allowed")
