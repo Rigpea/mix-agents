@@ -23,7 +23,7 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | # | Step | Department | State | Notes |
 |---|---|---|---|---|
 | 0 | Scaffold repo, push | operator | done 2026-10-08 | pyproject (FastAPI, SQLAlchemy, Alembic, Jinja2, httpx), .env.example, README |
-| 1 | PRD-lite + stories for core + layer 1 | product | running | owner reviews the artefacts before step 2 is merged |
+| 1 | PRD-lite + stories for core + layer 1 | product | done 10:51, merged | `docs/product/PRD-layer1-target-customer.md`, `stories-layer1.md` (L1-01..15), `discovery-layer1.md`; operator reviewed and merged; owner's open questions below |
 | 2 | ADRs + C4 | architecture | pending | monolith by layer, hypothesis core, SQLite now / PostgreSQL later, server-rendered UI, assistant interface |
 | 3 | Core + layer 1 backend | backend (direct build) | pending | models, migrations, API, persona export, screener, respondents, tests |
 | 4 | Assistant | backend (direct build) | pending | provider interface, OpenRouter client, fake for tests, cost cap, categorisation + drafting endpoints |
@@ -36,6 +36,12 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 2. `cd ~/Desktop/TLPP && git log --oneline | head` and `git branch -a` to see which `mix/` branches exist and what is merged.
 3. `uv run python scripts/fleet.py status` in mix-agents for budget and the Codex window.
 4. Continue at the first pending step with `uv run python scripts/fleet.py objective "..." --repo ~/Desktop/TLPP --department <dept>`.
+
+## Owner decisions the PRD asks for (Q1-Q15 in docs/product/PRD-layer1-target-customer.md), with the defaults the build proceeds on
+- Q7 provider: OpenRouter, key in the app's .env, monthly cap $5 by default (owner said OpenRouter). Q8: first release is local, single trusted operator (owner said local now, cloud later).
+- Q3 confidence scale: 0 to 1 with an explicit unset; labels are the owner's. Q5: B2C/B2B field sets and inactive buyer personas are preserved; the buyer may be primary.
+- Q2 adoption shares shown as illustrative reference (owner's notes); Q6 export: HTML always, PDF through headless Chrome when present, else recorded as skipped.
+- Q4/Q13 (need-vs-solution examples; screener rules), Q9 (retention), Q10 (accessibility cohort), Q12 (issue tracker), Q14 (deleted evidence), Q1/Q15 (appetite, research sample): owner's call; the build uses the PRD's proposed safeguards (A9) meanwhile.
 
 ## Running now
 `scripts/tlpp_chain.sh` (log: `state/local/tlpp_chain.log`) runs steps 1-4 back to back and merges each accepted
