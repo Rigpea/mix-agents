@@ -1,0 +1,4 @@
+locust
+repo: https://github.com/locustio/locust
+commit: 5187530e5d3dc55fb3f6ddf451872035ada56481
+licence: see LICENSE in this directory

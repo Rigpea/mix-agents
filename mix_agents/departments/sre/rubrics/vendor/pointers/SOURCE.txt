@@ -1,0 +1,12 @@
+pointers (sources already vendored or summarised by another department; not duplicated here)
+
+opentelemetry.io concepts and Python pages (observability primer, signals index/traces/metrics/logs, semantic-conventions
+concept page, Python getting-started, instrumentation, libraries), commit 1338cb2423fbaba7da27b8e94d00293aac6922cc,
+CC BY 4.0 content / Apache-2.0 code:
+  mix_agents/departments/backend/rubrics/vendor/opentelemetry/
+
+Google SRE Workbook "Implementing SLOs" and "Alerting on SLOs" (CC BY-NC-ND 4.0), summarised in our own words 2026-10-07:
+  mix_agents/departments/backend/rubrics/vendor/sre-workbook/NOTES.md
+
+Twelve-Factor App (MIT), factors IX (disposability) and XI (logs) used by the operations rules:
+  mix_agents/departments/backend/rubrics/vendor/twelve-factor/

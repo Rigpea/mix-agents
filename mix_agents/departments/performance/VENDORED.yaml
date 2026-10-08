@@ -1,0 +1,58 @@
+# Third-party performance-engineering knowledge vendored into the Performance department, pinned to the commits read on
+# 2026-10-07. Bump a sha and re-run scripts/vendor_performance_assets.py to refresh. Vendored files are never edited in place:
+# our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Attribution: CC BY 3.0 (archived web.dev content) and CC BY-SA 4.0 (archived developer.chrome.com content; share-alike: restate,
+# do not quote at length) require attribution; MIT/Apache sources keep their licence text beside the copy.
+sources:
+  locust:
+    repo: locustio/locust
+    sha: 5187530e5d3dc55fb3f6ddf451872035ada56481
+    dest: rubrics/vendor/locust
+    license: LICENSE                      # The MIT License (Carl Bystrom, Jonatan Heyman, Lars Holmberg)
+    keep_paths: true
+    files: [docs/index.rst, docs/quickstart.rst, docs/writing-a-locustfile.rst, docs/configuration.rst, docs/running-distributed.rst]
+  lighthouse:
+    repo: GoogleChrome/lighthouse
+    sha: eb1e7c42c50347de25a6e92be7e29eb0ddf9f53e
+    dest: rubrics/vendor/lighthouse
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [readme.md, docs/readme.md, docs/scoring.md, docs/variability.md]   # the root README is lower-case `readme.md` in this repo
+  py_spy:
+    repo: benfred/py-spy
+    sha: 840bdfbe3a9e376011c744f1074e43ed58d9410e
+    dest: rubrics/vendor/py-spy
+    license: LICENSE                      # The MIT License (MIT), Ben Frederickson
+    files: [README.md]
+  web_dev_vitals_archived:
+    repo: GoogleChrome/web.dev
+    sha: a64d870f59c25431bbedf0ef06aa635072c43a2e
+    dest: rubrics/vendor/web-dev-vitals
+    license: LICENSE                      # "content ... Creative Commons Attribution 3.0 License, code samples ... Apache 2.0" (repository archived; the
+    keep_paths: true                      # live article at https://web.dev/articles/vitals is CC BY 4.0 and newer: facts recorded in NOTES.md)
+    files: [src/site/content/en/vitals/index.md]
+  devtools_performance_archived:
+    repo: GoogleChrome/developer.chrome.com
+    sha: 51dd7dd5d510ed85d86f5a91cb8fde50b62351c7
+    dest: rubrics/vendor/devtools-performance
+    license: LICENSE                      # "content ... Creative Commons Attribution-ShareAlike 4.0 International, code samples ... Apache 2.0" (archived
+    keep_paths: true                      # repository; the live page https://developer.chrome.com/docs/devtools/performance/reference is CC BY 4.0: NOTES.md)
+    files: [site/en/docs/devtools/performance/index.md, site/en/docs/devtools/performance/reference/index.md]
+
+notes_only:
+  - name: grafana_k6
+    url: https://github.com/grafana/k6 (README.md @ 2b205c08fcef8589efacbceb3c3512485c5a55d6) and https://grafana.com/docs/k6/latest/ (source grafana/k6-docs @ 2644fd0889682074d5db4c2e981e9996e69c5232)
+    licence: k6 code and README are AGPL-3.0; grafana/k6-docs declares NO licence (no LICENSE file, none in README as of 2026-10-07)
+    dest: rubrics/vendor/k6
+    why: "AGPL text is cited, never vendored (same rule as Renovate in the vcs department); the docs repository is unlicensed -> all rights reserved by default; thresholds, test types and metrics are restated as facts in NOTES.md"
+  - name: web_dev_vitals_live
+    url: https://web.dev/articles/vitals
+    licence: Creative Commons Attribution 4.0 (page footer); code samples Apache 2.0
+    dest: rubrics/vendor/web-dev-vitals
+    why: "no public repository for the current site (GoogleChrome/web.dev is archived); the current thresholds and the INP change are recorded in NOTES.md beside the archived article"
+  - name: devtools_performance_live
+    url: https://developer.chrome.com/docs/devtools/performance/reference
+    licence: Creative Commons Attribution 4.0 (page footer); code samples Apache 2.0
+    dest: rubrics/vendor/devtools-performance
+    why: "no public repository for the current site (GoogleChrome/developer.chrome.com is archived); the current panel features are recorded in NOTES.md beside the archived pages"

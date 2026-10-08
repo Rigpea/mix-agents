@@ -102,8 +102,9 @@ def extra_worker_tools(kind: str, sb):
 
 
 def department_names() -> list[str]:
+    # a directory counts only once it has a pack definition (research forks drop knowledge in first, the pack comes later)
     return sorted(p.name for p in DEPARTMENTS_DIR.iterdir() if p.is_dir() and (p / "__init__.py").exists() and p.name not in ("common",)
-                  and not p.name.startswith("_"))
+                  and not p.name.startswith("_") and ((p / "roles.yaml").exists() or (p / "department.yaml").exists()))
 
 
 def department_descriptions() -> dict[str, str]:

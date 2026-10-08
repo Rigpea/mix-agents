@@ -1,0 +1,4 @@
+devcontainers_spec
+repo: https://github.com/devcontainers/spec
+commit: c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+prometheus_docs
+repo: https://github.com/prometheus/docs
+commit: 605cf81fefc2e8e91f8ba89bb1555ae52a43a318
+licence: see LICENSE in this directory

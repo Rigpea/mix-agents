@@ -1,0 +1,52 @@
+name: performance
+description: "performance engineering: benchmarks and load tests (k6/Locust), performance budgets and thresholds, profiling (py-spy/cProfile), query and caching optimisation with before/after evidence, frontend Web Vitals and Lighthouse"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: performance
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, debug_worker, senior_engineer]
+worker_roles: [performance.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+
+plan_rules: >-
+  This is a PERFORMANCE objective: measure, then improve, without guesses. codex_builder (GPT via Codex, in the worktree) is
+  the default implementer: a benchmark or load script committed to the repository (pytest-benchmark or timeit harness for
+  functions; k6 or Locust scripts for services, run only against targets the task owns), a performance budget as a test with
+  a threshold, before/after numbers on the same workload with the environment recorded, profiling evidence (py-spy/cProfile)
+  for the bottleneck, and no behaviour change without tests. The harness runs the tests and the performance checks (budget
+  tests present, numbers recorded in docs/perf/) and the auditor applies the checklists. Do NOT create review tasks.
+
+worker_preface: >-
+  You are doing performance work. Read the method, budgets, load, profiling and frontend checklists in your instructions
+  first. Measure first (p50/p95/p99, repeated runs, recorded environment), commit the harness and the numbers under docs/perf/,
+  optimise the measured bottleneck, re-measure, keep the tests green. Run the suite and
+  'python -m mix_agents.departments.performance.checks .' before finishing.
+
+planner_rubrics: [checklists/method.md, checklists/budgets.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the performance engineer (GPT via Codex) working directly in the repository worktree. You build repeatable
+      measurements before touching code: micro-benchmarks for functions, k6/Locust scripts for services (never against a
+      target you do not own), Lighthouse for pages; you record environment and traffic profile and p50/p95/p99; you turn
+      budgets into tests with thresholds; you profile with py-spy/cProfile and fix the measured bottleneck (N+1 queries,
+      missing indexes, needless work in hot paths, caching with an invalidation rule); you re-measure on the same workload and
+      commit the before/after evidence under docs/perf/. Never claim an improvement without numbers; never change behaviour
+      without tests.
+    rubrics: [checklists/method.md, checklists/budgets.md, checklists/load.md, checklists/profiling.md, checklists/frontend.md]
+  performance.auditor:
+    prompt: >-
+      You are the performance auditor. You check a diff and the measurement artefacts against the audit checklist you are
+      given: improvement claimed without before/after numbers on the same workload, missing environment record, optimisation
+      that changes behaviour without tests, load test against a non-owned target, budget regression. Report each finding as
+      file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: perf-checks
+    argv: [python, -m, mix_agents.departments.performance.checks, "."]

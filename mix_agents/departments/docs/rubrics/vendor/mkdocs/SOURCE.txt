@@ -1,0 +1,4 @@
+mkdocs
+repo: https://github.com/mkdocs/mkdocs
+commit: 2862536793b3c67d9d83c33e0dd6d50a791928f8
+licence: see LICENSE in this directory

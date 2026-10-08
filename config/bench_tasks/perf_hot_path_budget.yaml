@@ -1,0 +1,56 @@
+id: perf_hot_path_budget
+category: performance
+capability: codex_builder
+task_class: performance
+department: performance
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 50
+test_timeout_s: 180
+setup_files:
+  stats/__init__.py: ''
+  stats/core.py: "\"\"\"Word statistics over a corpus of documents.\"\"\"\n\n\ndef top_words(docs: list[str], k: int) -> list[tuple[str, int]]:\n    \"\"\
+    \"Return the k most frequent lower-cased words across docs (ties by word).\"\"\"\n    words = []\n    for d in docs:\n        for w in d.split():\n\
+    \            words.append(w.lower().strip('.,;:!?\"\\'()'))\n    counts = {}\n    for w in words:\n        if not w:\n            continue\n       \
+    \ counts[w] = len([x for x in words if x == w])\n    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]\n\n\ndef unique_pairs(items:\
+    \ list[int]) -> int:\n    \"\"\"Count unordered pairs (i<j) with items[i] + items[j] even.\"\"\"\n    n = 0\n    for i in range(len(items)):\n     \
+    \   for j in range(i + 1, len(items)):\n            if (items[i] + items[j]) % 2 == 0:\n                n += 1\n    return n\n"
+  tests/test_core.py: "from stats.core import top_words, unique_pairs\n\n\ndef test_top_words():\n    assert top_words(['a b a', 'B c'], 2) == [('a', 2),\
+    \ ('b', 2)]\n\n\ndef test_unique_pairs():\n    assert unique_pairs([1, 2, 3, 4]) == 2\n"
+  pyproject.toml: '[project]
+
+    name = "stats"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = []
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Make stats/core.py fast without changing behaviour. Method: (1) write bench/bench_core.py, a repeatable timeit-based micro-benchmark that builds
+  a deterministic corpus (seeded random, 2000 docs x 50 words) and a list of 20000 ints, runs each function at least 10 times and prints p50/p95 in ms and
+  the number of runs. (2) Record a BEFORE measurement in docs/perf/core.md: environment (Python version, machine from platform), workload, numbers (p50/p95
+  ms, runs), git commit if available. (3) Profile (cProfile is fine) and note the bottleneck in the same document. (4) Optimise both functions to linear
+  time (Counter / parity counting), keeping the exact outputs including tie ordering; keep the existing tests green and add property-style tests comparing
+  against the original implementation on random inputs. (5) Record the AFTER measurement on the same workload and the speed-up. (6) Add tests/test_perf_budget.py:
+  a budget test asserting top_words on the benchmark corpus completes under 0.5 s and unique_pairs on 20000 ints under 0.2 s. Run the suite and ''python
+  -m mix_agents.departments.performance.checks .'' before finishing; both must be clean.'
+hidden_tests: "import pathlib, random, subprocess, sys, time\nfrom stats.core import top_words, unique_pairs\n\n\ndef _ref_top(docs, k):\n    from collections\
+  \ import Counter\n    c = Counter(w.lower().strip('.,;:!?\"\\'()') for d in docs for w in d.split())\n    c.pop('', None)\n    return sorted(c.items(),\
+  \ key=lambda kv: (-kv[1], kv[0]))[:k]\n\n\ndef test_behaviour_preserved():\n    rnd = random.Random(1)\n    for _ in range(50):\n        docs = [' '.join(rnd.choice(['Ab',\
+  \ 'b.', 'c,', 'D', 'e!']) for _ in range(rnd.randint(0, 30))) for _ in range(rnd.randint(0, 20))]\n        assert top_words(docs, 3) == _ref_top(docs,\
+  \ 3)\n        items = [rnd.randint(0, 9) for _ in range(rnd.randint(0, 40))]\n        even = sum(1 for i in range(len(items)) for j in range(i + 1, len(items))\
+  \ if (items[i] + items[j]) % 2 == 0)\n        assert unique_pairs(items) == even\n\n\ndef test_fast_enough():\n    rnd = random.Random(2)\n    docs =\
+  \ [' '.join(rnd.choice(['alpha', 'beta', 'gamma', 'delta']) for _ in range(50)) for _ in range(2000)]\n    t = time.perf_counter(); top_words(docs, 10);\
+  \ assert time.perf_counter() - t < 1.0\n    t = time.perf_counter(); unique_pairs([rnd.randint(0, 100) for _ in range(20000)]); assert time.perf_counter()\
+  \ - t < 0.5\n\n\ndef test_record_and_budget_test_exist():\n    body = pathlib.Path('docs/perf/core.md').read_text().lower()\n    assert 'before' in body\
+  \ and 'after' in body and 'python' in body\n    assert pathlib.Path('tests/test_perf_budget.py').exists() and pathlib.Path('bench/bench_core.py').exists()\n\
+  \n\ndef test_perf_checks_clean():\n    r = subprocess.run([sys.executable, '-m', 'mix_agents.departments.performance.checks', '.'], capture_output=True,\
+  \ text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"

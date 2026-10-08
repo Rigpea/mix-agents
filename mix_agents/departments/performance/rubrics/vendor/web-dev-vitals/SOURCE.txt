@@ -1,0 +1,4 @@
+web_dev_vitals_archived
+repo: https://github.com/GoogleChrome/web.dev
+commit: a64d870f59c25431bbedf0ef06aa635072c43a2e
+licence: see LICENSE in this directory

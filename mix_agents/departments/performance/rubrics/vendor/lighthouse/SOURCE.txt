@@ -1,0 +1,4 @@
+lighthouse
+repo: https://github.com/GoogleChrome/lighthouse
+commit: eb1e7c42c50347de25a6e92be7e29eb0ddf9f53e
+licence: see LICENSE in this directory

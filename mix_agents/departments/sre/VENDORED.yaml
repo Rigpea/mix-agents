@@ -1,0 +1,59 @@
+# Third-party observability / SRE knowledge vendored into the SRE department, pinned to the commits read on 2026-10-07.
+# Bump a sha and re-run scripts/vendor_sre_assets.py to refresh. Vendored files are never edited in place: our own
+# distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Apache-2.0 docs (OpenTelemetry semantic conventions, Prometheus docs) are vendored with their licence; the opentelemetry.io
+# site is CC BY 4.0 (content) / Apache-2.0 (code samples). Google's SRE Workbook (CC BY-NC-ND 4.0) and Grafana's docs
+# (grafana/grafana is AGPL-3.0; no separate docs licence found) are summarised in NOTES.md files in our own words.
+sources:
+  otel_semantic_conventions:
+    repo: open-telemetry/semantic-conventions
+    sha: 68e89181d4cb9bbce975c8128e694363214ab5fb
+    dest: rubrics/vendor/otel-semantic-conventions
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [docs/README.md, docs/general/README.md, docs/general/trace.md, docs/general/attributes.md,
+            docs/http/README.md, docs/http/http-spans.md, docs/http/http-metrics.md, docs/http/http-exceptions.md,
+            docs/db/README.md, docs/db/database-spans.md, docs/db/database-exceptions.md,
+            docs/exceptions/README.md, docs/exceptions/exceptions-logs.md]
+    # docs/messaging/messaging-spans.md (106 KB) and docs/db/database-metrics.md (127 KB) are not vendored: read at the
+    # pinned commit when a messaging or DB-metrics task needs them.
+  opentelemetry_io_python:
+    repo: open-telemetry/opentelemetry.io
+    sha: 1338cb2423fbaba7da27b8e94d00293aac6922cc   # same commit as the backend department's copy
+    dest: rubrics/vendor/opentelemetry-io
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content); LICENSE-CODE is Apache-2.0
+    keep_paths: true
+    files: [LICENSE-CODE, content/en/docs/languages/python/exporters.md, content/en/docs/languages/python/propagation.md,
+            content/en/docs/languages/python/distro.md, content/en/docs/languages/python/cookbook.md,
+            content/en/docs/concepts/signals/baggage.md]
+    # getting-started, instrumentation, libraries, the signals index/traces/metrics/logs pages and the semantic-conventions
+    # concept page are already vendored under mix_agents/departments/backend/rubrics/vendor/opentelemetry/ (pointers/SOURCE.txt).
+  prometheus_docs:
+    repo: prometheus/docs
+    sha: 605cf81fefc2e8e91f8ba89bb1555ae52a43a318
+    dest: rubrics/vendor/prometheus-docs
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [docs/practices/alerting.md, docs/practices/naming.md, docs/practices/instrumentation.md, docs/practices/histograms.md,
+            docs/practices/rules.md, docs/practices/consoles.md]
+
+notes_only:
+  sre_workbook:
+    url: "https://sre.google/workbook/implementing-slos/ ; https://sre.google/workbook/alerting-on-slos/ ; https://sre.google/workbook/incident-response/"
+    licence: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0), Google / O'Reilly, as stated on the pages
+    dest: rubrics/vendor/sre-workbook
+    why: NonCommercial and NoDerivatives forbid copying or adapting the text; SLO/alerting ideas are in the backend department's
+      notes (rubrics/vendor/sre-workbook/NOTES.md there) and the incident-response chapter is summarised here in our own words
+  grafana_docs:
+    url: "https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/best-practices/ ; https://grafana.com/docs/grafana/latest/alerting/fundamentals/"
+    licence: 'repository grafana/grafana is AGPL-3.0 (LICENSE, 34 KB); docs/ carries no separate licence file and the page shows no licence statement (checked 2026-10-07)'
+    dest: rubrics/vendor/grafana-docs
+    why: AGPL copyleft on the repository and no documented docs licence; the dashboard and alerting practices are summarised in NOTES.md in our own words
+pointers:
+  backend_opentelemetry:
+    path: mix_agents/departments/backend/rubrics/vendor/opentelemetry
+    note: OTel concepts (primer, signals, semantic-conventions page) and Python getting-started / instrumentation / libraries, same commit 1338cb24
+  backend_sre_workbook_notes:
+    path: mix_agents/departments/backend/rubrics/vendor/sre-workbook/NOTES.md
+    note: implementing SLOs and alerting on SLOs, summarised 2026-10-07

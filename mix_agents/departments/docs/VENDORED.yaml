@@ -1,0 +1,58 @@
+# Third-party documentation knowledge vendored into the Docs & Developer Experience department (D13), pinned to the
+# commits read on 2026-10-07. Bump a sha and re-run scripts/vendor_docs_assets.py to refresh. Vendored files are never
+# edited in place: our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as
+# LICENSE (plus SOURCE.txt with repo + commit). Text only: nothing under vendor/ is ever imported or executed.
+# Attribution: CC BY 4.0 (GitHub Docs, Dev Containers spec) and CC BY-SA 4.0 (Diátaxis) require attribution; ShareAlike
+# means our checklists RESTATE Diátaxis rather than quote it at length. BSD-2 (MkDocs) and MIT (Material) keep their
+# licence text beside the copy. Write the Docs is CC BY-NC-SA 4.0 (NonCommercial + ShareAlike): notes only.
+sources:
+  diataxis:
+    repo: evildmp/diataxis-documentation-framework
+    sha: 957c09ca40b4a1edc23874f713e01937d50d54d5
+    dest: rubrics/vendor/diataxis
+    license: LICENSE.rst                  # Creative Commons Attribution-ShareAlike 4.0 International
+    files: [source/start-here.rst, source/tutorials.rst, source/how-to-guides.rst, source/reference.rst, source/explanation.rst,
+            source/compass.rst, source/map.rst, source/tutorials-how-to.rst, source/reference-explanation.rst, source/quality.rst,
+            source/how-to-use-diataxis.rst]
+  mkdocs:
+    repo: mkdocs/mkdocs
+    sha: 2862536793b3c67d9d83c33e0dd6d50a791928f8
+    dest: rubrics/vendor/mkdocs
+    license: LICENSE                      # BSD 2-Clause "Simplified" License (Tom Christie)
+    files: [docs/getting-started.md, docs/user-guide/writing-your-docs.md, docs/user-guide/configuration.md, docs/user-guide/cli.md,
+            docs/user-guide/deploying-your-docs.md]
+  mkdocs_material:
+    repo: squidfunk/mkdocs-material
+    sha: 6d3dc570d51064a3f55d189bd22c2390b07d46fe
+    dest: rubrics/vendor/mkdocs-material
+    license: LICENSE                      # MIT License
+    files: [docs/getting-started.md, docs/creating-your-site.md, docs/publishing-your-site.md, docs/setup/index.md,
+            docs/setup/setting-up-navigation.md, docs/setup/setting-up-site-search.md, docs/setup/setting-up-versioning.md]
+  github_docs_contributions:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs-contributions
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content)
+    keep_paths: true
+    files: [content/communities/setting-up-your-project-for-healthy-contributions/index.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/adding-a-code-of-conduct-to-your-project.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/adding-a-license-to-a-repository.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/adding-support-resources-to-your-project.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/encouraging-helpful-contributions-to-your-project-with-labels.md,
+            content/communities/setting-up-your-project-for-healthy-contributions/adding-an-accessibility-page-to-your-repository.md]
+  devcontainers_spec:
+    repo: devcontainers/spec
+    sha: c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421
+    dest: rubrics/vendor/devcontainers-spec
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (docs); LICENSE-CODE is MIT
+    files: [docs/README.md, docs/specs/devcontainer-reference.md, docs/specs/devcontainerjson-reference.md, docs/specs/devcontainer-features.md,
+            docs/specs/supporting-tools.md]
+notes_only:
+  write_the_docs_guide:
+    url: https://www.writethedocs.org/guide/
+    licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (writethedocs/www LICENSE.md, commit 91044502de03b8bbb7f1ad76d8c54e26d477768c)
+    dest: rubrics/vendor/write-the-docs
+    why: NonCommercial and ShareAlike terms; the workflow and quality principles are summarised in NOTES.md in our own words

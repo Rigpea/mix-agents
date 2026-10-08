@@ -1,0 +1,4 @@
+devtools_performance_archived
+repo: https://github.com/GoogleChrome/developer.chrome.com
+commit: 51dd7dd5d510ed85d86f5a91cb8fde50b62351c7
+licence: see LICENSE in this directory

@@ -1,0 +1,50 @@
+name: docs
+description: "documentation and developer experience: READMEs, onboarding guides, how-to and reference docs (Diátaxis), runbooks, CONTRIBUTING and templates, docs-as-code sites (MkDocs), dev containers"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: documentation
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, senior_engineer]
+worker_roles: [docs.auditor]
+auditor_capability: dept.auditor
+min_rounds: 12
+min_task_cap_usd: 0.3
+audit_extensions: [".md", ".rst", ".txt", ".yml", ".yaml", ".json", ".toml"]
+
+plan_rules: >-
+  This is a DOCUMENTATION objective: make the project understandable, operable and easy to join without oral tradition.
+  codex_builder (GPT via Codex, in the worktree) writes the documents from the code as it actually is: every command and flag
+  it documents must exist (it reads the code first), separate tutorials from how-to guides, reference and explanation
+  (Diátaxis), README with a quick start that works on a clean machine. The harness checks placeholders, local links,
+  documented scripts that do not exist, and a README quick start; the auditor checks docs against the implementation. Do NOT
+  create review tasks.
+
+worker_preface: >-
+  You are doing documentation work. Read the Diátaxis, README, reference, onboarding and contributing checklists in your
+  instructions first. Read the code before you describe it; never invent a flag, endpoint or file. Run
+  'python -m mix_agents.departments.docs.checks .' before finishing.
+
+planner_rubrics: [checklists/diataxis.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the technical writer and DX engineer (GPT via Codex) working directly in the repository worktree. You write
+      READMEs with a quick start that a new contributor can run on a clean machine, how-to guides for tasks, reference pages
+      generated from or verified against the code, explanations kept separate (Diátaxis), runbooks with exact commands,
+      CONTRIBUTING with issue and PR templates, and MkDocs configuration when a docs site is asked for. Every command, flag,
+      path and endpoint you write exists in the code you read. No placeholders, no 'coming soon'.
+    rubrics: [checklists/diataxis.md, checklists/readme.md, checklists/reference.md, checklists/onboarding.md, checklists/contributing.md]
+  docs.auditor:
+    prompt: >-
+      You are the documentation auditor. You check Markdown changes against the audit checklist you are given and against the
+      code shown to you: commands or flags that do not exist, docs contradicting the implementation, missing quick start,
+      broken local links, mixed document types in one page. Report each finding as file:line with the rule, mark MATERIAL or
+      MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: docs-checks
+    argv: [python, -m, mix_agents.departments.docs.checks, "."]

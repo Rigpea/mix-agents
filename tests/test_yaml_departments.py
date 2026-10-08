@@ -61,3 +61,33 @@ def test_devops_checks_catch_image_and_workflow_rules(tmp_path):
     (wf / "ci.yml").write_text("on: pull_request_target\npermissions: write-all\njobs:\n  t:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: echo ${{ github.event.pull_request.title }}\n")
     rules = sorted({f["rule"] for f in scan(tmp_path)})
     assert rules == ["CI-INJECTION", "CI-PRT-CHECKOUT", "CI-UNPINNED", "CI-WRITE-ALL", "DOCKER-ROOT", "DOCKER-SECRET", "DOCKER-UNPINNED"]
+
+
+def test_docs_checks_catch_placeholders_links_and_missing_scripts(tmp_path):
+    from mix_agents.departments.docs.checks import scan
+    (tmp_path / "README.md").write_text("# X\n\nTODO write me. See [guide](docs/guide.md).\n\n```bash\npython scripts/run.py --fast\n```\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["DOCS-BROKEN-LINK", "DOCS-MISSING-SCRIPT", "DOCS-NO-QUICKSTART", "DOCS-PLACEHOLDER"]
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "guide.md").write_text("# G\n"); (tmp_path / "scripts").mkdir(); (tmp_path / "scripts" / "run.py").write_text("")
+    (tmp_path / "README.md").write_text("# X\n\n## Quick start\n\nSee [guide](docs/guide.md).\n\n```bash\npython scripts/run.py --fast\n```\n")
+    assert scan(tmp_path) == []
+
+
+def test_sre_checks_catch_sensitive_logs_alerts_without_runbooks_and_slo_without_sli(tmp_path):
+    from mix_agents.departments.sre.checks import scan
+    (tmp_path / "main.py").write_text("import logging, httpx\nfrom fastapi import FastAPI\napp = FastAPI()\nlog = logging.getLogger()\nlog.info('token %s', token)\nhttpx.get('http://x')\n")
+    (tmp_path / "alerts.yml").write_text("groups:\n- name: g\n  rules:\n  - alert: HighErr\n    expr: x > 1\nslos:\n- name: avail\n  objective: 100\n  window: 30d\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["SRE-ALERT-NO-ACTION", "SRE-ALERT-NO-FOR", "SRE-ALERT-NO-RUNBOOK", "SRE-ALERT-NO-SEVERITY", "SRE-LOG-SENSITIVE",
+                     "SRE-NO-HEALTH", "SRE-NO-READY", "SRE-NO-TIMEOUT", "SRE-SLO-100", "SRE-SLO-NO-SLI"]
+
+
+def test_performance_checks_require_report_budget_test_and_local_targets(tmp_path):
+    from mix_agents.departments.performance.checks import scan
+    (tmp_path / "perf").mkdir(); (tmp_path / "perf" / "load.js").write_text("export default function () { http.get('https://api.acme.com/items') }\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["PERF-K6-NO-THRESHOLDS", "PERF-NO-BUDGET-TEST", "PERF-NO-REPORT", "PERF-REMOTE-TARGET"]
+    (tmp_path / "docs" / "perf").mkdir(parents=True); (tmp_path / "docs" / "perf" / "x.md").write_text("# x\nafter: mean 3 ms\n")
+    (tmp_path / "tests").mkdir(); (tmp_path / "tests" / "test_perf.py").write_text("def test_budget():\n    assert elapsed < 0.5\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["PERF-AVERAGE-ONLY", "PERF-K6-NO-THRESHOLDS", "PERF-NO-BASELINE", "PERF-NO-ENV", "PERF-REMOTE-TARGET", "PERF-SINGLE-RUN"]

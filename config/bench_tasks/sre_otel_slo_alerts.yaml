@@ -1,0 +1,54 @@
+id: sre_otel_slo_alerts
+category: sre
+capability: codex_builder
+task_class: sre
+department: sre
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 50
+test_timeout_s: 180
+setup_files:
+  app/__init__.py: ''
+  app/main.py: "from fastapi import FastAPI\n\napp = FastAPI()\n\n_ITEMS = {1: {'id': 1, 'name': 'a'}, 2: {'id': 2, 'name': 'b'}}\n\n\n@app.get('/items/{item_id}')\n\
+    def get_item(item_id: int):\n    return _ITEMS.get(item_id) or {'error': 'not found'}\n\n\n@app.get('/items')\ndef list_items():\n    return list(_ITEMS.values())\n"
+  tests/test_items.py: "from fastapi.testclient import TestClient\nfrom app.main import app\n\n\ndef test_item():\n    assert TestClient(app).get('/items/1').json()['name']\
+    \ == 'a'\n"
+  pyproject.toml: '[project]
+
+    name = "svc"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = ["fastapi", "uvicorn", "httpx"]
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Make this FastAPI service observable. (1) Structured JSON logging: a middleware that assigns or propagates an X-Request-ID header, puts request_id
+  (and trace_id when a span is active) into every log record, logs one line per request with method, path, status and duration_ms, and never logs headers,
+  bodies or any secret; every outbound HTTP call carries a timeout. (2) OpenTelemetry: instrument the app with opentelemetry-instrumentation-fastapi when
+  the package is importable, configure an OTLP exporter only from OTEL_EXPORTER_OTLP_ENDPOINT, and keep the app working without the packages installed (guard
+  imports). Add the packages to pyproject optional-dependencies ''otel''. (3) GET /health (liveness, always 200) and GET /ready (readiness; returns 503
+  with a reason when a readiness check fails; include one check that can be toggled by an environment variable for tests). (4) ops/slo.yml with a top-level
+  ''slos:'' list, each entry having name, sli: {good: <PromQL>, valid: <PromQL>}, objective (percent, below 100), window (e.g. 30d); plus docs/slo.md explaining
+  the SLIs (good/valid events for availability and latency of GET /items), the error budget policy and burn-rate alert thresholds. (5) ops/alerts.yml: Prometheus-style
+  alert rules (groups/rules) for fast and slow burn, each with a ''for:'' window, labels.severity, annotations.summary and annotations.runbook_url pointing
+  at docs/runbooks/*.md files you also create. (6) Tests for the request id header, the JSON log fields and the readiness toggle. Run the suite and ''python
+  -m mix_agents.departments.sre.checks .'' before finishing; both must be clean.'
+hidden_tests: "import json, os, pathlib, subprocess, sys, yaml\nfrom fastapi.testclient import TestClient\n\n\ndef _app():\n    import importlib, app.main\
+  \ as m\n    importlib.reload(m)\n    return m.app\n\n\ndef test_request_id_propagated():\n    c = TestClient(_app())\n    r = c.get('/items', headers={'X-Request-ID':\
+  \ 'abc-123'})\n    assert r.status_code == 200 and r.headers.get('x-request-id') == 'abc-123'\n    r2 = c.get('/items')\n    assert r2.headers.get('x-request-id')\n\
+  \n\ndef test_health_and_ready():\n    c = TestClient(_app())\n    assert c.get('/health').status_code == 200\n    assert c.get('/ready').status_code in\
+  \ (200, 503)\n\n\ndef test_alert_rules_have_runbooks_and_severity():\n    doc = yaml.safe_load(pathlib.Path('ops/alerts.yml').read_text())\n    rules\
+  \ = [r for g in doc['groups'] for r in g['rules'] if 'alert' in r]\n    assert rules\n    for r in rules:\n        assert r['labels']['severity'] and\
+  \ r['annotations']['summary']\n        url = r['annotations']['runbook_url']\n        assert pathlib.Path(url.split('#')[0]).exists(), url\n\n\ndef test_slo_yaml_has_slis():\n\
+  \    doc = yaml.safe_load(pathlib.Path('ops/slo.yml').read_text())\n    assert doc['slos'] and all(s['sli']['good'] and s['sli']['valid'] and float(s['objective'])\
+  \ < 100 and s['window'] for s in doc['slos'])\n\n\ndef test_slo_doc_defines_sli():\n    body = pathlib.Path('docs/slo.md').read_text().lower()\n    assert\
+  \ 'sli' in body and 'slo' in body and 'error budget' in body and 'burn' in body\n\n\ndef test_sre_checks_clean():\n    r = subprocess.run([sys.executable,\
+  \ '-m', 'mix_agents.departments.sre.checks', '.'], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"

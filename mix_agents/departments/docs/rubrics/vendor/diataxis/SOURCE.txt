@@ -1,0 +1,4 @@
+diataxis
+repo: https://github.com/evildmp/diataxis-documentation-framework
+commit: 957c09ca40b4a1edc23874f713e01937d50d54d5
+licence: see LICENSE in this directory

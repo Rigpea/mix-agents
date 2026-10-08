@@ -1,0 +1,45 @@
+id: docs_readme_runbook
+category: docs
+capability: codex_builder
+task_class: documentation
+department: docs
+scoring: hidden_tests
+profile: small
+max_rounds: 12
+direct_max_turns: 40
+test_timeout_s: 180
+setup_files:
+  app/__init__.py: ''
+  app/main.py: "from fastapi import FastAPI\n\napp = FastAPI()\n\n_ITEMS = {1: {'id': 1, 'name': 'a'}, 2: {'id': 2, 'name': 'b'}}\n\n\n@app.get('/items/{item_id}')\n\
+    def get_item(item_id: int):\n    return _ITEMS.get(item_id) or {'error': 'not found'}\n\n\n@app.get('/items')\ndef list_items():\n    return list(_ITEMS.values())\n"
+  tests/test_items.py: "from fastapi.testclient import TestClient\nfrom app.main import app\n\n\ndef test_item():\n    assert TestClient(app).get('/items/1').json()['name']\
+    \ == 'a'\n"
+  pyproject.toml: '[project]
+
+    name = "svc"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = ["fastapi", "uvicorn", "httpx"]
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: "Document this small FastAPI service following Di\xE1taxis. (1) README.md with sections: a one-paragraph description, 'Quick start' (exact commands\
+  \ that work on a clean machine with Python 3.11: create a venv, pip install -e ., run uvicorn app.main:app, run python -m pytest -q), 'Usage' showing\
+  \ a curl against GET /items and GET /items/{item_id} with the real responses, and 'Documentation' linking to the pages below. (2) docs/how-to/add-an-endpoint.md:\
+  \ a task-oriented guide for adding a new route with a test. (3) docs/reference/api.md: every route in app/main.py with method, path, parameters and response\
+  \ shape, verified against the code. (4) docs/runbooks/restart.md: exact commands to restart and smoke-test the service locally. (5) CONTRIBUTING.md: how\
+  \ to run tests, commit message convention (Conventional Commits), PR checklist. Every command, path and route you write must exist; no placeholders. Run\
+  \ 'python -m mix_agents.departments.docs.checks .' before finishing; it must be clean."
+hidden_tests: "import pathlib, re, subprocess, sys\n\ndef _read(p):\n    return pathlib.Path(p).read_text().lower()\n\ndef test_readme_quick_start_and_usage():\n\
+  \    body = _read('README.md')\n    assert re.search(r'^#+\\s*quick ?start', body, re.M) and 'pytest' in body and 'uvicorn app.main:app' in body and '/items'\
+  \ in body\n\ndef test_reference_matches_code():\n    ref = _read('docs/reference/api.md')\n    assert '/items/{item_id}' in ref and '/items' in ref and\
+  \ 'get' in ref\n\ndef test_howto_runbook_contributing_exist():\n    assert pathlib.Path('docs/how-to/add-an-endpoint.md').exists() and pathlib.Path('docs/runbooks/restart.md').exists()\n\
+  \    c = _read('CONTRIBUTING.md'); assert 'pytest' in c and 'conventional' in c\n\ndef test_docs_checks_clean():\n    r = subprocess.run([sys.executable,\
+  \ '-m', 'mix_agents.departments.docs.checks', '.'], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n"

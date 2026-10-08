@@ -1,0 +1,4 @@
+mkdocs_material
+repo: https://github.com/squidfunk/mkdocs-material
+commit: 6d3dc570d51064a3f55d189bd22c2390b07d46fe
+licence: see LICENSE in this directory
