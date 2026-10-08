@@ -1,8 +1,25 @@
-generated_at: '2026-10-07T18:20:41Z'
+generated_at: '2026-10-08T08:20:22Z'
 min_runs: 3
 margin: 0.25
 source: /Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl
 task_classes:
+  aiops:
+    fleet_pass_rate: 0.333
+    evidence_runs: 3
+  analytics:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2
+  api_integration:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2
+  architecture:
+    fleet_pass_rate: 1.0
+    evidence_runs: 1
+  backend_api:
+    fleet_pass_rate: 1.0
+    gpt_direct_pass_rate: 1.0
+    evidence_runs: 10
+    gap_vs_best_frontier: 0.0
   bug_diagnosis:
     fleet_pass_rate: 0.973
     worker_direct_pass_rate: 0.618
@@ -11,6 +28,15 @@ task_classes:
     gpt_direct_pass_rate: 1.0
     gpt_astra_direct_pass_rate: 1.0
     evidence_runs: 79
+  compliance:
+    fleet_pass_rate: 1.0
+    evidence_runs: 1
+  database:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2
+  delivery_plan:
+    fleet_pass_rate: 1.0
+    evidence_runs: 2
   design:
     fleet_pass_rate: 0.87
     worker_direct_pass_rate: 0.732
@@ -23,6 +49,12 @@ task_classes:
     cheap_path_runs: 11
     cheap_path_pass_rate: 0.455
     gap_vs_best_frontier: 0.545
+  devops:
+    fleet_pass_rate: 1.0
+    evidence_runs: 2
+  documentation:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2
   explanation:
     fleet_pass_rate: 0.86
     worker_direct_pass_rate: 0.932
@@ -71,3 +103,21 @@ task_classes:
     cheap_path_runs: 53
     cheap_path_pass_rate: 0.962
     gap_vs_best_frontier: 0.038
+  performance:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2
+  product_spec:
+    fleet_pass_rate: 1.0
+    evidence_runs: 2
+  qa_testing:
+    fleet_pass_rate: 1.0
+    evidence_runs: 1
+  research:
+    fleet_pass_rate: 1.0
+    evidence_runs: 1
+  security_hardening:
+    fleet_pass_rate: 1.0
+    evidence_runs: 1
+  sre:
+    fleet_pass_rate: 0.5
+    evidence_runs: 2

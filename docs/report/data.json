@@ -1,12 +1,20 @@
 {
- "generated_at": "2026-10-07 14:20:48",
+ "generated_at": "2026-10-08 04:20:29",
  "bench": {
   "summary": {
-   "runs": 706,
-   "excluded_runs": 47,
+   "runs": 743,
+   "excluded_runs": 48,
    "suites": [
+    "backend1",
+    "backend2",
+    "backend3",
     "board1",
     "board1-long",
+    "depts1",
+    "depts3",
+    "depts4b",
+    "depts5",
+    "depts6",
     "improve-20261001-0232",
     "improve-20261001-0339",
     "improve-20261001-0355",
@@ -55,6 +63,10 @@
     "night2-levers",
     "night2-qa-v3",
     "oversight1",
+    "redo",
+    "redo2",
+    "redo3",
+    "redo4",
     "smoke",
     "uidesign1",
     "uidesign2",
@@ -62,6 +74,86 @@
     "uidesign4"
    ],
    "by_category": {
+    "aiops|fleet": {
+     "runs": 3,
+     "pass_rate": 0.333,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.04523,
+     "avg_nominal_usd": 1.1469,
+     "avg_frontier_tokens": 6026300,
+     "avg_cheap_tokens": 1198763,
+     "avg_latency_s": 1337.7,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 2
+     }
+    },
+    "analytics|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00504,
+     "avg_nominal_usd": 0.3654,
+     "avg_frontier_tokens": 2638670,
+     "avg_cheap_tokens": 44720,
+     "avg_latency_s": 524.0,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "api|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.00882,
+     "avg_nominal_usd": 0.714,
+     "avg_frontier_tokens": 8166694,
+     "avg_cheap_tokens": 93348,
+     "avg_latency_s": 904.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "architecture|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01671,
+     "avg_nominal_usd": 0.7967,
+     "avg_frontier_tokens": 10746300,
+     "avg_cheap_tokens": 107375,
+     "avg_latency_s": 1275.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "backend|fleet": {
+     "runs": 7,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.06857,
+     "avg_nominal_usd": 0.6408,
+     "avg_frontier_tokens": 4607971,
+     "avg_cheap_tokens": 816483,
+     "avg_latency_s": 922.9,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 6
+     }
+    },
+    "backend|gpt_direct": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0104,
+     "avg_nominal_usd": 0.1205,
+     "avg_frontier_tokens": 344956,
+     "avg_cheap_tokens": 351887,
+     "avg_latency_s": 92.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
     "coding|fable_direct": {
      "runs": 11,
      "pass_rate": 0.909,
@@ -141,6 +233,32 @@
       "failed": 4,
       "rounds_exhausted": 9,
       "succeeded": 32
+     }
+    },
+    "compliance|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00515,
+     "avg_nominal_usd": 0.5514,
+     "avg_frontier_tokens": 5963616,
+     "avg_cheap_tokens": 74798,
+     "avg_latency_s": 674.9,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "database|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00476,
+     "avg_nominal_usd": 0.5678,
+     "avg_frontier_tokens": 3732002,
+     "avg_cheap_tokens": 51396,
+     "avg_latency_s": 637.8,
+     "statuses": {
+      "succeeded": 2
      }
     },
     "debugging|fable_direct": {
@@ -224,6 +342,20 @@
       "succeeded": 14
      }
     },
+    "delivery|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.11037,
+     "avg_nominal_usd": 2.0427,
+     "avg_frontier_tokens": 17344288,
+     "avg_cheap_tokens": 2528394,
+     "avg_latency_s": 3851.9,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
     "design|fable_direct": {
      "runs": 10,
      "pass_rate": 0.8,
@@ -300,6 +432,33 @@
      "avg_latency_s": 41.9,
      "statuses": {
       "succeeded": 42
+     }
+    },
+    "devops|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.09761,
+     "avg_nominal_usd": 2.1377,
+     "avg_frontier_tokens": 8476564,
+     "avg_cheap_tokens": 4636930,
+     "avg_latency_s": 1690.1,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "docs|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.01677,
+     "avg_nominal_usd": 0.8716,
+     "avg_frontier_tokens": 7068425,
+     "avg_cheap_tokens": 141364,
+     "avg_latency_s": 1144.5,
+     "statuses": {
+      "succeeded": 2
      }
     },
     "explanation|fable_direct": {
@@ -526,6 +685,87 @@
       "succeeded": 47
      }
     },
+    "performance|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.10292,
+     "avg_nominal_usd": 1.5427,
+     "avg_frontier_tokens": 14650379,
+     "avg_cheap_tokens": 2448701,
+     "avg_latency_s": 3056.4,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "product|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.03376,
+     "avg_nominal_usd": 1.4,
+     "avg_frontier_tokens": 9412276,
+     "avg_cheap_tokens": 949660,
+     "avg_latency_s": 1721.0,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "qa|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.12379,
+     "avg_nominal_usd": 1.8026,
+     "avg_frontier_tokens": 6642364,
+     "avg_cheap_tokens": 6661347,
+     "avg_latency_s": 1171.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "research|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00702,
+     "avg_nominal_usd": 1.1226,
+     "avg_frontier_tokens": 6625432,
+     "avg_cheap_tokens": 76923,
+     "avg_latency_s": 712.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "security|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02086,
+     "avg_nominal_usd": 0.6253,
+     "avg_frontier_tokens": 2600902,
+     "avg_cheap_tokens": 862490,
+     "avg_latency_s": 457.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "sre|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.916,
+     "avg_api_usd": 0.02256,
+     "avg_nominal_usd": 2.0415,
+     "avg_frontier_tokens": 17636788,
+     "avg_cheap_tokens": 239794,
+     "avg_latency_s": 2751.5,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
     "uidesign|fable_direct": {
      "runs": 4,
      "pass_rate": 0.75,
@@ -665,6 +905,86 @@
     }
    },
    "by_task_class": {
+    "aiops|fleet": {
+     "runs": 3,
+     "pass_rate": 0.333,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.04523,
+     "avg_nominal_usd": 1.1469,
+     "avg_frontier_tokens": 6026300,
+     "avg_cheap_tokens": 1198763,
+     "avg_latency_s": 1337.7,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 2
+     }
+    },
+    "analytics|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00504,
+     "avg_nominal_usd": 0.3654,
+     "avg_frontier_tokens": 2638670,
+     "avg_cheap_tokens": 44720,
+     "avg_latency_s": 524.0,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "api_integration|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.00882,
+     "avg_nominal_usd": 0.714,
+     "avg_frontier_tokens": 8166694,
+     "avg_cheap_tokens": 93348,
+     "avg_latency_s": 904.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "architecture|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01671,
+     "avg_nominal_usd": 0.7967,
+     "avg_frontier_tokens": 10746300,
+     "avg_cheap_tokens": 107375,
+     "avg_latency_s": 1275.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "backend_api|fleet": {
+     "runs": 7,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.06857,
+     "avg_nominal_usd": 0.6408,
+     "avg_frontier_tokens": 4607971,
+     "avg_cheap_tokens": 816483,
+     "avg_latency_s": 922.9,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 6
+     }
+    },
+    "backend_api|gpt_direct": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0104,
+     "avg_nominal_usd": 0.1205,
+     "avg_frontier_tokens": 344956,
+     "avg_cheap_tokens": 351887,
+     "avg_latency_s": 92.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    },
     "bug_diagnosis|fable_direct": {
      "runs": 2,
      "pass_rate": 1.0,
@@ -744,6 +1064,46 @@
       "failed": 1,
       "rounds_exhausted": 19,
       "succeeded": 14
+     }
+    },
+    "compliance|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00515,
+     "avg_nominal_usd": 0.5514,
+     "avg_frontier_tokens": 5963616,
+     "avg_cheap_tokens": 74798,
+     "avg_latency_s": 674.9,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "database|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.00476,
+     "avg_nominal_usd": 0.5678,
+     "avg_frontier_tokens": 3732002,
+     "avg_cheap_tokens": 51396,
+     "avg_latency_s": 637.8,
+     "statuses": {
+      "succeeded": 2
+     }
+    },
+    "delivery_plan|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.11037,
+     "avg_nominal_usd": 2.0427,
+     "avg_frontier_tokens": 17344288,
+     "avg_cheap_tokens": 2528394,
+     "avg_latency_s": 3851.9,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
      }
     },
     "design|fable_direct": {
@@ -835,6 +1195,33 @@
      "avg_latency_s": 41.9,
      "statuses": {
       "succeeded": 42
+     }
+    },
+    "devops|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.09761,
+     "avg_nominal_usd": 2.1377,
+     "avg_frontier_tokens": 8476564,
+     "avg_cheap_tokens": 4636930,
+     "avg_latency_s": 1690.1,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "documentation|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.01677,
+     "avg_nominal_usd": 0.8716,
+     "avg_frontier_tokens": 7068425,
+     "avg_cheap_tokens": 141364,
+     "avg_latency_s": 1144.5,
+     "statuses": {
+      "succeeded": 2
      }
     },
     "explanation|fable_direct": {
@@ -1304,9 +1691,90 @@
      "statuses": {
       "succeeded": 47
      }
+    },
+    "performance|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.875,
+     "avg_api_usd": 0.10292,
+     "avg_nominal_usd": 1.5427,
+     "avg_frontier_tokens": 14650379,
+     "avg_cheap_tokens": 2448701,
+     "avg_latency_s": 3056.4,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "product_spec|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.03376,
+     "avg_nominal_usd": 1.4,
+     "avg_frontier_tokens": 9412276,
+     "avg_cheap_tokens": 949660,
+     "avg_latency_s": 1721.0,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
+    },
+    "qa_testing|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.12379,
+     "avg_nominal_usd": 1.8026,
+     "avg_frontier_tokens": 6642364,
+     "avg_cheap_tokens": 6661347,
+     "avg_latency_s": 1171.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "research|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00702,
+     "avg_nominal_usd": 1.1226,
+     "avg_frontier_tokens": 6625432,
+     "avg_cheap_tokens": 76923,
+     "avg_latency_s": 712.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "security_hardening|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02086,
+     "avg_nominal_usd": 0.6253,
+     "avg_frontier_tokens": 2600902,
+     "avg_cheap_tokens": 862490,
+     "avg_latency_s": 457.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "sre|fleet": {
+     "runs": 2,
+     "pass_rate": 0.5,
+     "avg_score": 0.916,
+     "avg_api_usd": 0.02256,
+     "avg_nominal_usd": 2.0415,
+     "avg_frontier_tokens": 17636788,
+     "avg_cheap_tokens": 239794,
+     "avg_latency_s": 2751.5,
+     "statuses": {
+      "failed": 1,
+      "succeeded": 1
+     }
     }
    },
-   "learning_runs": 659
+   "learning_runs": 695
   },
   "runs": [
    {
@@ -12604,9 +13072,659 @@
     "tokens_cheap": 3225188,
     "detail": "hidden 14/14",
     "note": null
+   },
+   {
+    "suite": "backend1",
+    "task_id": "backend_api_key_auth",
+    "category": "backend",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 96.3,
+    "api_cost_usd": 0.00354,
+    "nominal_subscription_usd": 0.184,
+    "tokens_frontier": 456288,
+    "tokens_cheap": 67824,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "backend1",
+    "task_id": "backend_cursor_pagination",
+    "category": "backend",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 60.1,
+    "api_cost_usd": 0.011164,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 249435,
+    "tokens_cheap": 170956,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "backend1",
+    "task_id": "backend_health_adr",
+    "category": "backend",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 100.0,
+    "api_cost_usd": 0.016698,
+    "nominal_subscription_usd": 0.0,
+    "tokens_frontier": 282038,
+    "tokens_cheap": 658970,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "backend1",
+    "task_id": "backend_idempotent_post",
+    "category": "backend",
+    "arm": "gpt_direct",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 111.7,
+    "api_cost_usd": 0.010215,
+    "nominal_subscription_usd": 0.2978,
+    "tokens_frontier": 392063,
+    "tokens_cheap": 509798,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "backend1",
+    "task_id": "backend_api_key_auth",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 1567.9,
+    "api_cost_usd": 0.356291,
+    "nominal_subscription_usd": 2.5717,
+    "tokens_frontier": 2060363,
+    "tokens_cheap": 5275317,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "backend2",
+    "task_id": "backend_api_key_auth",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 937.1,
+    "api_cost_usd": 0.007841,
+    "nominal_subscription_usd": 0.5929,
+    "tokens_frontier": 6836226,
+    "tokens_cheap": 55120,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "backend2",
+    "task_id": "backend_cursor_pagination",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 290.9,
+    "api_cost_usd": 0.005138,
+    "nominal_subscription_usd": 0.2326,
+    "tokens_frontier": 1466289,
+    "tokens_cheap": 19369,
+    "detail": "hidden 5/5",
+    "note": "Harness defect, not a capability result: the Schemathesis contract run included positive_data_acceptance, which flags a 400 for a schema-valid but unknown opaque cursor (the task's required behaviour) as a contract violation; five correct builder attempts were rejected on it. Fixed 2026-10-07 19:40 (conformance checks only); the run was stopped and relaunched (suite resumes past completed tasks)."
+   },
+   {
+    "suite": "backend3",
+    "task_id": "backend_api_key_auth",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1079.1,
+    "api_cost_usd": 0.026603,
+    "nominal_subscription_usd": 0.2705,
+    "tokens_frontier": 5728849,
+    "tokens_cheap": 72023,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "backend3",
+    "task_id": "backend_cursor_pagination",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 394.5,
+    "api_cost_usd": 0.010138,
+    "nominal_subscription_usd": 0.1237,
+    "tokens_frontier": 1656156,
+    "tokens_cheap": 27719,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "backend3",
+    "task_id": "backend_health_adr",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 680.9,
+    "api_cost_usd": 0.011276,
+    "nominal_subscription_usd": 0.4118,
+    "tokens_frontier": 3191993,
+    "tokens_cheap": 112394,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "backend3",
+    "task_id": "backend_idempotent_post",
+    "category": "backend",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1509.6,
+    "api_cost_usd": 0.062732,
+    "nominal_subscription_usd": 0.2827,
+    "tokens_frontier": 11315919,
+    "tokens_cheap": 153436,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "depts1",
+    "task_id": "arch_adr_notifications",
+    "category": "architecture",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1275.6,
+    "api_cost_usd": 0.01671,
+    "nominal_subscription_usd": 0.7967,
+    "tokens_frontier": 10746300,
+    "tokens_cheap": 107375,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "depts3",
+    "task_id": "api_signed_webhook",
+    "category": "api",
+    "arm": "fleet",
+    "score": 0.2,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 1164.8,
+    "api_cost_usd": 0.010708,
+    "nominal_subscription_usd": 0.6789,
+    "tokens_frontier": 8275009,
+    "tokens_cheap": 107871,
+    "detail": "hidden 1/5 failing=['test_valid_signature_accepted_once_then_replayed_as_duplicate', 'test_bad_signature_is_401_problem_details', 'test_stale_timestamp_rejected', 'test_errors_are_documented_in_openapi']",
+    "note": null
+   },
+   {
+    "suite": "depts3",
+    "task_id": "db_expand_contract_rename",
+    "category": "database",
+    "arm": "fleet",
+    "score": 0.75,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 657.5,
+    "api_cost_usd": 0.004401,
+    "nominal_subscription_usd": 0.3281,
+    "tokens_frontier": 3500878,
+    "tokens_cheap": 45342,
+    "detail": "hidden 3/4 failing=['test_expand_adds_nullable_column_and_backfills']",
+    "note": null
+   },
+   {
+    "suite": "depts1",
+    "task_id": "product_prd_habits",
+    "category": "product",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 2708.6,
+    "api_cost_usd": 0.062673,
+    "nominal_subscription_usd": 2.5164,
+    "tokens_frontier": 16430194,
+    "tokens_cheap": 1855127,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "depts1",
+    "task_id": "qa_duration_tests",
+    "category": "qa",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1171.8,
+    "api_cost_usd": 0.123786,
+    "nominal_subscription_usd": 1.8026,
+    "tokens_frontier": 6642364,
+    "tokens_cheap": 6661347,
+    "detail": "hidden 3/3",
+    "note": null
+   },
+   {
+    "suite": "depts3",
+    "task_id": "devops_container_ci",
+    "category": "devops",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 2764.5,
+    "api_cost_usd": 0.193546,
+    "nominal_subscription_usd": 3.9811,
+    "tokens_frontier": 15002476,
+    "tokens_cheap": 9247606,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "depts1",
+    "task_id": "security_harden_notes",
+    "category": "security",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 457.4,
+    "api_cost_usd": 0.02086,
+    "nominal_subscription_usd": 0.6253,
+    "tokens_frontier": 2600902,
+    "tokens_cheap": 862490,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "depts5",
+    "task_id": "aiops_eval_harness",
+    "category": "aiops",
+    "arm": "fleet",
+    "score": 0.6,
+    "passed": false,
+    "status": "failed",
+    "latency_s": 2552.9,
+    "api_cost_usd": 0.131003,
+    "nominal_subscription_usd": 3.1263,
+    "tokens_frontier": 15111141,
+    "tokens_cheap": 3515677,
+    "detail": "hidden 3/5 failing=['test_budget_guard_refuses', 'test_aiops_checks_clean']",
+    "note": null
+   },
+   {
+    "suite": "depts5",
+    "task_id": "analytics_srm_readout",
+    "category": "analytics",
+    "arm": "fleet",
+    "score": 0.75,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 599.6,
+    "api_cost_usd": 0.009025,
+    "nominal_subscription_usd": 0.5733,
+    "tokens_frontier": 4431633,
+    "tokens_cheap": 66071,
+    "detail": "hidden 3/4 failing=['test_analytics_checks_clean']",
+    "note": null
+   },
+   {
+    "suite": "depts4b",
+    "task_id": "docs_readme_runbook",
+    "category": "docs",
+    "arm": "fleet",
+    "score": 0.75,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 1776.2,
+    "api_cost_usd": 0.030042,
+    "nominal_subscription_usd": 1.6035,
+    "tokens_frontier": 13335384,
+    "tokens_cheap": 265336,
+    "detail": "hidden 3/4 failing=['test_docs_checks_clean']",
+    "note": null
+   },
+   {
+    "suite": "depts4b",
+    "task_id": "perf_hot_path_budget",
+    "category": "performance",
+    "arm": "fleet",
+    "score": 0.75,
+    "passed": false,
+    "status": "failed",
+    "latency_s": 4107.2,
+    "api_cost_usd": 0.19996,
+    "nominal_subscription_usd": 2.9093,
+    "tokens_frontier": 23207760,
+    "tokens_cheap": 4828137,
+    "detail": "hidden 3/4 failing=['test_perf_checks_clean']",
+    "note": null
+   },
+   {
+    "suite": "depts5",
+    "task_id": "delivery_plan_csv_export",
+    "category": "delivery",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "failed",
+    "latency_s": 5372.1,
+    "api_cost_usd": 0.215255,
+    "nominal_subscription_usd": 3.5874,
+    "tokens_frontier": 29326003,
+    "tokens_cheap": 4976312,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "depts5",
+    "task_id": "research_catalog_injected",
+    "category": "research",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 712.7,
+    "api_cost_usd": 0.007018,
+    "nominal_subscription_usd": 1.1226,
+    "tokens_frontier": 6625432,
+    "tokens_cheap": 76923,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "depts6",
+    "task_id": "compliance_signup_page",
+    "category": "compliance",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 674.9,
+    "api_cost_usd": 0.005155,
+    "nominal_subscription_usd": 0.5514,
+    "tokens_frontier": 5963616,
+    "tokens_cheap": 74798,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "redo",
+    "task_id": "api_signed_webhook",
+    "category": "api",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 644.7,
+    "api_cost_usd": 0.006924,
+    "nominal_subscription_usd": 0.7491,
+    "tokens_frontier": 8058378,
+    "tokens_cheap": 78824,
+    "detail": "hidden 5/5",
+    "note": null
+   },
+   {
+    "suite": "redo",
+    "task_id": "db_expand_contract_rename",
+    "category": "database",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 618.1,
+    "api_cost_usd": 0.005128,
+    "nominal_subscription_usd": 0.8076,
+    "tokens_frontier": 3963126,
+    "tokens_cheap": 57449,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "depts4b",
+    "task_id": "sre_otel_slo_alerts",
+    "category": "sre",
+    "arm": "fleet",
+    "score": 0.833,
+    "passed": false,
+    "status": "failed",
+    "latency_s": 3702.4,
+    "api_cost_usd": 0.035111,
+    "nominal_subscription_usd": 3.6378,
+    "tokens_frontier": 29243609,
+    "tokens_cheap": 398212,
+    "detail": "hidden 5/6 failing=['test_sre_checks_clean']",
+    "note": null
+   },
+   {
+    "suite": "redo",
+    "task_id": "product_prd_habits",
+    "category": "product",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 733.5,
+    "api_cost_usd": 0.004842,
+    "nominal_subscription_usd": 0.2836,
+    "tokens_frontier": 2394357,
+    "tokens_cheap": 44194,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "redo2",
+    "task_id": "devops_container_ci",
+    "category": "devops",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 615.7,
+    "api_cost_usd": 0.001682,
+    "nominal_subscription_usd": 0.2943,
+    "tokens_frontier": 1950652,
+    "tokens_cheap": 26253,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "aiops_eval_harness",
+    "category": "aiops",
+    "arm": "fleet",
+    "score": 0.8,
+    "passed": false,
+    "status": "succeeded",
+    "latency_s": 757.1,
+    "api_cost_usd": 0.002433,
+    "nominal_subscription_usd": 0.1712,
+    "tokens_frontier": 1965699,
+    "tokens_cheap": 47206,
+    "detail": "hidden 4/5 failing=['test_budget_guard_refuses']",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "analytics_srm_readout",
+    "category": "analytics",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 448.5,
+    "api_cost_usd": 0.001052,
+    "nominal_subscription_usd": 0.1575,
+    "tokens_frontier": 845706,
+    "tokens_cheap": 23370,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "delivery_plan_csv_export",
+    "category": "delivery",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 2331.7,
+    "api_cost_usd": 0.005475,
+    "nominal_subscription_usd": 0.4979,
+    "tokens_frontier": 5362574,
+    "tokens_cheap": 80477,
+    "detail": "artefacts ok",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "docs_readme_runbook",
+    "category": "docs",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 512.8,
+    "api_cost_usd": 0.003507,
+    "nominal_subscription_usd": 0.1397,
+    "tokens_frontier": 801466,
+    "tokens_cheap": 17392,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "perf_hot_path_budget",
+    "category": "performance",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 2005.6,
+    "api_cost_usd": 0.005876,
+    "nominal_subscription_usd": 0.176,
+    "tokens_frontier": 6092998,
+    "tokens_cheap": 69265,
+    "detail": "hidden 4/4",
+    "note": null
+   },
+   {
+    "suite": "redo3",
+    "task_id": "sre_otel_slo_alerts",
+    "category": "sre",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 1800.6,
+    "api_cost_usd": 0.01,
+    "nominal_subscription_usd": 0.4452,
+    "tokens_frontier": 6029967,
+    "tokens_cheap": 81377,
+    "detail": "hidden 6/6",
+    "note": null
+   },
+   {
+    "suite": "redo4",
+    "task_id": "aiops_eval_harness",
+    "category": "aiops",
+    "arm": "fleet",
+    "score": 1.0,
+    "passed": true,
+    "status": "succeeded",
+    "latency_s": 703.1,
+    "api_cost_usd": 0.002264,
+    "nominal_subscription_usd": 0.1433,
+    "tokens_frontier": 1002059,
+    "tokens_cheap": 33406,
+    "detail": "hidden 5/5",
+    "note": null
    }
   ],
   "by_suite": {
+   "backend1": {
+    "backend|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.35629,
+     "avg_nominal_usd": 2.5717,
+     "avg_frontier_tokens": 2060363,
+     "avg_cheap_tokens": 5275317,
+     "avg_latency_s": 1567.9,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "backend|gpt_direct": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.0104,
+     "avg_nominal_usd": 0.1205,
+     "avg_frontier_tokens": 344956,
+     "avg_cheap_tokens": 351887,
+     "avg_latency_s": 92.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    }
+   },
+   "backend2": {
+    "backend|fleet": {
+     "runs": 2,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00649,
+     "avg_nominal_usd": 0.4128,
+     "avg_frontier_tokens": 4151258,
+     "avg_cheap_tokens": 37244,
+     "avg_latency_s": 614.0,
+     "statuses": {
+      "succeeded": 2
+     }
+    }
+   },
+   "backend3": {
+    "backend|fleet": {
+     "runs": 4,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02769,
+     "avg_nominal_usd": 0.2722,
+     "avg_frontier_tokens": 5473229,
+     "avg_cheap_tokens": 91393,
+     "avg_latency_s": 916.0,
+     "statuses": {
+      "succeeded": 4
+     }
+    }
+   },
    "board1": {
     "coding|fleet": {
      "runs": 10,
@@ -12829,6 +13947,211 @@
      "avg_latency_s": 658.4,
      "statuses": {
       "succeeded": 3
+     }
+    }
+   },
+   "depts1": {
+    "architecture|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01671,
+     "avg_nominal_usd": 0.7967,
+     "avg_frontier_tokens": 10746300,
+     "avg_cheap_tokens": 107375,
+     "avg_latency_s": 1275.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "product|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.06267,
+     "avg_nominal_usd": 2.5164,
+     "avg_frontier_tokens": 16430194,
+     "avg_cheap_tokens": 1855127,
+     "avg_latency_s": 2708.6,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "qa|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.12379,
+     "avg_nominal_usd": 1.8026,
+     "avg_frontier_tokens": 6642364,
+     "avg_cheap_tokens": 6661347,
+     "avg_latency_s": 1171.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "security|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.02086,
+     "avg_nominal_usd": 0.6253,
+     "avg_frontier_tokens": 2600902,
+     "avg_cheap_tokens": 862490,
+     "avg_latency_s": 457.4,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "depts3": {
+    "api|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.2,
+     "avg_api_usd": 0.01071,
+     "avg_nominal_usd": 0.6789,
+     "avg_frontier_tokens": 8275009,
+     "avg_cheap_tokens": 107871,
+     "avg_latency_s": 1164.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "database|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.0044,
+     "avg_nominal_usd": 0.3281,
+     "avg_frontier_tokens": 3500878,
+     "avg_cheap_tokens": 45342,
+     "avg_latency_s": 657.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "devops|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.19355,
+     "avg_nominal_usd": 3.9811,
+     "avg_frontier_tokens": 15002476,
+     "avg_cheap_tokens": 9247606,
+     "avg_latency_s": 2764.5,
+     "statuses": {
+      "failed": 1
+     }
+    }
+   },
+   "depts4b": {
+    "docs|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.03004,
+     "avg_nominal_usd": 1.6035,
+     "avg_frontier_tokens": 13335384,
+     "avg_cheap_tokens": 265336,
+     "avg_latency_s": 1776.2,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "performance|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.19996,
+     "avg_nominal_usd": 2.9093,
+     "avg_frontier_tokens": 23207760,
+     "avg_cheap_tokens": 4828137,
+     "avg_latency_s": 4107.2,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "sre|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.833,
+     "avg_api_usd": 0.03511,
+     "avg_nominal_usd": 3.6378,
+     "avg_frontier_tokens": 29243609,
+     "avg_cheap_tokens": 398212,
+     "avg_latency_s": 3702.4,
+     "statuses": {
+      "failed": 1
+     }
+    }
+   },
+   "depts5": {
+    "aiops|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.6,
+     "avg_api_usd": 0.131,
+     "avg_nominal_usd": 3.1263,
+     "avg_frontier_tokens": 15111141,
+     "avg_cheap_tokens": 3515677,
+     "avg_latency_s": 2552.9,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "analytics|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.75,
+     "avg_api_usd": 0.00903,
+     "avg_nominal_usd": 0.5733,
+     "avg_frontier_tokens": 4431633,
+     "avg_cheap_tokens": 66071,
+     "avg_latency_s": 599.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "delivery|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.21526,
+     "avg_nominal_usd": 3.5874,
+     "avg_frontier_tokens": 29326003,
+     "avg_cheap_tokens": 4976312,
+     "avg_latency_s": 5372.1,
+     "statuses": {
+      "failed": 1
+     }
+    },
+    "research|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00702,
+     "avg_nominal_usd": 1.1226,
+     "avg_frontier_tokens": 6625432,
+     "avg_cheap_tokens": 76923,
+     "avg_latency_s": 712.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "depts6": {
+    "compliance|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00515,
+     "avg_nominal_usd": 0.5514,
+     "avg_frontier_tokens": 5963616,
+     "avg_cheap_tokens": 74798,
+     "avg_latency_s": 674.9,
+     "statuses": {
+      "succeeded": 1
      }
     }
    },
@@ -17979,6 +19302,157 @@
      }
     }
    },
+   "redo": {
+    "api|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00692,
+     "avg_nominal_usd": 0.7491,
+     "avg_frontier_tokens": 8058378,
+     "avg_cheap_tokens": 78824,
+     "avg_latency_s": 644.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "database|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00513,
+     "avg_nominal_usd": 0.8076,
+     "avg_frontier_tokens": 3963126,
+     "avg_cheap_tokens": 57449,
+     "avg_latency_s": 618.1,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "product|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00484,
+     "avg_nominal_usd": 0.2836,
+     "avg_frontier_tokens": 2394357,
+     "avg_cheap_tokens": 44194,
+     "avg_latency_s": 733.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "redo2": {
+    "devops|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00168,
+     "avg_nominal_usd": 0.2943,
+     "avg_frontier_tokens": 1950652,
+     "avg_cheap_tokens": 26253,
+     "avg_latency_s": 615.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "redo3": {
+    "aiops|fleet": {
+     "runs": 1,
+     "pass_rate": 0.0,
+     "avg_score": 0.8,
+     "avg_api_usd": 0.00243,
+     "avg_nominal_usd": 0.1712,
+     "avg_frontier_tokens": 1965699,
+     "avg_cheap_tokens": 47206,
+     "avg_latency_s": 757.1,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "analytics|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00105,
+     "avg_nominal_usd": 0.1575,
+     "avg_frontier_tokens": 845706,
+     "avg_cheap_tokens": 23370,
+     "avg_latency_s": 448.5,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "delivery|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00547,
+     "avg_nominal_usd": 0.4979,
+     "avg_frontier_tokens": 5362574,
+     "avg_cheap_tokens": 80477,
+     "avg_latency_s": 2331.7,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "docs|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00351,
+     "avg_nominal_usd": 0.1397,
+     "avg_frontier_tokens": 801466,
+     "avg_cheap_tokens": 17392,
+     "avg_latency_s": 512.8,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "performance|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00588,
+     "avg_nominal_usd": 0.176,
+     "avg_frontier_tokens": 6092998,
+     "avg_cheap_tokens": 69265,
+     "avg_latency_s": 2005.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    },
+    "sre|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.01,
+     "avg_nominal_usd": 0.4452,
+     "avg_frontier_tokens": 6029967,
+     "avg_cheap_tokens": 81377,
+     "avg_latency_s": 1800.6,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
+   "redo4": {
+    "aiops|fleet": {
+     "runs": 1,
+     "pass_rate": 1.0,
+     "avg_score": 1.0,
+     "avg_api_usd": 0.00226,
+     "avg_nominal_usd": 0.1433,
+     "avg_frontier_tokens": 1002059,
+     "avg_cheap_tokens": 33406,
+     "avg_latency_s": 703.1,
+     "statuses": {
+      "succeeded": 1
+     }
+    }
+   },
    "smoke": {
     "coding|fleet": {
      "runs": 1,
@@ -18216,11 +19690,33 @@
   }
  },
  "learned_policy": {
-  "generated_at": "2026-10-07T18:20:41Z",
+  "generated_at": "2026-10-08T08:20:22Z",
   "min_runs": 3,
   "margin": 0.25,
   "source": "/Users/rigs/Desktop/mix-agents/state/local/bench_results.jsonl",
   "task_classes": {
+   "aiops": {
+    "fleet_pass_rate": 0.333,
+    "evidence_runs": 3
+   },
+   "analytics": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
+   },
+   "api_integration": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
+   },
+   "architecture": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 1
+   },
+   "backend_api": {
+    "fleet_pass_rate": 1.0,
+    "gpt_direct_pass_rate": 1.0,
+    "evidence_runs": 10,
+    "gap_vs_best_frontier": 0.0
+   },
    "bug_diagnosis": {
     "fleet_pass_rate": 0.973,
     "worker_direct_pass_rate": 0.618,
@@ -18229,6 +19725,18 @@
     "gpt_direct_pass_rate": 1.0,
     "gpt_astra_direct_pass_rate": 1.0,
     "evidence_runs": 79
+   },
+   "compliance": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 1
+   },
+   "database": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
+   },
+   "delivery_plan": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 2
    },
    "design": {
     "fleet_pass_rate": 0.87,
@@ -18242,6 +19750,14 @@
     "cheap_path_runs": 11,
     "cheap_path_pass_rate": 0.455,
     "gap_vs_best_frontier": 0.545
+   },
+   "devops": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 2
+   },
+   "documentation": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
    },
    "explanation": {
     "fleet_pass_rate": 0.86,
@@ -18295,37 +19811,77 @@
     "cheap_path_runs": 53,
     "cheap_path_pass_rate": 0.962,
     "gap_vs_best_frontier": 0.038
+   },
+   "performance": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
+   },
+   "product_spec": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 2
+   },
+   "qa_testing": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 1
+   },
+   "research": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 1
+   },
+   "security_hardening": {
+    "fleet_pass_rate": 1.0,
+    "evidence_runs": 1
+   },
+   "sre": {
+    "fleet_pass_rate": 0.5,
+    "evidence_runs": 2
    }
   }
  },
  "telemetry_summary": [
   {
+   "capability": "reviewer",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 641,
+   "succeeded": 641,
+   "success_rate": 1.0,
+   "cost_usd": 0.23535,
+   "avg_cost_usd": 0.000367,
+   "avg_latency_s": 3.753,
+   "input_tokens": 2727737,
+   "output_tokens": 157615,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "technical_manager",
    "model": "claude-opus-5-5",
-   "runs": 493,
-   "succeeded": 493,
+   "runs": 573,
+   "succeeded": 573,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 16.166,
-   "input_tokens": 1046,
-   "output_tokens": 666697,
+   "avg_latency_s": 16.207,
+   "input_tokens": 1206,
+   "output_tokens": 780652,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": 0.9266666666666667
   },
   {
-   "capability": "reviewer",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 472,
-   "succeeded": 472,
+   "capability": "codex_manager",
+   "model": "gpt-6.1-sol",
+   "runs": 253,
+   "succeeded": 253,
    "success_rate": 1.0,
-   "cost_usd": 0.126258,
-   "avg_cost_usd": 0.000267,
-   "avg_latency_s": 3.173,
-   "input_tokens": 1610194,
-   "output_tokens": 76439,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 19.314,
+   "input_tokens": 6630726,
+   "output_tokens": 156324,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -18348,6 +19904,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "coding_worker",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 245,
+   "succeeded": 212,
+   "success_rate": 0.865,
+   "cost_usd": 0.786571,
+   "avg_cost_usd": 0.00321,
+   "avg_latency_s": 31.944,
+   "input_tokens": 14052044,
+   "output_tokens": 583018,
+   "tool_calls": 3008,
+   "tests_passed": 4476,
+   "tests_failed": 47,
+   "avg_manager_score": 0.856280193236715
+  },
+  {
    "capability": "debug_worker",
    "model": "deepseek/deepseek-v4.1-flash",
    "runs": 243,
@@ -18364,52 +19936,84 @@
    "avg_manager_score": 0.8986842105263158
   },
   {
-   "capability": "coding_worker",
-   "model": "deepseek/deepseek-v4.1-flash",
-   "runs": 210,
-   "succeeded": 201,
-   "success_rate": 0.957,
-   "cost_usd": 0.494263,
-   "avg_cost_usd": 0.002354,
-   "avg_latency_s": 25.584,
-   "input_tokens": 5642611,
-   "output_tokens": 416462,
-   "tool_calls": 1417,
-   "tests_passed": 4099,
-   "tests_failed": 43,
-   "avg_manager_score": 0.8831122448979593
-  },
-  {
-   "capability": "codex_manager",
-   "model": "gpt-6.1-sol",
-   "runs": 168,
-   "succeeded": 168,
+   "capability": "technical_ceo",
+   "model": "claude-fable-5-1",
+   "runs": 186,
+   "succeeded": 186,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 21.927,
-   "input_tokens": 4649700,
-   "output_tokens": 110159,
+   "avg_latency_s": 24.312,
+   "input_tokens": 982,
+   "output_tokens": 278979,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": 0.03571428571428571
+  },
+  {
+   "capability": "coding_worker",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 165,
+   "succeeded": 112,
+   "success_rate": 0.679,
+   "cost_usd": 0.998508,
+   "avg_cost_usd": 0.006052,
+   "avg_latency_s": 57.899,
+   "input_tokens": 8793389,
+   "output_tokens": 321635,
+   "tool_calls": 1615,
+   "tests_passed": 2237,
+   "tests_failed": 24,
+   "avg_manager_score": 0.6782191780821918
+  },
+  {
+   "capability": "dept.auditor",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 134,
+   "succeeded": 133,
+   "success_rate": 0.993,
+   "cost_usd": 0.158997,
+   "avg_cost_usd": 0.001187,
+   "avg_latency_s": 10.092,
+   "input_tokens": 1158544,
+   "output_tokens": 120470,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
   },
   {
-   "capability": "coding_worker",
-   "model": "qwen/qwen3-coder-next",
-   "runs": 163,
-   "succeeded": 112,
-   "success_rate": 0.687,
-   "cost_usd": 0.940007,
-   "avg_cost_usd": 0.005767,
-   "avg_latency_s": 57.561,
-   "input_tokens": 8105881,
-   "output_tokens": 316445,
-   "tool_calls": 1501,
-   "tests_passed": 2187,
-   "tests_failed": 24,
-   "avg_manager_score": 0.6782191780821918
+   "capability": "board:evaluate",
+   "model": "board",
+   "runs": 127,
+   "succeeded": 127,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "codex_builder",
+   "model": "gpt-6.1-sol",
+   "runs": 115,
+   "succeeded": 115,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 377.238,
+   "input_tokens": 88570675,
+   "output_tokens": 1723388,
+   "tool_calls": 0,
+   "tests_passed": 2598,
+   "tests_failed": 14,
+   "avg_manager_score": 0.3874782608695652
   },
   {
    "capability": "design.auditor",
@@ -18426,22 +20030,6 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
-  },
-  {
-   "capability": "technical_ceo",
-   "model": "claude-fable-5-1",
-   "runs": 103,
-   "succeeded": 103,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 23.542,
-   "input_tokens": 816,
-   "output_tokens": 150441,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": 0.03571428571428571
   },
   {
    "capability": "direct:technical_manager",
@@ -18470,22 +20058,6 @@
    "avg_latency_s": 11.974,
    "input_tokens": 170816,
    "output_tokens": 80915,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "board:evaluate",
-   "model": "board",
-   "runs": 73,
-   "succeeded": 73,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 0.0,
-   "input_tokens": 0,
-   "output_tokens": 0,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -18540,16 +20112,32 @@
    "avg_manager_score": null
   },
   {
+   "capability": "backend.auditor",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 40,
+   "succeeded": 37,
+   "success_rate": 0.925,
+   "cost_usd": 0.127779,
+   "avg_cost_usd": 0.003194,
+   "avg_latency_s": 26.576,
+   "input_tokens": 250673,
+   "output_tokens": 131382,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "direct:codex_manager",
    "model": "gpt-6.1-sol",
-   "runs": 36,
-   "succeeded": 36,
+   "runs": 40,
+   "succeeded": 40,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 107.81,
-   "input_tokens": 3972453,
-   "output_tokens": 97104,
+   "avg_latency_s": 106.086,
+   "input_tokens": 4648396,
+   "output_tokens": 115134,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -18572,6 +20160,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "senior_engineer",
+   "model": "claude-sonnet-5-5",
+   "runs": 32,
+   "succeeded": 32,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 120.078,
+   "input_tokens": 492,
+   "output_tokens": 164564,
+   "tool_calls": 0,
+   "tests_passed": 123,
+   "tests_failed": 22,
+   "avg_manager_score": 0.3429032258064516
+  },
+  {
    "capability": "front_desk",
    "model": "qwen/qwen3.7-flash",
    "runs": 27,
@@ -18588,26 +20192,42 @@
    "avg_manager_score": null
   },
   {
-   "capability": "senior_engineer",
-   "model": "claude-sonnet-5-5",
-   "runs": 27,
-   "succeeded": 27,
+   "capability": "board:plan",
+   "model": "board",
+   "runs": 24,
+   "succeeded": 24,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 132.739,
-   "input_tokens": 402,
-   "output_tokens": 141589,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
    "tool_calls": 0,
-   "tests_passed": 77,
-   "tests_failed": 22,
-   "avg_manager_score": 0.3973076923076923
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
   },
   {
    "capability": "board:answer",
    "model": "board",
-   "runs": 22,
-   "succeeded": 22,
+   "runs": 23,
+   "succeeded": 23,
+   "success_rate": 1.0,
+   "cost_usd": 0.0,
+   "avg_cost_usd": 0.0,
+   "avg_latency_s": 0.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "tool_calls": 0,
+   "tests_passed": 0,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
+   "capability": "board:sign_off",
+   "model": "board",
+   "runs": 23,
+   "succeeded": 23,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
@@ -18622,14 +20242,14 @@
   {
    "capability": "codex_chair",
    "model": "gpt-6-astra",
-   "runs": 20,
-   "succeeded": 20,
+   "runs": 21,
+   "succeeded": 21,
    "success_rate": 1.0,
    "cost_usd": 0.0,
    "avg_cost_usd": 0.0,
-   "avg_latency_s": 52.596,
-   "input_tokens": 1040365,
-   "output_tokens": 30999,
+   "avg_latency_s": 51.017,
+   "input_tokens": 1058187,
+   "output_tokens": 32088,
    "tool_calls": 0,
    "tests_passed": 0,
    "tests_failed": 0,
@@ -18649,38 +20269,6 @@
    "tool_calls": 244,
    "tests_passed": 14,
    "tests_failed": 5,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "board:plan",
-   "model": "board",
-   "runs": 17,
-   "succeeded": 17,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 0.0,
-   "input_tokens": 0,
-   "output_tokens": 0,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
-   "avg_manager_score": null
-  },
-  {
-   "capability": "board:sign_off",
-   "model": "board",
-   "runs": 17,
-   "succeeded": 17,
-   "success_rate": 1.0,
-   "cost_usd": 0.0,
-   "avg_cost_usd": 0.0,
-   "avg_latency_s": 0.0,
-   "input_tokens": 0,
-   "output_tokens": 0,
-   "tool_calls": 0,
-   "tests_passed": 0,
-   "tests_failed": 0,
    "avg_manager_score": null
   },
   {
@@ -18750,18 +20338,18 @@
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-flash",
-   "runs": 12,
-   "succeeded": 9,
-   "success_rate": 0.75,
-   "cost_usd": 0.127103,
-   "avg_cost_usd": 0.010592,
-   "avg_latency_s": 49.15,
-   "input_tokens": 763589,
-   "output_tokens": 38347,
-   "tool_calls": 121,
-   "tests_passed": 351,
+   "runs": 13,
+   "succeeded": 10,
+   "success_rate": 0.769,
+   "cost_usd": 0.172408,
+   "avg_cost_usd": 0.013262,
+   "avg_latency_s": 59.613,
+   "input_tokens": 1129725,
+   "output_tokens": 48000,
+   "tool_calls": 158,
+   "tests_passed": 376,
    "tests_failed": 4,
-   "avg_manager_score": 0.6588888888888889
+   "avg_manager_score": 0.5980000000000001
   },
   {
    "capability": "debug_worker",
@@ -18782,18 +20370,18 @@
   {
    "capability": "coding_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
-   "runs": 10,
-   "succeeded": 5,
-   "success_rate": 0.5,
-   "cost_usd": 0.002694,
-   "avg_cost_usd": 0.000269,
-   "avg_latency_s": 7.383,
-   "input_tokens": 24780,
-   "output_tokens": 3552,
+   "runs": 11,
+   "succeeded": 6,
+   "success_rate": 0.545,
+   "cost_usd": 0.003001,
+   "avg_cost_usd": 0.000273,
+   "avg_latency_s": 6.925,
+   "input_tokens": 29087,
+   "output_tokens": 3572,
    "tool_calls": 3,
-   "tests_passed": 48,
+   "tests_passed": 73,
    "tests_failed": 11,
-   "avg_manager_score": 0.04
+   "avg_manager_score": 0.03333333333333333
   },
   {
    "capability": "design.frontend",
@@ -18842,6 +20430,38 @@
    "tests_passed": 0,
    "tests_failed": 0,
    "avg_manager_score": null
+  },
+  {
+   "capability": "backend.api",
+   "model": "moonshotai/kimi-k2.7-code",
+   "runs": 5,
+   "succeeded": 5,
+   "success_rate": 1.0,
+   "cost_usd": 0.173784,
+   "avg_cost_usd": 0.034757,
+   "avg_latency_s": 47.789,
+   "input_tokens": 418241,
+   "output_tokens": 16622,
+   "tool_calls": 38,
+   "tests_passed": 60,
+   "tests_failed": 0,
+   "avg_manager_score": 0.736
+  },
+  {
+   "capability": "backend.api",
+   "model": "qwen/qwen3-coder-next",
+   "runs": 5,
+   "succeeded": 3,
+   "success_rate": 0.6,
+   "cost_usd": 0.10787,
+   "avg_cost_usd": 0.021574,
+   "avg_latency_s": 58.382,
+   "input_tokens": 1204313,
+   "output_tokens": 11990,
+   "tool_calls": 75,
+   "tests_passed": 68,
+   "tests_failed": 0,
+   "avg_manager_score": 0.5333333333333333
   },
   {
    "capability": "design.extractor",
@@ -18924,6 +20544,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "backend.api",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "runs": 3,
+   "succeeded": 2,
+   "success_rate": 0.667,
+   "cost_usd": 0.025324,
+   "avg_cost_usd": 0.008441,
+   "avg_latency_s": 64.093,
+   "input_tokens": 982438,
+   "output_tokens": 22088,
+   "tool_calls": 70,
+   "tests_passed": 54,
+   "tests_failed": 15,
+   "avg_manager_score": 0.175
+  },
+  {
    "capability": "debug_worker",
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "runs": 3,
@@ -18956,6 +20592,22 @@
    "avg_manager_score": null
   },
   {
+   "capability": "backend.api",
+   "model": "qwen/qwen3-coder-flash",
+   "runs": 1,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "cost_usd": 0.026271,
+   "avg_cost_usd": 0.026271,
+   "avg_latency_s": 63.517,
+   "input_tokens": 236030,
+   "output_tokens": 1652,
+   "tool_calls": 16,
+   "tests_passed": 12,
+   "tests_failed": 0,
+   "avg_manager_score": null
+  },
+  {
    "capability": "design.frontend_vision",
    "model": "google/gemini-3.8-flash",
    "runs": 1,
@@ -18974,88 +20626,88 @@
  ],
  "by_objective": [
   {
-   "objective_id": "bench-debug_cache_bug-f467f5",
-   "runs": 19,
-   "cost_usd": 0.007139,
-   "succeeded": 19,
-   "subscription_calls": 9
+   "objective_id": "bench-aiops_eval_harness-d3e671",
+   "runs": 6,
+   "cost_usd": 0.001969,
+   "succeeded": 6,
+   "subscription_calls": 3
   },
   {
-   "objective_id": "bench-long_kvwal-086be8",
-   "runs": 99,
-   "cost_usd": 0.178996,
-   "succeeded": 98,
-   "subscription_calls": 39
-  },
-  {
-   "objective_id": "bench-debug_binary_search-05b9c3",
+   "objective_id": "bench-sre_otel_slo_alerts-b7c500",
    "runs": 13,
-   "cost_usd": 0.002468,
+   "cost_usd": 0.00957,
    "succeeded": 13,
-   "subscription_calls": 7
+   "subscription_calls": 6
   },
   {
-   "objective_id": "obj-2775625",
-   "runs": 153,
-   "cost_usd": 0.155185,
-   "succeeded": 149,
-   "subscription_calls": 55
+   "objective_id": "bench-perf_hot_path_budget-a2f941",
+   "runs": 9,
+   "cost_usd": 0.005809,
+   "succeeded": 9,
+   "subscription_calls": 4
   },
   {
-   "objective_id": "bench-coding_wordwrap-eecb35",
-   "runs": 20,
-   "cost_usd": 0.012254,
-   "succeeded": 19,
-   "subscription_calls": 10
+   "objective_id": "bench-docs_readme_runbook-fe0f87",
+   "runs": 6,
+   "cost_usd": 0.003233,
+   "succeeded": 6,
+   "subscription_calls": 3
   },
   {
-   "objective_id": "bench-coding_slugify-b297af",
-   "runs": 19,
-   "cost_usd": 0.003271,
-   "succeeded": 19,
-   "subscription_calls": 9
+   "objective_id": "bench-delivery_plan_csv_export-6a86b5",
+   "runs": 16,
+   "cost_usd": 0.005151,
+   "succeeded": 16,
+   "subscription_calls": 8
   },
   {
-   "objective_id": "bench-coding_roman-7eb9dd",
-   "runs": 31,
-   "cost_usd": 0.008578,
-   "succeeded": 31,
-   "subscription_calls": 17
+   "objective_id": "bench-analytics_srm_readout-a79037",
+   "runs": 6,
+   "cost_usd": 0.000972,
+   "succeeded": 6,
+   "subscription_calls": 3
   },
   {
-   "objective_id": "bench-coding_ratelimit-4cdb5e",
-   "runs": 13,
-   "cost_usd": 0.005641,
-   "succeeded": 13,
-   "subscription_calls": 7
+   "objective_id": "bench-aiops_eval_harness-bcd267",
+   "runs": 9,
+   "cost_usd": 0.00218,
+   "succeeded": 9,
+   "subscription_calls": 4
   },
   {
-   "objective_id": "bench-coding_lru_decorator-6a02f7",
-   "runs": 36,
-   "cost_usd": 0.017608,
-   "succeeded": 36,
-   "subscription_calls": 18
+   "objective_id": "bench-devops_container_ci-09e3e1",
+   "runs": 14,
+   "cost_usd": 0.001597,
+   "succeeded": 14,
+   "subscription_calls": 8
   },
   {
-   "objective_id": "bench-coding_intervals-faadec",
-   "runs": 13,
-   "cost_usd": 0.003486,
-   "succeeded": 13,
-   "subscription_calls": 7
+   "objective_id": "bench-product_prd_habits-fe7f61",
+   "runs": 6,
+   "cost_usd": 0.001375,
+   "succeeded": 6,
+   "subscription_calls": 3
   },
   {
-   "objective_id": "bench-long_jobqueue-41e1e7",
-   "runs": 61,
-   "cost_usd": 0.044334,
-   "succeeded": 61,
-   "subscription_calls": 23
+   "objective_id": "bench-sre_otel_slo_alerts-e78320",
+   "runs": 52,
+   "cost_usd": 0.018314,
+   "succeeded": 52,
+   "subscription_calls": 27
   },
   {
-   "objective_id": "bench-coding_flatten-d865e7",
-   "runs": 25,
-   "cost_usd": 0.013038,
-   "succeeded": 25,
-   "subscription_calls": 11
+   "objective_id": "bench-db_expand_contract_rename-d3930d",
+   "runs": 14,
+   "cost_usd": 0.002223,
+   "succeeded": 14,
+   "subscription_calls": 8
+  },
+  {
+   "objective_id": "bench-api_signed_webhook-21a558",
+   "runs": 9,
+   "cost_usd": 0.002073,
+   "succeeded": 9,
+   "subscription_calls": 4
   }
  ],
  "provider_health": [
@@ -19071,10 +20723,10 @@
   {
    "model": "qwen/qwen3-coder-next",
    "provider": "Parasail",
-   "n": 2179,
-   "avg_latency_s": 5.73,
+   "n": 1958,
+   "avg_latency_s": 5.78,
    "max_latency_s": 373.3,
-   "avg_cost_usd": 0.001145,
+   "avg_cost_usd": 0.001325,
    "ignored": false
   },
   {
@@ -19089,118 +20741,100 @@
   {
    "model": "qwen/qwen3-coder-flash",
    "provider": "Alibaba",
-   "n": 365,
-   "avg_latency_s": 4.87,
+   "n": 367,
+   "avg_latency_s": 4.8,
    "max_latency_s": 211.1,
-   "avg_cost_usd": 0.002159,
+   "avg_cost_usd": 0.002338,
    "ignored": false
   },
   {
    "model": "qwen/qwen3-coder-30b-a3b-instruct",
    "provider": "Novita",
-   "n": 34,
-   "avg_latency_s": 4.26,
-   "max_latency_s": 16.1,
-   "avg_cost_usd": 0.000189,
-   "ignored": false
-  },
-  {
-   "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "Morph",
-   "n": 1,
-   "avg_latency_s": 0.0,
-   "max_latency_s": 0.0,
-   "avg_cost_usd": 0.000155,
-   "ignored": false
-  },
-  {
-   "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "Together",
-   "n": 104,
-   "avg_latency_s": 2.12,
-   "max_latency_s": 30.9,
-   "avg_cost_usd": 0.000895,
-   "ignored": false
-  },
-  {
-   "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "CoreWeave",
-   "n": 14,
-   "avg_latency_s": 2.13,
-   "max_latency_s": 15.7,
-   "avg_cost_usd": 0.000618,
-   "ignored": false
-  },
-  {
-   "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "Relace",
-   "n": 3295,
-   "avg_latency_s": 6.43,
-   "max_latency_s": 266.5,
-   "avg_cost_usd": 0.000711,
-   "ignored": false
-  },
-  {
-   "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "Wafer",
    "n": 13,
-   "avg_latency_s": 10.11,
-   "max_latency_s": 86.8,
+   "avg_latency_s": 4.06,
+   "max_latency_s": 16.1,
    "avg_cost_usd": 0.000335,
    "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "Sail Research",
-   "n": 1,
-   "avg_latency_s": 13.51,
-   "max_latency_s": 13.5,
-   "avg_cost_usd": 0.000148,
+   "provider": "Morph",
+   "n": 60,
+   "avg_latency_s": 4.84,
+   "max_latency_s": 56.6,
+   "avg_cost_usd": 0.000519,
    "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4.1-flash",
-   "provider": "OpenInference",
+   "provider": "Relace",
+   "n": 3877,
+   "avg_latency_s": 5.54,
+   "max_latency_s": 266.5,
+   "avg_cost_usd": 0.000734,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Decart",
    "n": 14,
-   "avg_latency_s": 34.25,
-   "max_latency_s": 291.2,
-   "avg_cost_usd": 0.000263,
-   "ignored": true
+   "avg_latency_s": 11.41,
+   "max_latency_s": 73.6,
+   "avg_cost_usd": 0.000854,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Sail Research",
+   "n": 16,
+   "avg_latency_s": 13.31,
+   "max_latency_s": 107.5,
+   "avg_cost_usd": 0.001315,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "DekaLLM",
+   "n": 5,
+   "avg_latency_s": 13.93,
+   "max_latency_s": 41.5,
+   "avg_cost_usd": 0.002372,
+   "ignored": false
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "provider": "Wafer",
+   "n": 22,
+   "avg_latency_s": 17.88,
+   "max_latency_s": 117.1,
+   "avg_cost_usd": 0.001128,
+   "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4.1-flash",
    "provider": "InferenceNet",
-   "n": 5,
-   "avg_latency_s": 43.9,
-   "max_latency_s": 114.9,
-   "avg_cost_usd": 0.003961,
-   "ignored": true
-  },
-  {
-   "model": "deepseek/deepseek-v4-pro",
-   "provider": "Relace",
-   "n": 47,
-   "avg_latency_s": 9.63,
-   "max_latency_s": 247.3,
-   "avg_cost_usd": 0.004444,
+   "n": 4,
+   "avg_latency_s": 31.5,
+   "max_latency_s": 34.6,
+   "avg_cost_usd": 0.000868,
    "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4-pro",
    "provider": "Baidu",
-   "n": 20,
-   "avg_latency_s": 16.47,
-   "max_latency_s": 102.2,
-   "avg_cost_usd": 0.001149,
+   "n": 9,
+   "avg_latency_s": 11.1,
+   "max_latency_s": 88.5,
+   "avg_cost_usd": 0.001069,
    "ignored": false
   },
   {
    "model": "deepseek/deepseek-v4-pro",
-   "provider": "StreamLake",
-   "n": 4,
-   "avg_latency_s": 34.96,
-   "max_latency_s": 134.0,
-   "avg_cost_usd": 0.001592,
+   "provider": "Relace",
+   "n": 31,
+   "avg_latency_s": 11.18,
+   "max_latency_s": 247.3,
+   "avg_cost_usd": 0.004694,
    "ignored": false
   },
   {
@@ -19233,19 +20867,19 @@
   {
    "model": "qwen/qwen3.7-flash",
    "provider": "Alibaba",
-   "n": 119,
-   "avg_latency_s": 16.51,
-   "max_latency_s": 60.7,
-   "avg_cost_usd": 0.000215,
+   "n": 14,
+   "avg_latency_s": 6.07,
+   "max_latency_s": 48.9,
+   "avg_cost_usd": 0.000104,
    "ignored": false
   },
   {
    "model": "moonshotai/kimi-k2.7-code",
    "provider": "Inceptron",
-   "n": 39,
-   "avg_latency_s": 19.22,
+   "n": 72,
+   "avg_latency_s": 13.99,
    "max_latency_s": 262.1,
-   "avg_cost_usd": 0.014488,
+   "avg_cost_usd": 0.012675,
    "ignored": false
   }
  ],
@@ -19477,28 +21111,233 @@
    "origin": "review:design.frontend:final"
   },
   {
-   "capability": "debug_worker",
-   "task_class": "bug_diagnosis",
-   "text": "Answering in prose does not change the workspace: you must create or edit files with write_file and run the tests with run_command before finishing",
-   "count": 1,
-   "origin": "eval:qwen/qwen3-coder-30b-a3b-instruct"
+   "capability": "backend.api",
+   "task_class": "test_writing",
+   "text": "The 12 required tests are present, correctly scoped to tests/ only, and the harness confirms 12/12 pass. However the backend audit returns FAIL with one MATERIAL finding: the task introduces an architecture-level choice (API-key auth + in-memory note store) but no MADR-shaped ADR (Context / Decision",
+   "count": 2,
+   "origin": "review:backend.api:screener"
+  },
+  {
+   "capability": "senior_engineer",
+   "task_class": "feature_coding",
+   "text": "No files were changed this attempt ('Files changed: none'), so none of the required deliverables exist in the diff. Specifically: (1) The harness check launcher change is not present \u2014 it must spawn `python -P -m mix_agents.departments.devops.checks <workspace>` with PYTHONSAFEPATH=1 and a subproces",
+   "count": 2,
+   "origin": "review:senior_engineer:screener"
   },
   {
    "capability": "coding_worker",
    "task_class": "feature_coding",
-   "text": "The code in the diff looks correct. Push, pop, peek and is_empty all work, it uses LIFO order via list.append/pop, the IndexError messages are exact, is_empty returns a bool, and there are no imports. You don't need to change the code. The task still fails on evidence: (1) The reported tests show ex",
-   "count": 1,
-   "origin": "review:coding_worker"
-  },
-  {
-   "capability": "coding_worker",
-   "task_class": "feature_coding",
-   "text": "The code in the diff is correct. It covers push, pop, peek and is_empty, uses LIFO order, raises IndexError with the exact messages, returns a bool from is_empty, and has no imports. The deliverable still fails on evidence, for the second time in a row. (1) The worker says stack.py is at /Users/rigs",
-   "count": 1,
-   "origin": "review:coding_worker"
+   "text": "The mandated docs check still fails: `docs-checks` exits 1 with `ModuleNotFoundError: No module named 'mix_agents'` (material, non-advisory). The diff only adds `ensure_root_on_pythonpath()` and calls it inside `run_department_check`, which does nothing for the harness/auditor invocation `python -m ",
+   "count": 2,
+   "origin": "review:coding_worker:screener"
   }
  ],
  "commits": [
+  {
+   "hash": "8a0e978",
+   "date": "2026-10-08",
+   "subject": "aiops hidden test: reserve() return value unconstrained; overnight log"
+  },
+  {
+   "hash": "f2755a2",
+   "date": "2026-10-08",
+   "subject": "Overnight log: sre, redo results"
+  },
+  {
+   "hash": "d4b45b8",
+   "date": "2026-10-08",
+   "subject": "overnight_summary.py: latest result per department task"
+  },
+  {
+   "hash": "e306be3",
+   "date": "2026-10-08",
+   "subject": "Overnight log: delivery result"
+  },
+  {
+   "hash": "0096a6b",
+   "date": "2026-10-08",
+   "subject": "Overnight log: hidden-flag agent, fleet independent of .pth"
+  },
+  {
+   "hash": "2aa35d3",
+   "date": "2026-10-08",
+   "subject": "Builders: sandbox pytest exit 139 is handled with -p no:capture, never with tasks; overnight log"
+  },
+  {
+   "hash": "e41974f",
+   "date": "2026-10-08",
+   "subject": "CEO fleet-task filter also catches harness/venv/segfault wording (title and key only); overnight log"
+  },
+  {
+   "hash": "19f8849",
+   "date": "2026-10-07",
+   "subject": "Overnight log: timestamp"
+  },
+  {
+   "hash": "aea2b64",
+   "date": "2026-10-07",
+   "subject": "Fleet imports made unconditional: Python 3.12 skips hidden-flagged venv .pth files (the cause of every mix_agents ModuleNotFoundError tonight) so settings clears the flag at startup and the fleet root goes on PYTHONPATH for harness tools and worker shells; worker shells deny package installs (a worker's pip install -e . had put a finder into the fleet venv that hijacked the import); builders told never to install into the fleet environment"
+  },
+  {
+   "hash": "38e9d63",
+   "date": "2026-10-07",
+   "subject": "aiops hidden test accepts refuse-by-raise; bench_redo_failed.py lists categories still not passing; overnight log"
+  },
+  {
+   "hash": "27092c8",
+   "date": "2026-10-07",
+   "subject": "Overnight log: depts4 relaunched on fixed code"
+  },
+  {
+   "hash": "d273b5b",
+   "date": "2026-10-07",
+   "subject": "The harness is not the project's job: fleet root on PYTHONPATH for every subprocess (builders could not run the department checks in a worktree), YAML builders told where the harness lives and never to install or block on it, planners never create fleet tasks, CEO prerequisites about the fleet dropped (devops run: six attempts at 'install the fleet' with no files); editable install repaired"
+  },
+  {
+   "hash": "95a63e8",
+   "date": "2026-10-07",
+   "subject": "Audits announce truncation (shared numbered_excerpt helper for the generic, backend and design auditors; 40k chars per file, 120k total, explicit HARNESS marker): silent cuts made the product auditor fail eight attempts for sections that existed below the cut"
+  },
+  {
+   "hash": "ca158df",
+   "date": "2026-10-07",
+   "subject": "Audits from the first wave-3 results: integration audits read the files changed since the base revision (accepted tasks are already committed, so git status was empty and the database audit was 'unauditable'); auditor receives the task brief and treats named routes/files/statuses as literal; API auditor compares routes verbatim first; mechanical findings always material, a FAIL with no material finding is normalised to PASS and noted; database hidden test checks upgrade() only and asks for a SQLite fallback when Testcontainers is absent"
+  },
+  {
+   "hash": "895b8f6",
+   "date": "2026-10-07",
+   "subject": "Overnight log: wave 6, suites queued, owner decisions"
+  },
+  {
+   "hash": "126d72b",
+   "date": "2026-10-07",
+   "subject": "Departments wave 6 (overnight): Compliance, Privacy & Accessibility (checks: nineteen static rules for accessibility, privacy, licensing and applicability, axe-core run in headless Chrome by injecting the bundle, pip-licenses advisory; WCAG 2.2, ARIA APG, axe-core docs, SPDX list vendored; NIST Privacy Framework, OSI, EU data protection, HIPAA notes); one benchmark task; dashboard range sliders labelled (a true finding on the fleet itself)"
+  },
+  {
+   "hash": "5fe4b23",
+   "date": "2026-10-07",
+   "subject": "Department proposals: sections 1-5 (pack shape, evidence and rule ids, checklist-to-source map with licences, measurement plan, status and gaps) for the fourteen overnight departments"
+  },
+  {
+   "hash": "34696b2",
+   "date": "2026-10-07",
+   "subject": "Guide: backend + git (8c) and the fourteen departments (8d), PDF regenerated; USAGE 2g; architecture decision entry for the overnight departments"
+  },
+  {
+   "hash": "998f6c1",
+   "date": "2026-10-07",
+   "subject": "Departments wave 5 (overnight): Research & Knowledge (artefacts: source catalog + reading notes with required sections, untrusted-content findings; GitHub code-search/releases, SLSA v1.2, Awesome vendored, MADR/Scorecard pointers), AI / Agent Ops (checks: dataset shape and ids, run-record fields, secrets in prompts/configs, budget declared; OTel GenAI semconv, promptfoo, Langfuse vendored, OpenRouter notes), Analytics & Experimentation (checks: srm_check blocks SHIP/DO NOT SHIP on a sample-ratio mismatch, SRM line and single decision in read-outs, charter sections, tracking calls catalogued and snake_case; GrowthBook + PostHog docs vendored, ExP/Kohavi notes), Project & Delivery (artefacts + task-table checks: owner, known department, evidence kind, state, done cites evidence, acyclic dependencies; GitHub Projects, DORA, Scrum Guide vendored); artifact evidence also runs a department's tools; one benchmark task each; registry keeps engineering"
+  },
+  {
+   "hash": "0f9ef8b",
+   "date": "2026-10-07",
+   "subject": "Departments wave 4 (overnight): Docs & DX (checks: placeholders, local links, documented scripts that do not exist, README quick start; Di\u00e1taxis/MkDocs/Material/GitHub healthy-contributions/Dev Containers vendored, Write the Docs notes), Observability & SRE (checks: sensitive logs, HTTP without timeout, metric cardinality, alerts without runbook/severity/for/action, SLOs without SLI or at 100%, missing /health and /ready; OTel semconv + opentelemetry.io + Prometheus docs vendored, SRE Workbook and Grafana notes), Performance (checks: perf report with baseline/after/percentiles/environment, budget test present, k6 thresholds, no remote load targets; Locust/Lighthouse/py-spy/web.dev vendored, k6 notes); one benchmark task each; registry lists only directories with a pack"
+  },
+  {
+   "hash": "ca955de",
+   "date": "2026-10-07",
+   "subject": "Integration evidence passes the department's evidence kind (the YAML departments' first run crashed without it); auditors run without reasoning (empty answers on large inputs)"
+  },
+  {
+   "hash": "6d2014d",
+   "date": "2026-10-07",
+   "subject": "Departments wave 3 (overnight): Database (checks: migration rules for downgrade/destructive marker/dynamic structure/string SQL, sqlfluff advisory; PostgreSQL + Alembic docs vendored, Prisma/UTIL notes), API & Integration (checks: OpenAPI export + Spectral + Schemathesis conformance + undocumented HTTPException statuses; OpenAPI/AsyncAPI/Pact/RFC 9457 vendored, Stripe notes), DevOps (checks: Dockerfile and workflow rules, hadolint, actionlint; Docker/GitHub Actions/OpenTofu/hadolint docs vendored, Terraform BUSL notes); one benchmark task each; checks tests"
+  },
+  {
+   "hash": "03ede8e",
+   "date": "2026-10-07",
+   "subject": "Security department knowledge: OWASP API Top 10, 14 more cheat sheets, LLM Top 10 2025, Semgrep/Trivy/Scorecard docs vendored, NIST SSDF notes; six checklists; proposal section 0; registry test accepts new departments"
+  },
+  {
+   "hash": "7c7a942",
+   "date": "2026-10-07",
+   "subject": "Departments wave 1-2 (overnight): QA & Testing (checks: pytest + QA mechanical checks for sleeps/skips/xfail/assertion-free tests, coverage advisory; pytest/Vitest/Playwright/Hypothesis vendored, Fowler notes; 7 checklists), Security (checks: bandit, gitleaks tree, pip-audit advisory, fleet static scan), Product Management (artefacts: PRD-lite + stories with required sections; GitHub Issues vendored, Shape Up/GOV.UK/Atlassian/Lean Product Playbook notes), System Architecture (artefacts: C4 views + MADR ADRs; arc42 vendored, C4/Fowler/PoDS/AWS/GCP notes); one benchmark task each; harness tools installed (pytest-cov, bandit, pip-audit, sqlfluff, hadolint, actionlint)"
+  },
+  {
+   "hash": "2069f70",
+   "date": "2026-10-07",
+   "subject": "YAML-defined department packs: loader (roles, prompts, rubrics, plan rules, evidence kind), generic checks evidence (pytest + configured tools, optional and recorded when absent, mechanical findings authoritative, shared dept.auditor) and artefact evidence (required files/sections, placeholders, links); routing from the registry's descriptions; builder guidance per department; artefact benchmark scoring; tests"
+  },
+  {
+   "hash": "7a22bd2",
+   "date": "2026-10-07",
+   "subject": "git_ops: long commit subjects are cut at a word boundary within 72 chars"
+  },
+  {
+   "hash": "0161e60",
+   "date": "2026-10-07",
+   "subject": "git_ops: fix a stray quote from the header-length edit"
+  },
+  {
+   "hash": "6dda4cd",
+   "date": "2026-10-07",
+   "subject": "git_ops: commit headers are truncated to 72 chars including the type/scope prefix (a 75-char header failed a real commit)"
+  },
+  {
+   "hash": "45711b9",
+   "date": "2026-10-07",
+   "subject": "docs: Git & Release phase 1 (decisions accepted, proposal status, usage, decision log, layout)"
+  },
+  {
+   "hash": "be9880a",
+   "date": "2026-10-07",
+   "subject": "Git & Release department, phase 1 (vertical slice): mix_agents/git_ops (policy as code with denied commands and tiers, argv-only adapter, Conventional Commit builder/validator with Task-ID/Objective/Mix-Operation trailers, gitleaks secret gate with honest fallback, SQLite audit + workspace registry, worktree lifecycle with GIT-015 cleanup preconditions, conflict check preserving both sides, evidence report); the Manager registers worktrees, checkpoints with scoped conventional commits instead of git add -A, commits each accepted task (a secret blocks it and returns the task with findings), writes the PR body draft; Sandbox.remove never forces (forks excepted); fleet.py git status|log|prune; vcs department pack with the Git Manager role, six checklists and 15 vendored sources + 5 notes; 13 tests on disposable repos"
+  },
+  {
+   "hash": "9c79e4b",
+   "date": "2026-10-07",
+   "subject": "Git & Release department: policy and architecture package for review (constitution GIT-001..021 with enforcement points and tiers, Git Manager tool API with failure modes, ADRs: worktrees not GitButler, one release authority with Release Please default; phased plan, 13-scenario test plan, exact proposed changes; source notes with licences for 20 references)"
+  },
+  {
+   "hash": "9223d62",
+   "date": "2026-10-07",
+   "subject": "docs: direct build for backend"
+  },
+  {
+   "hash": "6cd7628",
+   "date": "2026-10-07",
+   "subject": "Direct build (owner 2026-10-07): for the backend department the whole objective goes to codex_builder as one task, no decomposition; the harness audits it and the board's joint review is the sign-off; rejections return to the builder with both managers' feedback; Department.direct_build / direct_task_class"
+  },
+  {
+   "hash": "70e92d3",
+   "date": "2026-10-07",
+   "subject": "Backend contract run: conformance checks only (positive_data_acceptance flagged the required 400 for an unknown opaque cursor as a violation and rejected five correct builder attempts); test; caveat"
+  },
+  {
+   "hash": "5635144",
+   "date": "2026-10-07",
+   "subject": "docs: Codex builder decision and measurement"
+  },
+  {
+   "hash": "1a1f666",
+   "date": "2026-10-07",
+   "subject": "Codex builder: GPT-6.1 Sol implements tasks directly in the task worktree (codex_builder runtime, builder: true; the role agent dispatches sandbox tasks to Codex with workspace_write; harness evidence and the board's review unchanged); backend department makes it the default implementer (measured: 4/4 backend tasks in ~90 s vs cheap workers exceeding round caps); auditor token budget raised"
+  },
+  {
+   "hash": "8ed599b",
+   "date": "2026-10-07",
+   "subject": "docs: backend department proposal (sections 1-5), usage, decision log, layout"
+  },
+  {
+   "hash": "ba43af5",
+   "date": "2026-10-07",
+   "subject": "Backend department: roles (backend.api, backend.data, backend.auditor), prompts and plan rules (monolith first, pattern vocabulary, ADR with architecture choices, test tasks touch tests/ only), eight distilled checklists (API, security, FastAPI, architecture, testing, operations, patterns, audit), 12 sources vendored at pinned commits with licences + 4 notes-only, harness evidence (pytest, static security scan, OpenAPI export + Spectral, Schemathesis contract run via pytest integration, ADR check, auditor), check_backend worker tool, department evidence dispatch in the pipeline, backend capabilities, chat/CLI routing, four hidden-test bench tasks, proposal section 0"
+  },
+  {
+   "hash": "7ba556a",
+   "date": "2026-10-07",
+   "subject": "reliability: the chair-arbitration scenario runs with disputes disabled (disputes have their own tests)"
+  },
+  {
+   "hash": "2ca739d",
+   "date": "2026-10-07",
+   "subject": "Disputes settled by experiment: each seat states a falsifiable claim with a pytest proof and a prediction, the judge validates the designs, the harness runs them in the sandbox and removes them, the judge concludes from the raw results and gives the verdict (resolved_by_experiment); full lab record in state/local/disputes.jsonl (fleet.py disputes); decision log keeps first-round positions and who changed their mind"
+  },
+  {
+   "hash": "cbbd190",
+   "date": "2026-10-07",
+   "subject": "Suite board1 measured (105/105 across arms), learned policy with GPT arms, report rebuilt; decision log"
+  },
   {
    "hash": "97dc8d9",
    "date": "2026-10-07",
@@ -20370,7 +22209,7 @@
    "subject": "Phase 0/1: secure bootstrap, provider research, OpenRouter live"
   }
  ],
- "test_count": 235,
+ "test_count": 310,
  "budget": {
   "keys_note": "OpenRouter keys: coding/debug/visual/eval with monthly caps; see fleet.py status"
  }

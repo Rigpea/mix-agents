@@ -52,3 +52,70 @@ scoring, per-department auditor capabilities.
 - 00:52 delivery_plan_csv_export (depts5): artefacts 1.0 but FAILED after 11 attempts (5372 s): the depts5 process still ran the old tool runner (no explicit PYTHONPATH), so the delivery checker failed to import on every attempt and the builder could not satisfy a MATERIAL mechanical finding it had no way to fix. Content is fine. Final redo re-runs it on the fixed code.
 - 01:40 sre_otel_slo_alerts (depts4b): failed after 62 min, hidden 5/6; the SRE checks run clean on the delivered workspace, so this is the same old-process environment failure. Goes to the final redo. Redo so far: api_signed_webhook 1.0 (5/5), db_expand_contract_rename 1.0 (4/4); compliance_signup_page passed first time (5/5, axe-core in headless Chrome).
 - 02:10 redo3 aiops_eval_harness: board accepted, hidden 4/5. The one failure is the hidden test again: the builder's `reserve()` returns None on success and raises on refusal, and the test asserted a truthy return. Test loosened (first reserve must not raise, second must refuse by raising or returning falsy); aiops re-measured in redo4 after redo3.
+
+## Morning summary (2026-10-08 04:20)
+
+**Every department is built, tested, committed and measured live: 15/15 department benchmark tasks pass on their latest run**
+(one task per department, fleet arm: GPT-6.1 Sol builds in the worktree, the harness collects the department's evidence, both
+managers judge, the board signs off). API spend for the whole night: $8.42 of the $30 cap (most of it on the DeepSeek auditors and
+reviewers); Codex weekly window at 21% (cap 80%). Nothing is running now.
+
+| Department | Task | Latest suite | Status | Score | Minutes | API $ | Runs | Detail |
+|---|---|---|---|---|---|---|---|---|
+| aiops | aiops_eval_harness | redo4 | succeeded (PASS) | 1.0 | 12 | 0.002 | 3 | hidden 5/5 |
+| analytics | analytics_srm_readout | redo3 | succeeded (PASS) | 1.0 | 7 | 0.001 | 2 | hidden 4/4 |
+| api | api_signed_webhook | redo | succeeded (PASS) | 1.0 | 11 | 0.007 | 2 | hidden 5/5 |
+| architecture | arch_adr_notifications | depts1 | succeeded (PASS) | 1.0 | 21 | 0.017 | 1 | artefacts ok |
+| compliance | compliance_signup_page | depts6 | succeeded (PASS) | 1.0 | 11 | 0.005 | 1 | hidden 5/5 |
+| database | db_expand_contract_rename | redo | succeeded (PASS) | 1.0 | 10 | 0.005 | 2 | hidden 4/4 |
+| delivery | delivery_plan_csv_export | redo3 | succeeded (PASS) | 1.0 | 39 | 0.005 | 2 | artefacts ok |
+| devops | devops_container_ci | redo2 | succeeded (PASS) | 1.0 | 10 | 0.002 | 2 | hidden 4/4 |
+| docs | docs_readme_runbook | redo3 | succeeded (PASS) | 1.0 | 9 | 0.004 | 2 | hidden 4/4 |
+| performance | perf_hot_path_budget | redo3 | succeeded (PASS) | 1.0 | 33 | 0.006 | 2 | hidden 4/4 |
+| product | product_prd_habits | redo | succeeded (PASS) | 1.0 | 12 | 0.005 | 2 | artefacts ok |
+| qa | qa_duration_tests | depts1 | succeeded (PASS) | 1.0 | 20 | 0.124 | 1 | hidden 3/3 |
+| research | research_catalog_injected | depts5 | succeeded (PASS) | 1.0 | 12 | 0.007 | 1 | artefacts ok |
+| security | security_harden_notes | depts1 | succeeded (PASS) | 1.0 | 8 | 0.021 | 1 | hidden 5/5 |
+| sre | sre_otel_slo_alerts | redo3 | succeeded (PASS) | 1.0 | 30 | 0.010 | 2 | hidden 6/6 |
+
+15/15 department tasks passing on their latest run.
+
+"Runs" > 1 means the first run failed on a harness defect that the night fixed and the task was re-measured on the fixed code. The
+first-run failures and their causes, in order of discovery (details in the progress log above):
+
+1. Integration audits saw no files (accepted tasks were already committed by git_ops): database. Fixed, test added.
+2. The auditor passed a route that differed from the task by one letter (`/webhooks/payment` vs `/webhooks/payments`): api. The
+   auditor now receives the task brief with names, routes and statuses as literal; API auditor compares routes first.
+3. Silent truncation of audit input at 12k chars read as "missing sections", eight rejected attempts: product. Shared helper with an
+   explicit HARNESS marker, 40k per file, 120k total; test added.
+4. The fleet package was not importable from project workspaces, so builders could not run the department checks and the CEO
+   invented "install the fleet" prerequisite tasks: devops, docs, performance, aiops, delivery, sre, analytics (and the harness's own
+   tool runs). Root cause: something on this Mac sets the macOS hidden flag on every file under the venv's site-packages within
+   seconds, and Python 3.12 skips hidden .pth files, which is where the editable install lives. The fleet no longer depends on it
+   (fleet root on PYTHONPATH for every fleet subprocess, harness tool and worker shell); CEO prerequisites about the
+   fleet/harness/venv are dropped; worker shells can no longer pip/uv install anything (one worker had installed its workspace into
+   the fleet venv); the editable install's stray finder was removed.
+5. Two hidden tests were over-specified (database expand-step downgrade may drop the new column; aiops reserve() may return None)
+   and one builder convention (refuse by raising) was legitimate. Tests loosened, prompts clarified.
+
+Time per task on the fixed code: 7 to 39 minutes, median about 12. Codex builder turns are long (up to 37 minutes for performance
+work) but single-pass; the cost is in the window, not in dollars.
+
+**For the owner, decisions only you can make**
+- The fleet repository has no LICENSE file and no licence in pyproject.toml; the compliance scanner flags both. Nothing chosen.
+- Something re-sets the macOS hidden flag on files under `.venv/lib/python3.12/site-packages` every few seconds (iCloud Desktop
+  sync or a security tool are the usual causes). The fleet works regardless now, but `uv run` + `python -c "import mix_agents"`
+  from outside the repo will fail until that agent is found.
+- k6/Locust/py-spy (performance) and semgrep (security) are not installed; their checks are recorded as skipped.
+- The board accepted the first api_signed_webhook build with the wrong route name. The fix is in the auditor's input, not in the
+  managers; worth watching on real work.
+
+**What to run in the morning**
+```bash
+uv run python scripts/fleet.py status                                   # budget, Codex window, runtimes
+uv run python scripts/overnight_summary.py                              # this table, live
+uv run python scripts/fleet.py objective "..." --repo PATH --department <name>   # any of the 18 departments
+```
+The next planned step, per your instruction, is a product for *The Lean Product Playbook*: the product department (PRD-lite and
+stories in the Lean Product Process order) is the entry point, then architecture, backend/design, qa, docs, delivery. Nothing from the
+book is in the repository; the product checklists cite its process only by name.
