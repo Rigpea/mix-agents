@@ -192,6 +192,41 @@ uv run python scripts/fleet.py git prune      # remove the removable ones; keep 
 Rules and sources: `docs/git-department/GIT_CONSTITUTION.md`, `git-manager-api.md`, the two decision records, and the vcs
 department's checklists (`mix_agents/departments/vcs/rubrics/checklists/`).
 
+## 2g. The other fourteen departments (built overnight 2026-10-07 from `remaining_deparment.md`)
+
+```bash
+uv run python scripts/fleet.py objective "Add a CI workflow and a multi-stage Dockerfile" --repo PATH --profile small --department devops
+uv run python scripts/fleet.py bench --suite tonight --categories qa,security,sre --arms fleet     # one measured task per department
+```
+
+The chat routes on the registry's one-line descriptions (`department_descriptions()`), so you rarely name a department; name one
+when the request straddles two. Every one of these departments is a `department.yaml` pack under `mix_agents/departments/<name>/`
+(roles and prompts, plan rules, checklists appended to the prompts, the evidence kind, tools) loaded by the shared loader; they all
+run direct-build (GPT-6.1 Sol in the worktree, the board judges, a rejection returns with both managers' feedback) and share the
+cheap `dept.auditor` capability that applies the department's audit checklist. Two evidence kinds:
+
+| Kind | Departments | What the harness collects after every attempt |
+|---|---|---|
+| `checks` | qa, security, database, api, devops, docs, sre, performance, aiops, analytics | pytest, then the pack's tools (each optional and recorded when absent; a non-zero exit is MATERIAL unless the tool is advisory), then the auditor. A mechanical MATERIAL finding overrides a PASS from the auditor. |
+| `artifact` | product, architecture, research, delivery | required files and headings, a minimum length, placeholder text, the pack's tools where listed, then the auditor. |
+
+Each department's own rules are a small Python module you can run yourself before handing work in, e.g.
+`python -m mix_agents.departments.qa.checks .` (sleeps, skips, assertion-free tests), `...security...` (bandit, gitleaks,
+pip-audit), `...database.checks` (migrations without downgrade, destructive ops without an approval marker, string SQL),
+`...api.checks` (OpenAPI + Spectral + Schemathesis conformance, undocumented statuses), `...devops.checks` (Dockerfile and
+workflow rules, hadolint, actionlint), `...docs.checks` (placeholders, broken links, documented scripts that do not exist, README
+quick start), `...sre.checks` (sensitive logs, HTTP without timeout, alerts without runbook/severity/for, SLOs without SLI, missing
+/health and /ready), `...performance.checks` (perf report with baseline, after, percentiles, environment; budget test; no remote
+load target), `...aiops.checks` (dataset shape, run-record fields, secrets, budget declared), `...analytics.checks` (srm_check:
+a sample-ratio mismatch at p < 0.001 blocks SHIP / DO NOT SHIP; charter sections; catalogued event names), `...delivery.checks`
+(task table: owner, known department, evidence kind, state, done rows cite evidence, acyclic dependencies), `...compliance.checks`
+(axe-core on static pages, licence inventory, applicability sheet). Evidence reports land in `state/local/<name>_evidence/`;
+the bench score for artefact departments is the same required-files check plus the auditor.
+
+Knowledge, licences and what each department still lacks: `docs/<name>-department/PROPOSAL.md`, the checklists under
+`mix_agents/departments/<name>/rubrics/checklists/`, and `VENDORED.yaml` (pinned commits; notes-only where the licence forbids
+copying). Tools you may want installed for the full checks: k6 or Locust and py-spy (performance), semgrep (security).
+
 ## 3. Watching and operating
 
 ```bash

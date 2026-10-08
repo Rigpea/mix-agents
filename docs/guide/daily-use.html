@@ -56,6 +56,8 @@
   <div>7. Budgets, caps and usage limits</div>
   <div>8. Objectives from the command line</div>
   <div>8b. The design department: brief, build, audit</div>
+  <div>8c. Backend and version control: GPT builds, the board judges, git stays safe</div>
+  <div>8d. The other fourteen departments</div>
   <div>9. Keeping it sharp: benchmarks and improve cycles</div>
   <div>10. Troubleshooting</div>
   <div>11. Safety rules the fleet enforces</div>
@@ -214,6 +216,36 @@ uv run python scripts/fleet.py design --resume dsn-xxxxxxxx           # continue
     --repo /path/to/project --profile small --department design</pre>
 <p>Workers get two extra tools, <code>check_layout</code> and <code>check_tokens</code>, the design equivalent of running the tests, and may not finish while either fails. The harness then audits the attempt itself. A failed audit sends the exact findings back; the next attempt runs on a vision-capable worker with the desktop and mobile screenshots attached. The CTO is consulted when a task keeps failing, as in engineering. Audits and screenshots never land in your branch: browse them at <code>/design/evidence</code> on the dashboard.</p>
 <div class="note"><b>What fails an audit:</b> a keyboard or screen-reader blocker, a colour or font outside DESIGN.md, a visible layout break in a screenshot (overflow, clipped text, broken grid), or a brief violation such as a four-line hero headline. Best-practice suggestions and stray radii are reported as minor and do not fail.</div>
+
+<h2 class="pb">8c. Backend and version control: GPT builds, the board judges, git stays safe</h2>
+<p>Backend requests (APIs, services, data layers, auth, jobs, deployment config) route to the backend department on their own. It runs in <b>direct-build</b> mode: the whole objective goes to GPT-6.1 Sol through Codex, working test-first inside a worktree of your repository, with no decomposition into worker tasks. After every attempt the harness runs the tests, a static security scan, an OpenAPI export with Spectral, a Schemathesis contract run and the ADR check, then a cheap auditor applies the department's checklists; both managers (Opus and GPT) judge the result and that judgement is the sign-off. A rejection goes back to the builder with both managers' feedback.</p>
+<pre>uv run python scripts/fleet.py objective "Add POST /payments with idempotency keys and tests" --repo /path/to/project --profile small --department backend</pre>
+<p><b>What the Git Manager does.</b> Every objective runs on <code>mix/&lt;objective-id&gt;</code> in a worktree; your checkout is never touched. Accepted tasks become Conventional Commits with <code>Task-ID</code>, <code>Objective</code> and <code>Mix-Operation</code> trailers, after a gitleaks scan of the staged change (a secret blocks the commit and sends the task back). Nothing is pushed, merged, tagged, rebased or force-pushed by the fleet; <code>git add -A</code> is denied. A PR-body draft with the evidence is written under <code>state/local/git_evidence/</code> when the objective succeeds.</p>
+<pre>uv run python scripts/fleet.py git status    # fleet worktrees: clean? merged? removable?
+uv run python scripts/fleet.py git log       # audited git operations
+uv run python scripts/fleet.py git prune     # removes only clean + merged trees</pre>
+
+<h2>8d. The other fourteen departments</h2>
+<p>Built overnight on 2026-10-07 from the knowledge catalog. Each is a small pack (roles, prompts with its checklists appended, plan rules, an evidence kind, tools) that runs the same direct-build loop as backend: GPT builds in the worktree, the harness collects evidence, a cheap auditor applies the department's audit checklist, the board judges. The chat routes on each department's description; name one with <code>--department</code> when a request straddles two.</p>
+<table>
+  <tr><th>Department</th><th>Ask for</th><th>What the harness checks mechanically</th></tr>
+  <tr><td>qa</td><td>test strategy, regression tests, coverage</td><td>pytest; sleeps, skips, xfail and assertion-free tests; coverage (advisory)</td></tr>
+  <tr><td>security</td><td>hardening, secrets, dependencies</td><td>bandit, gitleaks on the tree, pip-audit (advisory), static scan</td></tr>
+  <tr><td>product</td><td>PRD-lite, user stories</td><td>required sections (Problem, Users, Hypotheses, Scope, Acceptance criteria, Success metrics ...), no placeholders</td></tr>
+  <tr><td>architecture</td><td>C4 views, ADRs</td><td>ADR files in MADR format, C4 views present</td></tr>
+  <tr><td>database</td><td>schemas, migrations</td><td>migrations without downgrade, destructive ops without an approval marker, string SQL; sqlfluff (advisory)</td></tr>
+  <tr><td>api</td><td>contracts, webhooks, SDK-facing endpoints</td><td>OpenAPI export + Spectral + Schemathesis conformance; undocumented statuses</td></tr>
+  <tr><td>devops</td><td>Dockerfiles, CI, rollback runbooks</td><td>pinned images, non-root, healthcheck; pinned actions, least-privilege permissions; hadolint, actionlint</td></tr>
+  <tr><td>docs</td><td>README, how-tos, reference, runbooks</td><td>placeholders, broken local links, documented scripts that do not exist, README quick start</td></tr>
+  <tr><td>sre</td><td>logging, tracing, SLOs, alerts</td><td>sensitive logs, HTTP without timeout, alerts without runbook/severity/for, SLOs without SLI, missing /health and /ready</td></tr>
+  <tr><td>performance</td><td>benchmarks, budgets, optimisation</td><td>a perf report with baseline, after, percentiles and environment; a budget test; no remote load target</td></tr>
+  <tr><td>research</td><td>evaluating sources, reading notes</td><td>catalog + notes with the required sections incl. untrusted-content findings</td></tr>
+  <tr><td>aiops</td><td>eval datasets, traces, cost budgets</td><td>dataset shape and ids, run-record fields, secrets in prompts or configs, a budget declared</td></tr>
+  <tr><td>analytics</td><td>event catalogs, experiment charters, read-outs</td><td><code>srm_check</code>: a sample-ratio mismatch (p &lt; 0.001) blocks SHIP / DO NOT SHIP; charter sections; catalogued event names</td></tr>
+  <tr><td>delivery</td><td>plans, task tables, release readiness</td><td>owner, known department, evidence kind and state per row; done rows cite evidence; acyclic dependencies</td></tr>
+  <tr><td>compliance</td><td>accessibility, privacy, licensing</td><td>axe-core on static pages, licence inventory, applicability sheet</td></tr>
+</table>
+<p>Run any department's checks yourself before handing work in: <code>python -m mix_agents.departments.&lt;name&gt;.checks .</code>. A mechanical MATERIAL finding overrides a PASS from the auditor. Evidence reports live under <code>state/local/&lt;name&gt;_evidence/</code>; the knowledge, licences and open gaps are in <code>docs/&lt;name&gt;-department/PROPOSAL.md</code>.</p>
 
 <h2>9. Keeping it sharp: benchmarks and improve cycles</h2>
 <p>The fleet improves from its own measurements. The benchmark set has 42 tasks: 12 coding and debugging tasks graded by hidden tests, 10 maths questions with verified exact answers, 6 explanation and 5 design questions graded against rubrics by a blind Opus judge that also deducts for material errors, 3 long multi-module builds (8 modules each, 11 to 17 hidden tests), and 6 page builds from a DESIGN.md graded by the design audit. Four arms run each task: the pipeline, Fable alone, Opus alone, and one cheap worker alone.</p>

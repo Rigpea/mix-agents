@@ -1021,3 +1021,34 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   pack's scenarios 1-5, 8, 12, 13. Sources: 15 vendored with licences, 5
   notes-only (Pro Git CC BY-NC-SA, git man pages GPL, trunk-based (none),
   GitButler FSL, Renovate AGPL).
+- **2026-10-07 21:30** **Fourteen departments from the owner's catalog
+  (`remaining_deparment.md`), built overnight as configuration plus
+  knowledge, not new code paths.** Shared machinery first: a YAML-defined
+  pack loader (`departments/common`: roles, prompts with the checklists
+  appended, plan rules, evidence kind, tools), a generic `checks` evidence
+  collector (pytest + configured tools, each optional and recorded when
+  absent, non-zero exit MATERIAL unless advisory, mechanical findings
+  override the auditor), a generic `artifact` collector (required files,
+  headings, min words, placeholders, the pack's tools, auditor), one shared
+  cheap auditor capability (`dept.auditor`, reasoning off after the
+  "empty content" failures on large inputs), chat routing from the registry
+  descriptions, `artifact` bench scoring. Then the packs in waves: QA,
+  Security; Product, Architecture; Database, API & Integration, DevOps;
+  Docs & DX, SRE, Performance; Research, AI Ops, Analytics, Delivery;
+  Compliance. Each has a `checks.py` where a machine can say something true
+  (qa sleeps/skips/assertion-free; database migrations; api OpenAPI +
+  Spectral + Schemathesis; devops hadolint/actionlint + rules; docs links
+  and phantom commands; sre logs/alerts/SLOs/health; performance report +
+  budget test; aiops datasets/runs/secrets/budget; analytics `srm_check`;
+  delivery task tables; compliance axe-core + licences), or artefact rules
+  where the output is a document (product PRD-lite, architecture ADR + C4,
+  research catalog + notes, delivery plan). One benchmark task per
+  department under `config/bench_tasks/`, `tests/test_yaml_departments.py`
+  parametrised over every pack. Two defects found by the first live runs
+  and fixed: the integration evidence call passed no department (crash),
+  and the registry listed half-built directories (research forks deliver
+  knowledge before the pack exists). Vendoring: every source pinned by
+  commit with LICENSE + SOURCE.txt; CC BY-NC / ND / AGPL / unlicensed
+  sources are notes only. Live measurements run suite by suite tonight
+  (`depts1`, `depts3`, `depts4`, ...) and are recorded in
+  `docs/overnight-2026-10-07.md`.
