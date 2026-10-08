@@ -57,3 +57,7 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   the workspace venv are allowed, installs into the fleet's never). A second false finding fixed: the backend audit demanded a
   new ADR although the build implements the seven approved ones. The objective was stopped and resumed (`--resume obj-51571320`)
   on the fixed harness at 13:08; objective text kept in `objectives/03-backend-core.txt`.
+- 2026-10-08 15:35: the design department's worker pipeline could not build the seven-page UI (two attempts exceeded the tool-round
+  limit, two failed the design audit, then the $1 objective cap tripped: obj-41586574, budget_blocked). Added `MIX_DESIGN_DIRECT=1`
+  (GPT-6.1 Sol builds the pages directly in the worktree; the design audit and the board judge, the owner's backend rule) and
+  relaunched the same objective text as a direct build. The dead branch mix/obj-41586574 is left for pruning.
