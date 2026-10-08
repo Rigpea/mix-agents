@@ -548,7 +548,7 @@ def main() -> int:
     t = sub.add_parser("task"); t.add_argument("json"); t.set_defaults(fn=cmd_task)
     o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true")
     o.add_argument("--profile", choices=["small", "medium", "large"]); o.add_argument("--resume", help="objective id to resume")
-    o.add_argument("--department", choices=["engineering", "design", "backend"], help="which department pack runs this objective (default engineering)"); o.set_defaults(fn=cmd_objective)
+    o.add_argument("--department", choices=__import__("mix_agents.departments", fromlist=["department_names"]).department_names(), help="which department pack runs this objective (default engineering)"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)
     rp = sub.add_parser("report"); rp.add_argument("--task-class"); rp.set_defaults(fn=cmd_report)
     ev = sub.add_parser("eval"); ev.add_argument("--capability", default="coding_worker"); ev.add_argument("--models"); ev.add_argument("--tasks"); ev.set_defaults(fn=cmd_eval)

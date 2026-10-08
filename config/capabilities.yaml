@@ -194,6 +194,17 @@ capabilities:
         key_env: OPENROUTER_KEY_CODING
         max_tokens: 4096
 
+  dept.auditor:
+    description: shared auditor for the YAML-defined departments (qa, security, product, architecture, ...); text only, applies the department's audit checklist
+    candidates:
+      - model: deepseek/deepseek-v4.1-flash
+        key_env: OPENROUTER_KEY_DEBUG
+        reasoning: true
+        max_tokens: 10240
+      - model: qwen/qwen3-coder-next
+        key_env: OPENROUTER_KEY_CODING
+        max_tokens: 4096
+
 runtimes:
   technical_ceo:
     runtime: claude_code

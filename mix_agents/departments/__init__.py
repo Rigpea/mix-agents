@@ -36,6 +36,7 @@ class Department:
     min_task_cap_usd: float = 0.0                   # per-task API cap floor (design pages with 16k-token writes measured above the $0.25 engineering cap)
     direct_build: bool = False                      # the objective goes to default_worker_role as ONE whole task (no decomposition); the board judges the audited output
     direct_task_class: str = "feature_coding"       # task class recorded for direct builds
+    description: str = ""                           # one line the front desk routes on ("design = pages, screens ...")
 
     def prompt(self, role: str) -> str:
         return self.role_prompts.get(role) or ""
@@ -80,6 +81,12 @@ def evidence_collector(kind: str):
     if kind == "backend":
         from mix_agents.departments.backend.audit import collect_backend_evidence
         return collect_backend_evidence
+    if kind.startswith("checks:"):
+        from mix_agents.departments.common.evidence import collect_checks_evidence
+        return collect_checks_evidence
+    if kind.startswith("artifact:"):
+        from mix_agents.departments.common.evidence import collect_artifact_evidence
+        return collect_artifact_evidence
     return None
 
 
@@ -95,4 +102,20 @@ def extra_worker_tools(kind: str, sb):
 
 
 def department_names() -> list[str]:
-    return sorted(p.name for p in DEPARTMENTS_DIR.iterdir() if p.is_dir() and (p / "__init__.py").exists())
+    return sorted(p.name for p in DEPARTMENTS_DIR.iterdir() if p.is_dir() and (p / "__init__.py").exists() and p.name not in ("common",)
+                  and not p.name.startswith("_"))
+
+
+def department_descriptions() -> dict[str, str]:
+    """name -> one-line routing description (packs without one get a generic line)."""
+    out = {}
+    for n in department_names():
+        try:
+            d = load_department(n)
+            out[n] = d.description or {"engineering": "everything else: general code, scripts, fixes, refactors",
+                                       "design": "pages, screens, components, styling, layout, visual polish of a web UI",
+                                       "backend": "HTTP APIs, endpoints, services, databases, models, migrations, auth, background jobs, observability, deployment config",
+                                       "vcs": "git branches, commits, pull requests, releases, versioning, changelogs, repository hygiene"}.get(n, n)
+        except Exception:  # noqa: BLE001
+            continue
+    return out

@@ -292,6 +292,21 @@ class ClaudeRoleAgent(BaseAgent):
                            "async code; export the OpenAPI document (`python -c \"from app.main import app; import json; print(json.dumps(app.openapi()))\"`) "
                            "and check every error you raise is documented. The harness re-runs pytest, the scan, Spectral and Schemathesis and attaches "
                            "the result as evidence; a material finding sends the task back.")
+            if task.get("sandbox") and str(task.get("evidence_kind") or "").startswith(("checks:", "artifact:")) and getattr(runtime, "provider", "") == "codex":
+                try:
+                    from mix_agents.departments.common import load_spec
+                    from mix_agents.departments import DEPARTMENTS_DIR
+                    _spec = load_spec(DEPARTMENTS_DIR / str(task["evidence_kind"]).split(":", 1)[1])
+                    if str(task["evidence_kind"]).startswith("checks:"):
+                        tools = ", ".join(t_.get("name") or t_["argv"][0] for t_ in (_spec.get("tools") or []))
+                        prompt += (f"\n\nWork test-first. After your change the harness runs pytest and these checks in the workspace: {tools or 'none'}; "
+                                   "a failing non-advisory check or a material audit finding sends the task back. Run the same commands yourself before finishing.")
+                    else:
+                        art = _spec.get("artifacts") or {}
+                        prompt += (f"\n\nThe harness verifies the artefacts: required files {art.get('required_files')}, required sections "
+                                   f"{art.get('required_headings')}, no placeholders (TODO/TBD/lorem), local links resolve. Write complete documents.")
+                except Exception as e:  # noqa: BLE001
+                    prompt += f"\n\n(department spec unavailable: {e})"
             if task.get("sandbox") and task.get("evidence_kind") == "audit":
                 from mix_agents import settings as _settings
                 chk = _settings.ROOT / "scripts" / "design_check.py"

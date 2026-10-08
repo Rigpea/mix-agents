@@ -48,7 +48,7 @@ ALL_ARMS = ARMS + ("gpt_direct", "gpt_astra_direct")
 DIRECT_CODING_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(python3 -m pytest*)",
                        "Bash(python -c*)", "Bash(python3 -c*)", "Bash(python *.py*)", "Bash(python3 *.py*)", "Bash(ls*)", "Bash(cat*)"]
 _ANSWER_RE = re.compile(r"ANSWER:\s*([^\n]+)")
-SANDBOXED = ("hidden_tests", "design_audit")   # scorings that build in a workspace
+SANDBOXED = ("hidden_tests", "design_audit", "artifact")   # scorings that build in a workspace (artifact: YAML departments' required files/sections)
 DESIGN_SCORER = "design-audit-v3"              # v3: colours read from CSS declaration values only (v1 flagged page content, v2 flagged id selectors like #add-x); score = 1 when every required file exists and the audit passes
 MATERIAL_PENALTY = 0.2
 
@@ -412,6 +412,24 @@ async def taste_judge(fleet, task: BenchTask, shots: list[Path], judge_role: str
     return round(score, 3), f"taste {sum(items)}/{len(task.taste_rubric)}: {str(d.get('note', ''))[:120]}"
 
 
+def score_artifact(sb, task: BenchTask) -> tuple[float, str]:
+    """YAML departments' artefact tasks: required files and sections from the department spec (plus the task's own required_files)
+    must exist with no placeholders; score = satisfied requirements / all requirements (pass = 1.0)."""
+    from mix_agents.departments import DEPARTMENTS_DIR
+    from mix_agents.departments.common import load_spec
+    from mix_agents.departments.common.evidence import check_artifacts
+    spec = load_spec(DEPARTMENTS_DIR / task.department)
+    art = dict(spec.get("artifacts") or {})
+    if task.required_files:
+        art["required_files"] = list(dict.fromkeys(list(art.get("required_files") or []) + list(task.required_files)))
+    findings = check_artifacts(Path(sb.root), {"artifacts": art}, [])
+    material = [f for f in findings if f["severity"] == "material"]
+    total = len(art.get("required_files") or []) + sum(len(v) for v in (art.get("required_headings") or {}).values()) or 1
+    score = max(0.0, 1.0 - len(material) / total)
+    detail = "artefacts ok" if not material else "; ".join(f"{f['file']} {f['rule']}: {f['message']}" for f in material[:5])
+    return round(score, 3), detail
+
+
 def score_design(sb, fleet, task: BenchTask, arm: str) -> tuple[float, str]:
     """Design-audit score for a workspace: required files present, then the same evidence the Manager uses (layout probe,
     DESIGN.md adherence, auditor). 1.0 only when the audit passes; each material finding costs MATERIAL_PENALTY."""
@@ -477,6 +495,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             score, detail = await asyncio.get_running_loop().run_in_executor(None, lambda: score_design(sb, fleet, task, arm))
             if task.taste_rubric and score > 0:
                 taste, taste_detail = await taste_judge(fleet, task, _PENDING_SHOTS.pop(task.id, []), judge_role)
+        elif task.scoring == "artifact":
+            score, detail = score_artifact(sb, task)
         if task.scoring not in SANDBOXED and hasattr(ts, "set_score"):
             # Q&A arms: attach the measured score to the answering model's row so the ranker learns from it
             if arm == "fleet":
@@ -514,8 +534,8 @@ async def run_one(fleet, policy, task: BenchTask, arm: str, suite: str, *, judge
             sb.remove()
     latency = time.monotonic() - t0
     lines, api, nominal, tf, tc = _account(ts, since)
-    passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer", "design_audit") else (score >= 0.8)
-    scorer = RUBRIC_SCORER if task.scoring == "rubric" else DESIGN_SCORER if task.scoring == "design_audit" else task.scoring
+    passed_flag = (score >= 1.0) if task.scoring in ("hidden_tests", "exact_answer", "design_audit", "artifact") else (score >= 0.8)
+    scorer = RUBRIC_SCORER if task.scoring == "rubric" else DESIGN_SCORER if task.scoring == "design_audit" else "artifact-v1" if task.scoring == "artifact" else task.scoring
     tier_used = _PENDING_TIER.pop(task.id, "") if arm == "fleet" else ""
     if arm == "worker_direct" and WORKER_MODEL_OVERRIDE.get("model"):
         arm = f"worker_direct:{WORKER_MODEL_OVERRIDE['model']}"

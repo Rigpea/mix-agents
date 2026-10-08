@@ -1,0 +1,123 @@
+"""YAML-defined departments: pack loading, generic checks evidence (tools optional, mechanical findings authoritative), artefact
+evidence (required files/sections, placeholders), routing descriptions, artefact scoring."""
+import json
+import subprocess
+import textwrap
+from pathlib import Path
+
+import pytest
+import yaml
+
+from mix_agents.departments import DEPARTMENTS_DIR, department_descriptions, department_names, evidence_collector, load_department
+from mix_agents.departments.common import build_from_yaml, load_spec, make_prompt_fns
+from mix_agents.departments.common.evidence import check_artifacts, collect_artifact_evidence, collect_checks_evidence, run_tool
+from mix_agents.tools import Sandbox
+
+SPEC = {
+    "name": "_tmpdept", "description": "temporary test department", "evidence": "checks", "direct_build": True, "direct_task_class": "x",
+    "plan_rules": "This is a TEMP objective.", "worker_preface": "Read the checklist first.",
+    "roles": {"codex_builder": {"prompt": "You build.", "rubrics": ["checklists/a.md"]}, "_tmpdept.auditor": {"prompt": "You audit. End with VERDICT.", "rubrics": []}},
+    "tools": [{"name": "echo-ok", "argv": ["python", "-c", "print('fine')"]},
+              {"name": "fails", "argv": ["python", "-c", "import sys; print('bad'); sys.exit(2)"]},
+              {"name": "advisory-fail", "argv": ["python", "-c", "import sys; sys.exit(1)"], "advisory": True},
+              {"name": "missing-tool", "argv": ["definitely-not-a-program-xyz", "--version"]},
+              {"name": "gated", "argv": ["python", "-c", "print(1)"], "when_file": "nope.toml"}],
+    "artifacts": {"required_files": ["docs/spec.md"], "required_headings": {"docs/spec.md": ["Problem", "Acceptance criteria"]}, "min_words": 20},
+}
+
+
+@pytest.fixture
+def tmp_dept():
+    d = DEPARTMENTS_DIR / "_tmpdept"
+    (d / "rubrics" / "checklists").mkdir(parents=True, exist_ok=True)
+    (d / "rubrics" / "checklists" / "a.md").write_text("## Checklist A\n- MUST do X\n")
+    (d / "department.yaml").write_text(yaml.safe_dump(SPEC, sort_keys=False))
+    (d / "__init__.py").write_text("from pathlib import Path\nfrom mix_agents.departments.common import register_yaml_pack\nregister_yaml_pack(Path(__file__).resolve().parent)\n")
+    yield d
+    import shutil
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def _git_sandbox(tmp_path: Path) -> Sandbox:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitkeep").write_text("")
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    return Sandbox(root=tmp_path)
+
+
+class _Fleet:
+    def __init__(self, text):
+        class R:
+            calls = []
+            @staticmethod
+            def complete(cap, msgs, **kw):
+                R.calls.append((cap, kw.get("task_class")))
+                return type("X", (), {"content": text})(), None
+        self.router = R
+
+
+def test_yaml_pack_builds_a_department_with_prompts_rules_and_description(tmp_dept):
+    d = build_from_yaml(tmp_dept)
+    assert d.name == "_tmpdept" and d.evidence == "checks:_tmpdept" and d.direct_build and d.default_worker_role == "codex_builder"
+    assert d.prompt("codex_builder").startswith("You build.") and "MUST do X" in d.prompt("codex_builder")
+    assert "This is a TEMP objective." in d.prompt_fns["decompose"]("o", None, 4)
+    assert d.prompt_fns["worker"]({"title": "t", "prompt": "p"}, None, None, {}, None).startswith("Read the checklist first.")
+    rp = d.prompt_fns["review"]({"title": "t", "required_role": "codex_builder", "prompt": "p", "acceptance_criteria": ["a"]}, "out", 1,
+                                {"files_changed": ["x.py"], "tests_executed": 1, "tests_passed": 1, "tests_failed": 0, "audit_verdict": "PASS", "checks": [{"name": "echo-ok", "status": "pass"}]})
+    assert "_tmpdept audit: verdict=PASS" in rp and "Checks:" in rp
+    assert "_tmpdept" not in department_names() or load_department("_tmpdept").description == "temporary test department"
+    assert evidence_collector("checks:_tmpdept") is collect_checks_evidence and evidence_collector("artifact:x") is collect_artifact_evidence
+
+
+def test_run_tool_handles_pass_fail_advisory_missing_and_gated(tmp_path, tmp_dept):
+    spec = load_spec(tmp_dept)
+    results = {t["name"]: run_tool(tmp_path, t, changed=["a.py"]) for t in spec["tools"]}
+    assert results["echo-ok"]["status"] == "pass" and results["echo-ok"]["material"] is False
+    assert results["fails"]["status"] == "fail" and results["fails"]["material"] is True and "bad" in results["fails"]["output"]
+    assert results["advisory-fail"]["status"] == "fail" and results["advisory-fail"]["material"] is False
+    assert results["missing-tool"]["status"] == "skipped" and "not installed" in results["missing-tool"]["reason"]
+    assert results["gated"]["status"] == "skipped" and "absent" in results["gated"]["reason"]
+
+
+def test_checks_evidence_runs_tools_and_mechanical_failure_overrides_auditor(tmp_path, tmp_dept):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "a.py").write_text("A = 1\n")
+    fleet = _Fleet("all good\nVERDICT: PASS\nmaterial: 0, minor: 0")
+    ev = collect_checks_evidence(sb, {"id": "t1", "parent_id": "o1", "title": "a", "evidence_kind": "checks:_tmpdept"}, fleet)
+    assert ev["evidence_kind"] == "checks:_tmpdept" and {c["name"]: c["status"] for c in ev["checks"]}["fails"] == "fail"
+    assert ev["audit_verdict"] == "FAIL" and ev["audit_material"] >= 1 and "fails: exit 2" in ev["test_output"]
+    assert fleet.router.calls[-1] == ("dept.auditor", "_tmpdept_audit") and Path(ev["audit_path"]).exists()
+
+
+def test_artifact_checks_find_missing_files_sections_and_placeholders(tmp_path, tmp_dept):
+    spec = load_spec(tmp_dept)
+    assert [f["rule"] for f in check_artifacts(tmp_path, spec, [])] == ["required_file"]
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\nshort TODO\n")
+    rules = {f["rule"] for f in check_artifacts(tmp_path, spec, [])}
+    assert rules == {"required_heading", "min_words", "placeholder"}
+    (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + "word " * 30 + "\n\n## Acceptance criteria\n- Given x when y then z\n")
+    assert check_artifacts(tmp_path, spec, []) == []
+
+
+def test_artifact_evidence_through_the_collector(tmp_path, tmp_dept):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
+    fleet = _Fleet("fine\nVERDICT: PASS\nmaterial: 0, minor: 1")
+    ev = collect_artifact_evidence(sb, {"id": "t2", "parent_id": "o1", "title": "spec", "evidence_kind": "artifact:_tmpdept"}, fleet)
+    assert ev["evidence_kind"] == "artifact:_tmpdept" and ev["artifact_findings"] == [] and ev["audit_verdict"] == "PASS" and ev["audit_minor"] == 1
+
+
+def test_routing_descriptions_cover_every_department():
+    d = department_descriptions()
+    assert set(d) >= {"engineering", "design", "backend", "vcs"} and all(v for v in d.values())
+
+
+def test_bench_artifact_scoring(tmp_path, tmp_dept):
+    from mix_agents.bench.harness import BenchTask, score_artifact
+    task = BenchTask(id="x", category="c", capability="codex_builder", task_class="x", prompt="p", scoring="artifact", department="_tmpdept")
+    sb = Sandbox(root=tmp_path)
+    s0, d0 = score_artifact(sb, task)
+    assert s0 < 1.0 and "required_file" in d0
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# S\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
+    assert score_artifact(sb, task) == (1.0, "artefacts ok")

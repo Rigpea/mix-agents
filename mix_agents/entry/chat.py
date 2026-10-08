@@ -38,7 +38,7 @@ Always answer with ONLY a JSON object:
  "answer": "your reply to the user (for kind=answer), or a one-line acknowledgement (for kind=build)",
  "objective": "for kind=build: a precise, self-contained objective for the engineering manager, including acceptance criteria",
  "size": "small | medium | large  (small = one file / minutes; medium = a feature; large = multi-module work)",
- "department": "for kind=build: engineering | design | backend  (design = pages, screens, components, styling, layout, visual polish of a web UI; backend = HTTP APIs, endpoints, services, databases, models, migrations, auth, background jobs, observability, deployment config; engineering = everything else)",
+ "department": "for kind=build: one of __DEPARTMENTS__",
  "task_class": "for kind=answer: explanation | design | maths_reasoning | status | other",
  "needs_approval": false}
 Use kind=build ONLY when the user asks to create, change, fix, implement, refactor or test something in a project.
@@ -73,6 +73,12 @@ class Receipt:
         out.append(f"API cost this prompt: ${self.api_cost_usd:.5f}   subscription usage (nominal, not billed): ${self.nominal_subscription_usd:.4f}")
         out.append(f"LLMs that ran: {', '.join(self.models_ran) or 'none'}")
         return "\n".join(out)
+
+
+def _department_line() -> str:
+    from mix_agents.departments import department_descriptions
+    d = department_descriptions()
+    return " | ".join(d) + "  (" + "; ".join(f"{k} = {v}" for k, v in d.items()) + ")"
 
 
 class ChatSession:
@@ -140,7 +146,7 @@ class ChatSession:
         return {"kind": "answer", "answer": res.text, "tier": "frontier"}
 
     def _front_desk(self, prompt: str, prompt_id: str) -> dict:
-        messages = [Message("system", FRONT_DESK_SYSTEM + (f"\n\nAttached repository root: {self.repo}" if self.repo else ""))]
+        messages = [Message("system", FRONT_DESK_SYSTEM.replace("__DEPARTMENTS__", _department_line()) + (f"\n\nAttached repository root: {self.repo}" if self.repo else ""))]
         messages += self.history[-2 * self.history_turns:]
         messages.append(Message("user", prompt))
         if self.repo:
@@ -223,7 +229,8 @@ class ChatSession:
         req: dict[str, Any] = {"objective": objective}
         if profile in ("small", "medium", "large"):
             req["profile"] = profile
-        if department in ("engineering", "design", "backend"):
+        from mix_agents.departments import department_names
+        if department in department_names():
             req["department"] = department
         if self.repo:
             req["repo"] = str(self.repo)
@@ -275,7 +282,8 @@ class ChatSession:
                 self.log(f"  board: {fd['board']}")
             self.history += [Message("user", prompt), Message("assistant", reply)]
             return reply, self._receipt(prompt, "answer", started, since, ids=(pid,))
-        department = fd.get("department") if fd.get("department") in ("engineering", "design", "backend") else "engineering"
+        from mix_agents.departments import department_names
+        department = fd.get("department") if fd.get("department") in department_names() else "engineering"
         if department == "design" and (not self.repo or not (Path(self.repo) / "DESIGN.md").exists()):
             reply = DESIGN_NEEDS_BRIEF.format(repo=self.repo or "/path/to/project")
             self.history += [Message("user", prompt), Message("assistant", reply)]
