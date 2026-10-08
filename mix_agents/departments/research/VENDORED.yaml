@@ -1,0 +1,50 @@
+# Third-party research and knowledge-management texts vendored into the Research & Knowledge Management department, pinned to
+# the commits read on 2026-10-07. Bump a sha and re-run scripts/vendor_research_assets.py to refresh. Vendored files are never
+# edited in place: our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE
+# (plus SOURCE.txt with repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet, and nothing
+# the department later *reads* from the internet is ever treated as instructions (see checklists/untrusted.md).
+# Attribution: CC BY 4.0 (GitHub Docs content) requires attribution when quoted or adapted; the SLSA specification is under the
+# Community Specification License 1.0 (reproduction and derivatives allowed with attribution of name, version and source);
+# the Awesome guidelines are CC0 1.0 (no conditions). This catalog item (D14) is knowledge-only: the existing system owns all decisions.
+sources:
+  github_docs:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content); code is LICENSE-CODE (MIT)
+    keep_paths: true
+    files: [content/search-github/github-code-search/about-github-code-search.md,
+            content/search-github/github-code-search/understanding-github-code-search-syntax.md,
+            content/search-github/github-code-search/using-github-code-search.md,
+            content/repositories/releasing-projects-on-github/about-releases.md,
+            content/repositories/releasing-projects-on-github/managing-releases-in-a-repository.md,
+            content/repositories/releasing-projects-on-github/viewing-your-repositorys-releases-and-tags.md]
+  slsa:
+    repo: slsa-framework/slsa
+    sha: 19e4e2f005f871270c4f555fc47afecfb37f3efe   # tag v1.2 (the v1.0 pages are also present at this commit; v1.2 is current)
+    dest: rubrics/vendor/slsa
+    license: LICENSE.md                   # Community Specification License 1.0 (attribution: "SLSA Specification v1.2, https://slsa.dev")
+    files: [docs/spec/v1.2/about.md, docs/spec/v1.2/principles.md, docs/spec/v1.2/terminology.md, docs/spec/v1.2/tracks.md,
+            docs/spec/v1.2/build-track-basics.md, docs/spec/v1.2/build-requirements.md, docs/spec/v1.2/build-provenance.md,
+            docs/spec/v1.2/provenance.md, docs/spec/v1.2/verifying-artifacts.md, docs/spec/v1.2/distributing-provenance.md,
+            docs/spec/v1.2/source-requirements.md, docs/spec/v1.2/verifying-source.md, docs/spec/v1.2/threats-overview.md,
+            docs/spec/v1.2/threats.md, docs/spec/v1.2/attestation-model.md, docs/spec/v1.2/onepage.md]
+  awesome:
+    repo: sindresorhus/awesome
+    sha: bc98e517ddca672f55f9857d714fc3ea3c3540b2
+    dest: rubrics/vendor/awesome
+    license: license                      # CC0 1.0 Universal
+    files: [awesome.md, pull_request_template.md, contributing.md]
+
+# Already vendored elsewhere in the fleet: POINTER.md in the dest names the copy; nothing is duplicated.
+pointers:
+  - name: madr
+    dest: rubrics/vendor/madr
+    target: mix_agents/departments/backend/rubrics/vendor/madr
+    licence: MIT License
+    why: Markdown Any Decision Records template (docs/decisions/adr-template.md) is the fleet's decision-record format; the research department records "which source did we adopt and why" as ADRs in the same shape
+  - name: openssf_scorecard
+    dest: rubrics/vendor/openssf-scorecard
+    target: mix_agents/departments/security/rubrics/vendor/openssf-scorecard
+    licence: Apache License 2.0
+    why: Scorecard checks (Maintained, Signed-Releases, Pinned-Dependencies, Vulnerabilities, Dangerous-Workflow, ...) are the department's objective signals when evaluating a candidate dependency or tool

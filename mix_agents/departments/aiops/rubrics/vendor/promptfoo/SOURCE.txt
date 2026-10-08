@@ -1,0 +1,4 @@
+promptfoo
+repo: https://github.com/promptfoo/promptfoo
+commit: 2dbf3ecc75966e6d924c2c9dde5bcbd5c0cd2d2f
+licence: see LICENSE in this directory

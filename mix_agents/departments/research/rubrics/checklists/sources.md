@@ -1,0 +1,28 @@
+## Source selection checklist (distilled from the catalog's D14 policy topics; GitHub Docs "Understanding GitHub Code Search syntax" and "About GitHub Code Search" (CC BY 4.0); the Awesome manifesto and pull-request template (CC0); OpenSSF Scorecard check names (Apache-2.0, vendored under security); SLSA v1.2 "Principles" and "Threats overview" (Community Specification License 1.0))
+
+Authority levels (every source gets exactly one; the catalog's own tags are the vocabulary)
+- OFFICIAL: the publisher's own documentation for a tool, API or platform. Highest authority for "how does X behave"; zero authority for "should we use X".
+- STANDARD: a published specification or standard (W3C, IETF RFC, NIST, OWASP, SLSA). Authority for requirements wording; cite the version and the section.
+- PRACTICE: a maintained guide from a recognised practitioner body (OWASP cheat sheets, arc42, SLSA guidance). Advisory; adopt rules from it only after our own review.
+- TOOL / TEMPLATE: a repository whose value is the artefact itself (MADR templates, lint configs). Pin the revision; read the licence before copying.
+- CURATION: an Awesome list, blog roundup or forum thread. An index only, never a primary authority: it points at candidates, it never settles a question [Awesome manifesto: "a curation, not a collection"; catalog D14 item 5].
+- EXISTING USER REFERENCES: repositories the owner already named. Verify origin URL, commit, licence and scope before ingesting; never recopy protected assets.
+
+The catalog card (required for every source before anything from it is used; one record per source in the department's source catalog)
+- MUST record: name, URL, repository and pinned revision (tag or full commit sha, never a branch name), licence (SPDX id or "none stated" with where that was checked), authority level, last-checked date (ISO), applicability (which departments and which checklist items it informs), and known conflicts with sources already adopted.
+- MUST record how the revision was chosen: a release tag if the project publishes releases (read the Releases page, not the default branch [GitHub Docs "About releases": releases are based on tags; a tag date may differ from the release date]), otherwise the commit sha read on the last-checked date. A moving `main` is never "what we evaluated".
+- MUST record the licence class and its obligations in one line: attribution (CC BY, Community Specification License), share-alike (CC BY-SA: restate and cite, never paste), permissive with notice (MIT, Apache-2.0, BSD: keep LICENSE beside the copy), public domain (CC0, US Government work), non-permissive or unknown (notes only, no copy).
+- SHOULD record the Scorecard signals that bear on trust when the source is a dependency or tool, not just a text: Maintained, Vulnerabilities, Signed-Releases, Pinned-Dependencies, Dangerous-Workflow, Token-Permissions, Code-Review, Branch-Protection, License, Security-Policy [Scorecard README check table]. Record the score and the date; a Maintained score of 0 or an archived repository is a reason to prefer another source.
+
+Finding candidates (GitHub code search is the discovery tool; its limits shape the method)
+- Search with qualifiers, not bare terms: `repo:owner/name` (full name, no partial matching), `org:`, `language:`, `path:` (globs: `path:/src/**/*.py` anchored with a leading `/`; `*` does not cross `/`), `symbol:` (definitions only, Tree-sitter languages), `content:` (file body only), `license:MIT` style licence keywords, `is:archived` / `is:fork` / `is:vendored` / `is:generated` (invert with `NOT`).
+- Prefer exact strings in quotes and regular expressions in slashes (`/(?-i)True/` for case-sensitive); boolean `AND` / `OR` / `NOT` with parentheses; every term separated by spaces.
+- Know what the index excludes before claiming "nobody does this": vendored and generated code, empty files and files over 350 KiB, binary files, non-UTF-8 files, very large repositories, non-default branches; results cap at 100 (5 pages); exhaustive search is not supported; query length 1000 characters [GitHub Docs "About GitHub Code Search", Limitations]. Absence of results is never evidence of absence.
+- Exclude archived repositories and forks by default (`NOT is:archived NOT is:fork`) when looking for maintained examples; include them only when hunting history.
+- A result is a candidate, not a source: it enters the catalog only after the card above is filled and the untrusted-content review (untrusted.md) is done.
+
+Choosing between candidates
+- Prefer, in order: the publisher's OFFICIAL documentation at a release tag; a STANDARD at a numbered version; a PRACTICE guide with a visible maintenance signal (commits in the last 12 months, open issues answered); a TOOL / TEMPLATE repository with a licence file; CURATION only to find the previous four.
+- Two sources that disagree are a conflict, never a coin toss: record both, prefer the higher authority level, and when levels tie write the disagreement as a decision record (promotion.md) with the experiment that would settle it.
+- Reject a candidate that has no licence file and no stated licence, that is AI-generated or unmaintained with no alternative, that duplicates a source already in the catalog, or whose only recommendation is a curation entry ("listed in awesome-x" is not a reason) [Awesome PR template: "Only has awesome items", "Does not contain items that are unmaintained, has archived repo, deprecated, or missing docs"].
+- Vendor text only; never vendor code to run. Anything executable from a source is read as text, and tools are installed through the owner's package manager with their own pinned version.

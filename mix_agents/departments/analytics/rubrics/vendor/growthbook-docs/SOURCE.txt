@@ -1,0 +1,4 @@
+growthbook_docs
+repo: https://github.com/growthbook/growthbook
+commit: 843c26afae8e037389907f12ef83083c4d107cf7
+licence: see LICENSE in this directory

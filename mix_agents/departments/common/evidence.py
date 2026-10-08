@@ -149,6 +149,10 @@ def collect_artifact_evidence(sb, task: dict, fleet, *, all_pages: bool = False,
     findings = check_artifacts(root, spec, changed)
     ev["artifact_findings"] = findings
     mech = [f"{f['file']}{':' + str(f['line']) if f.get('line') else ''} {f['rule']}: {f['message']}" for f in findings if f["severity"] == "material"]
+    # An artefact department may also list tools (e.g. delivery's task-table checker); they run exactly as in a checks department.
+    results = [run_tool(root, t, changed=changed) for t in (spec.get("tools") or [])]
+    ev["checks"] = [{k: v for k, v in r.items() if k != "output"} | {"output_tail": (r.get("output") or "")[-600:]} for r in results]
+    mech += [f"{r['name']}: exit {r.get('exit')} {r.get('output', '')[-300:]}" for r in results if r.get("material")]
     return _audit_and_finish(ev, name, spec, root, task, task_id, out_dir, changed, mech, extra_context=None, fleet=fleet)
 
 

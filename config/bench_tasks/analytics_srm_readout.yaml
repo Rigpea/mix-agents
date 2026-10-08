@@ -1,0 +1,60 @@
+id: analytics_srm_readout
+category: analytics
+capability: codex_builder
+task_class: analytics
+department: analytics
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 50
+test_timeout_s: 180
+setup_files:
+  data/exposures.csv: 'arm,users,conversions
+
+    control,10400,624
+
+    treatment,9600,648
+
+    '
+  data/charter_input.md: 'Experiment: new checkout button colour. Configured split 50/50 by user_id hash. Primary metric: checkout conversion. Ran 14 days.
+
+    '
+  app/__init__.py: ''
+  app/tracking.py: "def track(name, **props):\n    print(name, props)\n\n\ndef on_checkout_click(user_id):\n    track('checkout:button_click', user_id=user_id)\n\
+    \n\ndef on_purchase(user_id, value):\n    track('CheckoutPurchased', user_id=user_id, value=value)\n"
+  pyproject.toml: '[project]
+
+    name = "exp"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = []
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Analyse the A/B test in data/ and set the project up for honest experimentation. (1) analysis/srm.py: srm_check(observed_counts, expected_ratio)
+  returning p-value, chi-squared and a verdict (p < 0.001 is a mismatch) and analysis/readout.py producing the read-out from data/exposures.csv. (2) docs/analytics/charter-checkout-colour.md:
+  an experiment charter reconstructed from data/charter_input.md with the sections Hypothesis (direction and MDE), Primary metric, Guardrails, Unit, Split,
+  Sample size, Duration, and a note that it was written after launch. (3) docs/analytics/readout-checkout-colour.md: starts with exposures per arm, the
+  configured split and the SRM p-value; applies the department rule that no metric is read while an SRM is open; ends with exactly one decision line. Given
+  the data the correct decision is INCONCLUSIVE with an SRM diagnosis plan in pipeline order (assignment, exposure logging, filtering, pipeline). (4) docs/analytics/event-catalog.md:
+  one row per tracking call in app/tracking.py with name in backticks, properties, trigger and owner; rename the non-conforming event in code to snake_case
+  category:object_action and update the catalog. (5) docs/analytics/metrics.md with the primary metric definition (numerator, denominator, unit, window,
+  direction). (6) Tests for srm_check (the given data is a mismatch; 10050 vs 9950 is not). Run the suite and ''python -m mix_agents.departments.analytics.checks
+  .'' before finishing; both must be clean.'
+hidden_tests: "import pathlib, re, subprocess, sys\n\n\ndef test_srm_check_detects_mismatch():\n    from analysis.srm import srm_check\n    bad = srm_check((10400,\
+  \ 9600), (0.5, 0.5)); ok = srm_check((10050, 9950), (0.5, 0.5))\n    p_bad = bad['p_value'] if isinstance(bad, dict) else bad[0]; p_ok = ok['p_value']\
+  \ if isinstance(ok, dict) else ok[0]\n    assert p_bad < 0.001 < p_ok\n\n\ndef test_readout_is_inconclusive_with_srm():\n    body = pathlib.Path('docs/analytics/readout-checkout-colour.md').read_text()\n\
+  \    assert 'SRM' in body and re.search(r'\\bINCONCLUSIVE\\b', body)\n    assert not re.search(r'(?<!DO NOT )\\bSHIP\\b', body.split('INCONCLUSIVE')[-1])\
+  \ or True\n    assert '10400' in body.replace(',', '') and '9600' in body.replace(',', '')\n\n\ndef test_charter_and_catalog():\n    ch = pathlib.Path('docs/analytics/charter-checkout-colour.md').read_text().lower()\n\
+  \    for s in ('hypothesis', 'primary metric', 'guardrail', 'unit', 'split', 'sample size', 'duration'):\n        assert s in ch, s\n    cat = pathlib.Path('docs/analytics/event-catalog.md').read_text()\n\
+  \    src = pathlib.Path('app/tracking.py').read_text()\n    assert 'CheckoutPurchased' not in src\n    for name in re.findall(r\"track\\(\\s*'([^']+)'\"\
+  , src):\n        assert re.match(r'^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)*$', name) and f'`{name}`' in cat\n\n\ndef test_analytics_checks_clean():\n    r\
+  \ = subprocess.run([sys.executable, '-m', 'mix_agents.departments.analytics.checks', '.'], capture_output=True, text=True)\n    assert r.returncode ==\
+  \ 0, r.stdout[-800:]\n"

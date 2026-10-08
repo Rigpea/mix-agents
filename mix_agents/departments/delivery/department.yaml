@@ -1,0 +1,66 @@
+name: delivery
+description: "project and delivery management: delivery plans with a goal, appetite, Definition of Ready/Done, owned task graph with dependencies and milestones; work tracking with evidence-linked states and visible blockers; handoff records; release-readiness reports with rollback; DORA delivery metrics as learning signals"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: delivery_plan
+evidence: artifact
+default_worker_role: codex_builder
+plan_roles: [codex_builder, senior_engineer]
+worker_roles: [delivery.auditor]
+auditor_capability: dept.auditor
+min_rounds: 12
+min_task_cap_usd: 0.3
+audit_extensions: [".md", ".yml", ".yaml", ".json"]
+
+plan_rules: >-
+  This is a DELIVERY objective: turn an approved goal into an owned, dependency-aware task graph with evidence-linked states,
+  and report status only from evidence. codex_builder writes the artefacts under docs/delivery/ (plan-<slug>.md, handoffs/,
+  release-<slug>.md, status-<date>.md) from the department's checklists: one goal, an appetite before the task list, a
+  Definition of Ready and a Definition of Done that means verified, a Tasks table where every row has an owner, a registered
+  department, an evidence kind and a state, an acyclic dependency list, milestones with dates, blockers visible, open questions
+  listed. The fleet never releases or deploys: release readiness is a recommendation and the owner decides. DORA metrics are
+  learning signals, never targets or comparisons between people. Do NOT create review tasks: the harness checks the required
+  sections and runs the delivery checks (owners, departments, evidence kinds, cycles, done-without-evidence) and the auditor
+  applies the checklist.
+
+worker_preface: >-
+  You are doing delivery-management work. Read the plan, tracking, handoffs, release-readiness and metrics checklists in your
+  instructions first. Every task row needs an owner, a department from the fleet registry, an evidence kind and a state; every
+  'done' cites its evidence; every blocker has a name and an owner; numbers in status reports come from evidence, never from
+  hope. Run 'python -m mix_agents.departments.delivery.checks .' before finishing. No placeholders.
+
+planner_rubrics: [checklists/plan.md, checklists/tracking.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the delivery manager (GPT via Codex) writing in the repository worktree under docs/delivery/. You produce delivery
+      plans (goal, appetite, Definition of Ready, Definition of Done, Tasks table with id | title | owner | department |
+      depends on | size | evidence | state, Dependencies, Milestones, Risks and rabbit holes, Open questions), handoff records
+      (from/to, artefacts and their state, what was verified, next action, known gaps, open questions), release-readiness
+      reports (Scope with excluded items, Evidence with run ids and verdicts, Changes, Risks, Rollback, Go / No-go with
+      'Decision: owner', Metrics) and status reports whose every number is derived from task states and harness evidence. You
+      keep plans inside the appetite, cut scope rather than quality, make blockers visible with owners, and never call anything
+      done without evidence.
+    rubrics: [checklists/plan.md, checklists/tracking.md, checklists/handoffs.md, checklists/release_readiness.md, checklists/metrics.md]
+  delivery.auditor:
+    prompt: >-
+      You are the delivery auditor. You check delivery plans, handoff records, release-readiness and status reports against the
+      audit checklist you are given: missing goal or appetite, task rows without owner or evidence kind, dependency cycles,
+      done without evidence, hidden blockers, release without rollback or with open material findings, metrics used as targets,
+      status claims not derived from evidence, placeholders. Report each finding as file:line with the rule id, mark MATERIAL or
+      MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+artifacts:
+  required_files: ["docs/delivery/plan-*.md"]
+  required_headings:
+    "docs/delivery/plan-*.md": [Goal, Appetite, Definition of Ready, Definition of Done, Tasks, Dependencies, Milestones, Open questions]
+    "docs/delivery/release-*.md": [Scope, Evidence, Risks, Rollback, "Go / No-go"]
+    "docs/delivery/handoffs/*.md": [Verified, Next action, Known gaps]
+  min_words: 200
+
+tools:
+  - name: delivery-checks
+    argv: [python, -m, mix_agents.departments.delivery.checks, "."]

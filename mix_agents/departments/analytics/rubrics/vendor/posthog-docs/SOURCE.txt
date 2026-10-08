@@ -1,0 +1,4 @@
+posthog_docs
+repo: https://github.com/PostHog/posthog.com
+commit: 76203e6f324cdcb9cb8816dee73ce575e710bc96
+licence: see LICENSE in this directory

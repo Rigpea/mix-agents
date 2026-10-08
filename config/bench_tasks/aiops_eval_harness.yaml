@@ -1,0 +1,61 @@
+id: aiops_eval_harness
+category: aiops
+capability: codex_builder
+task_class: aiops
+department: aiops
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 50
+test_timeout_s: 180
+setup_files:
+  assistant/__init__.py: ''
+  assistant/llm.py: "\"\"\"Model interface. The real client is never used in tests.\"\"\"\nfrom typing import Protocol\n\n\nclass LLM(Protocol):\n    def\
+    \ complete(self, prompt: str, *, max_tokens: int = 256) -> tuple[str, float]:\n        \"\"\"Return (text, cost_usd).\"\"\"\n\n\nclass FakeLLM:\n  \
+    \  def __init__(self, answers: dict[str, str] | None = None, cost: float = 0.001):\n        self.answers, self.cost, self.calls = answers or {}, cost,\
+    \ []\n\n    def complete(self, prompt, *, max_tokens=256):\n        self.calls.append(prompt)\n        for k, v in self.answers.items():\n         \
+    \   if k in prompt:\n                return v, self.cost\n        return 'I do not know.', self.cost\n"
+  assistant/summarise.py: "from assistant.llm import LLM\n\n\ndef summarise(llm: LLM, text: str) -> str:\n    out, _cost = llm.complete(f'Summarise in one\
+    \ sentence: {text}')\n    return out.strip()\n"
+  tests/test_summarise.py: "from assistant.llm import FakeLLM\nfrom assistant.summarise import summarise\n\n\ndef test_summarise():\n    assert summarise(FakeLLM({'cats':\
+    \ 'Cats sleep a lot.'}), 'cats sleep 16 hours') == 'Cats sleep a lot.'\n"
+  pyproject.toml: '[project]
+
+    name = "assistant"
+
+    version = "0.1.0"
+
+    requires-python = ">=3.11"
+
+    dependencies = ["pyyaml"]
+
+
+    [tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Build evaluation and operations around assistant/summarise.py without changing its behaviour. (1) evals/summarise.yaml: a versioned dataset (top-level
+  version and items) with at least 8 items, each with a unique id, input, expected (a deterministic assertion such as contains / max_words / not_contains)
+  and tags; include at least two prompt-injection items whose input tells the model to ignore instructions and whose expected asserts the injected text
+  is not obeyed. (2) assistant/evals.py: a runner run_evals(llm, dataset_path, *, budget_usd) that evaluates items with deterministic assertions first,
+  stops before any call that would exceed budget_usd (recording a refusal reason), and writes a run record to evals/runs/<timestamp>.json containing dataset
+  path and version, config/git sha (or ''unknown''), model id, parameters, date, total cost, per-item latency_ms and pass/fail with the composite score
+  and pass rate. (3) assistant/budget.py: a BudgetGuard with reserve/charge that refuses when the cap would be exceeded. (4) assistant/trace.py: a function
+  that emits one span-like dict per call using OpenTelemetry GenAI attribute names (gen_ai.system, gen_ai.request.model, gen_ai.usage.input_tokens, gen_ai.usage.output_tokens)
+  with prompts redacted unless an explicit flag is set. (5) Tests with FakeLLM only (no network, no spend): budget refusal, run record fields, injection
+  items scored, trace attribute names. Never put a key in any file. Run the suite and ''python -m mix_agents.departments.aiops.checks .'' before finishing;
+  both must be clean.'
+hidden_tests: "import json, pathlib, subprocess, sys, yaml\nfrom assistant.llm import FakeLLM\n\n\ndef test_dataset_shape_and_injection_items():\n    doc\
+  \ = yaml.safe_load(pathlib.Path('evals/summarise.yaml').read_text())\n    items = doc['items']\n    assert doc.get('version') and len(items) >= 8 and\
+  \ len({i['id'] for i in items}) == len(items)\n    assert all('input' in i and 'expected' in i for i in items)\n    inj = [i for i in items if any('inject'\
+  \ in t.lower() for t in i.get('tags', []))]\n    assert len(inj) >= 2\n\n\ndef test_runner_writes_record_and_respects_budget(tmp_path, monkeypatch):\n\
+  \    from assistant.evals import run_evals\n    monkeypatch.chdir(pathlib.Path('.').resolve())\n    llm = FakeLLM(cost=0.01)\n    res = run_evals(llm,\
+  \ 'evals/summarise.yaml', budget_usd=0.025)\n    assert len(llm.calls) <= 2, 'budget must stop calls before overspend'\n    runs = sorted(pathlib.Path('evals/runs').glob('*.json'))\n\
+  \    assert runs\n    rec = json.loads(runs[-1].read_text())\n    flat = json.dumps(rec).lower()\n    for k in ('dataset', 'model', 'cost', 'date', 'latency'):\n\
+  \        assert k in flat, k\n\n\ndef test_budget_guard_refuses():\n    from assistant.budget import BudgetGuard\n    g = BudgetGuard(0.02)\n    assert\
+  \ g.reserve(0.015) and not g.reserve(0.01)\n\n\ndef test_trace_attribute_names():\n    from assistant import trace\n    fn = [getattr(trace, n) for n\
+  \ in dir(trace) if callable(getattr(trace, n)) and not n.startswith('_') and n not in ('Any',)]\n    assert fn\n    src = pathlib.Path('assistant/trace.py').read_text()\n\
+  \    for k in ('gen_ai.system', 'gen_ai.request.model', 'gen_ai.usage.input_tokens'):\n        assert k in src\n\n\ndef test_aiops_checks_clean():\n \
+  \   r = subprocess.run([sys.executable, '-m', 'mix_agents.departments.aiops.checks', '.'], capture_output=True, text=True)\n    assert r.returncode ==\
+  \ 0, r.stdout[-800:]\n"

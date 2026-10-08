@@ -1,0 +1,56 @@
+name: analytics
+description: "product analytics and experimentation: event taxonomy and tracking plans, metric definitions, A/B test charters and power, sample-ratio-mismatch (SRM) checks, experiment read-outs and ship decisions, analytics privacy and consent"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: analytics
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, senior_engineer]
+worker_roles: [analytics.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+audit_extensions: [".py", ".md", ".yml", ".yaml", ".json", ".csv", ".sql"]
+
+plan_rules: >-
+  This is an ANALYTICS / EXPERIMENTATION objective: measure honestly and decide from evidence. codex_builder (GPT via
+  Codex, in the worktree) is the default implementer: an event catalog (docs/analytics/event-catalog.md; names
+  category:object_action in snake_case, properties, trigger, owner), metric definitions with numerator, denominator, unit
+  and direction, an experiment charter before any launch (hypothesis with direction and minimum detectable effect, one
+  primary metric, guardrails, unit, split, sample size and duration), an SRM check (chi-squared on exposures vs configured
+  split, p < 0.001 blocks) run before any metric is read, and a read-out whose decision is exactly SHIP, DO NOT SHIP or
+  INCONCLUSIVE. The harness runs the tests and the analytics checks (srm_check on read-outs, catalog coverage of tracking
+  calls, charter sections) and the auditor applies the checklists. Do NOT create review tasks.
+
+worker_preface: >-
+  You are doing analytics and experimentation work. Read the events, experiments, metrics, analysis and privacy checklists
+  in your instructions first. Charter before launch, SRM before metrics, no peeking unless the charter declares a sequential
+  method, decision is SHIP / DO NOT SHIP / INCONCLUSIVE and nothing else. Run the suite and
+  'python -m mix_agents.departments.analytics.checks .' before finishing.
+
+planner_rubrics: [checklists/experiments.md, checklists/metrics.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the analytics and experimentation engineer (GPT via Codex) working directly in the repository worktree. You
+      write tracking plans and event catalogs, metric definitions, experiment charters (hypothesis, primary metric, MDE,
+      power 80%, at least one full week, guardrails with breach rules, unit and hashing attribute, split), analysis code
+      with an SRM check (chi-squared, p < 0.001 blocks any metric read-out), confidence intervals, multiple-comparison
+      correction across goal metrics, and read-outs that start with exposures per arm, configured split and SRM p-value and
+      end with exactly one of SHIP, DO NOT SHIP, INCONCLUSIVE. You never show a metric while SRM is open, never identify
+      users before consent where required, and never put an admin key in client code.
+    rubrics: [checklists/events.md, checklists/experiments.md, checklists/metrics.md, checklists/analysis.md, checklists/privacy.md]
+  analytics.auditor:
+    prompt: >-
+      You are the analytics auditor. You check a diff and the artefacts against the audit checklist you are given: a
+      confident SHIP or DO NOT SHIP with an open SRM, a read-out without an SRM line, a metric without a definition,
+      tracking calls not in the catalog, a charter missing after a launch, peeking under a fixed-horizon test, identity
+      before consent. Report each finding as file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS
+      or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: analytics-checks
+    argv: [python, -m, mix_agents.departments.analytics.checks, "."]

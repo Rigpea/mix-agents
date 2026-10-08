@@ -1,0 +1,4 @@
+scrum_guide_2020
+url: https://scrumguides.org/scrum-guide.html
+fetched: 2026-10-07
+licence: see LICENSE in this directory

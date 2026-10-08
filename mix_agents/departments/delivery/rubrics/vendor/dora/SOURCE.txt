@@ -1,0 +1,4 @@
+dora_dev
+repo: https://github.com/dora-team/dora.dev
+commit: b14ae080c350ca7ff449889621a970e959203bd5
+licence: see LICENSE in this directory

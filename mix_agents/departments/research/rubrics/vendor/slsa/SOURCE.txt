@@ -1,0 +1,4 @@
+slsa
+repo: https://github.com/slsa-framework/slsa
+commit: 19e4e2f005f871270c4f555fc47afecfb37f3efe
+licence: see LICENSE in this directory

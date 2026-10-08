@@ -1,0 +1,26 @@
+id: delivery_plan_csv_export
+category: delivery
+capability: codex_builder
+task_class: delivery_plan
+department: delivery
+scoring: artifact
+profile: small
+max_rounds: 12
+direct_max_turns: 35
+required_files:
+- docs/delivery/plan-csv-export.md
+- docs/delivery/handoffs/csv-export-1.md
+- docs/delivery/release-csv-export.md
+prompt: 'Write the delivery artefacts for the feature ''CSV export of monthly reports'' in a small FastAPI + PostgreSQL product (owner: the product owner;
+  departments available in the fleet registry: product, architecture, backend, database, api, qa, security, docs, devops, sre, delivery, vcs). Appetite:
+  two weeks of one builder plus reviews. Produce: (1) docs/delivery/plan-csv-export.md with the department''s required sections: Goal (one outcome and the
+  artefact that proves it), Appetite (and what is cut first), Definition of Ready, Definition of Done (done means verified by harness evidence and a recorded
+  verdict), Tasks as a markdown table with columns id | title | owner | department | depends on | size | evidence | state (at least eight tasks across at
+  least four departments, every row with an owner, a registered department name in lower case, an evidence kind such as checks:backend or artifact:product,
+  and a state from ready/in_progress/blocked/in_review/done/dropped; at least one task blocked with a named blocker in the text; at least one done task
+  citing its evidence), Dependencies as an acyclic list of ''A -> B (why)'', Milestones with dates, Risks and rabbit holes, Open questions with owners;
+  (2) docs/delivery/handoffs/csv-export-1.md: the handoff from backend to qa for the export endpoint with sections From/To, Artefacts, Verified, Next action,
+  Known gaps, Open questions; (3) docs/delivery/release-csv-export.md: a release-readiness report with Scope (included and Excluded), Evidence (run ids,
+  verdicts, checks), Changes since last release, Risks, Rollback (concrete steps), Go / No-go ending with ''Decision: owner'', Metrics (DORA figures this
+  release contributes to, as learning signals). No placeholders or TODOs. Run ''python -m mix_agents.departments.delivery.checks .'' before finishing; it
+  must be clean.'

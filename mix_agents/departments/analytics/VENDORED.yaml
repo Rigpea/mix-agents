@@ -1,0 +1,56 @@
+# Third-party analytics and experimentation knowledge vendored into the Analytics & Experimentation department (D16), pinned to
+# the commits read on 2026-10-07. Bump a sha and re-run scripts/vendor_analytics_assets.py to refresh. Vendored files are never
+# edited in place: our own distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE
+# (plus SOURCE.txt with repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+#
+# Licence decisions (read from the LICENSE files at the pinned commits):
+# - growthbook/growthbook: root LICENSE = "MIT Expat" for everything OUTSIDE packages/back-end/src/enterprise,
+#   packages/front-end/enterprise and packages/shared/src/enterprise (those three are the GrowthBook Enterprise License).
+#   The docs/ tree is outside those directories -> MIT. Only docs/ pages are vendored; no code, no enterprise directories.
+# - PostHog/posthog.com: root LICENSE grants MIT terms for the /contents/ folder only (the rest of the site is "please do not
+#   duplicate"). Only contents/docs/ pages are vendored.
+sources:
+  growthbook_docs:
+    repo: growthbook/growthbook
+    sha: 843c26afae8e037389907f12ef83083c4d107cf7
+    dest: rubrics/vendor/growthbook-docs
+    license: LICENSE                      # root LICENSE: MIT Expat outside the three enterprise directories (docs/ is outside)
+    keep_paths: true
+    files: [docs/experiments.mdx,
+            docs/using/fundamentals.mdx, docs/using/experimenting.mdx, docs/using/experimentation-best-practices.mdx,
+            docs/using/experimentation-problems.mdx, docs/using/product-development.mdx, docs/using/programs.mdx,
+            docs/statistics/overview.mdx, docs/statistics/details.mdx, docs/statistics/sequential.mdx, docs/statistics/power.mdx,
+            docs/statistics/multiple-corrections.mdx, docs/statistics/cuped.mdx, docs/statistics/aggregation.mdx,
+            docs/statistics/post-stratification.mdx, docs/statistics/quantile.mdx,
+            docs/kb/experiments/aa-tests.mdx, docs/kb/experiments/carryover-bias.mdx, docs/kb/experiments/holdouts.mdx,
+            docs/kb/experiments/troubleshooting-experiments.mdx,
+            docs/app/experiment-configuration.mdx, docs/app/experiment-results.mdx, docs/app/experiment-decisions.mdx,
+            docs/app/metrics.mdx, docs/app/metrics/examples.mdx, docs/features/basics.mdx, docs/features/safe-rollouts.mdx]
+  posthog_docs:
+    repo: PostHog/posthog.com
+    sha: 76203e6f324cdcb9cb8816dee73ce575e710bc96
+    dest: rubrics/vendor/posthog-docs
+    license: LICENSE                      # MIT terms for the /contents/ folder (see the LICENSE text); only contents/docs pages are vendored
+    keep_paths: true
+    files: [contents/docs/product-analytics/index.mdx, contents/docs/product-analytics/capture-events.mdx,
+            contents/docs/product-analytics/best-practices.mdx, contents/docs/data/events.mdx, contents/docs/data/persons.mdx,
+            contents/docs/data/anonymous-vs-identified-events.mdx, contents/docs/data/events-retention.mdx,
+            contents/docs/getting-started/send-events.mdx, contents/docs/getting-started/identify-users.mdx,
+            contents/docs/experiments/index.mdx, contents/docs/experiments/creating-an-experiment.mdx,
+            contents/docs/experiments/best-practices.mdx, contents/docs/experiments/analyzing-results.mdx,
+            contents/docs/experiments/sample-size-running-time.mdx, contents/docs/experiments/statistics-frequentist.mdx,
+            contents/docs/experiments/statistics-bayesian.mdx, contents/docs/experiments/exposures.mdx,
+            contents/docs/experiments/traffic-allocation.mdx, contents/docs/experiments/holdouts.mdx, contents/docs/experiments/cuped.mdx]
+
+# Not vendorable: summarised in our own words under rubrics/vendor/<name>/NOTES.md with the URL and the licence statement.
+notes_only:
+  microsoft_exp:
+    url: https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/ (articles under /research/articles/...)
+    licence: copyright Microsoft; research blog articles with no reuse licence displayed
+    dest: rubrics/vendor/microsoft-exp
+    why: the published ideas (SRM taxonomy and test, trustworthiness patterns, A/A tests, novelty) are restated in our words with article titles and URLs
+  kohavi_trustworthy_experiments:
+    url: https://experimentguide.com/ (Kohavi, Tang, Xu, "Trustworthy Online Controlled Experiments", Cambridge University Press, 2020)
+    licence: copyright; the book is commercial. Nothing from the text is copied; the owner reads a properly obtained copy
+    dest: rubrics/vendor/kohavi-trustworthy-experiments
+    why: chapter-level ideas (OEC, guardrails, SRM, Twyman's law, peeking, A/A tests, novelty, pitfalls) in our words only

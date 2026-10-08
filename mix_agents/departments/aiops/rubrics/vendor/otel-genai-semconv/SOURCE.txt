@@ -1,0 +1,4 @@
+otel_genai_semconv
+repo: https://github.com/open-telemetry/semantic-conventions
+commit: 68e89181d4cb9bbce975c8128e694363214ab5fb
+licence: see LICENSE in this directory

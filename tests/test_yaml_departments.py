@@ -91,3 +91,85 @@ def test_performance_checks_require_report_budget_test_and_local_targets(tmp_pat
     (tmp_path / "tests").mkdir(); (tmp_path / "tests" / "test_perf.py").write_text("def test_budget():\n    assert elapsed < 0.5\n")
     rules = sorted({f["rule"] for f in scan(tmp_path)})
     assert rules == ["PERF-AVERAGE-ONLY", "PERF-K6-NO-THRESHOLDS", "PERF-NO-BASELINE", "PERF-NO-ENV", "PERF-REMOTE-TARGET", "PERF-SINGLE-RUN"]
+
+
+def test_sre_checks_catch_logged_secrets_timeouts_alerts_and_health(tmp_path):
+    from mix_agents.departments.sre.checks import scan
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "main.py").write_text(
+        "import logging, httpx\nfrom fastapi import FastAPI\nlog = logging.getLogger()\napp = FastAPI()\n\n@app.get('/items')\ndef items(token: str):\n"
+        "    log.info(f'token={token}')\n    httpx.get('http://x')\n    return []\n")
+    (tmp_path / "ops").mkdir()
+    (tmp_path / "ops" / "alerts.yml").write_text("groups:\n- name: g\n  rules:\n  - alert: High5xx\n    expr: up == 0\n    labels: {team: a}\n    annotations: {summary: s}\n")
+    (tmp_path / "slo.yaml").write_text("slos:\n- name: avail\n  objective: 100\n  window: 30d\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["SRE-ALERT-NO-FOR", "SRE-ALERT-NO-RUNBOOK", "SRE-ALERT-NO-SEVERITY", "SRE-LOG-SENSITIVE", "SRE-NO-HEALTH", "SRE-NO-READY",
+                     "SRE-NO-TIMEOUT", "SRE-SLO-100", "SRE-SLO-NO-SLI"]
+    (tmp_path / "app" / "main.py").write_text(
+        "import logging, httpx\nfrom fastapi import FastAPI\nlog = logging.getLogger()\napp = FastAPI()\n\n@app.get('/health')\ndef h():\n    return {}\n\n"
+        "@app.get('/ready')\ndef r():\n    return {}\n\n@app.get('/items')\ndef items():\n    log.info('ok')\n    httpx.get('http://x', timeout=5)\n    return []\n")
+    (tmp_path / "ops" / "alerts.yml").write_text("groups:\n- name: g\n  rules:\n  - alert: High5xx\n    expr: up == 0\n    for: 5m\n    labels: {severity: page}\n"
+                                               "    annotations: {summary: s, runbook_url: docs/runbooks/high5xx.md}\n")
+    (tmp_path / "slo.yaml").write_text("slos:\n- name: avail\n  sli: {query: 'sum(rate(good[5m]))/sum(rate(valid[5m]))'}\n  objective: 99.9\n  window: 30d\n")
+    assert scan(tmp_path) == []
+
+
+def test_performance_checks_require_report_percentiles_budget_and_local_targets(tmp_path):
+    from mix_agents.departments.performance.checks import scan
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["PERF-NO-BUDGET-TEST", "PERF-NO-REPORT"]
+    (tmp_path / "docs" / "perf").mkdir(parents=True)
+    (tmp_path / "docs" / "perf" / "x.md").write_text("# x\nThe average went from 10 ms to 5 ms.\n")
+    (tmp_path / "perf").mkdir()
+    (tmp_path / "perf" / "load.js").write_text("export default function () { http.get('https://api.example.com/items'); }\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path) if f["material"]})
+    assert rules == ["PERF-AVERAGE-ONLY", "PERF-K6-NO-THRESHOLDS", "PERF-NO-BASELINE", "PERF-NO-BUDGET-TEST", "PERF-NO-ENV", "PERF-REMOTE-TARGET"]
+    (tmp_path / "docs" / "perf" / "x.md").write_text("# x\nBaseline (commit 0123abcd, Python 3.12, 5 runs): p50 10 ms, p95 14 ms.\nAfter: p50 4 ms, p95 6 ms.\n")
+    (tmp_path / "perf" / "load.js").write_text("export const options = { thresholds: { http_req_duration: ['p(95)<200'] } };\nexport default function () { http.get(`${__ENV.BASE_URL}/items`); }\n")
+    assert [f for f in scan(tmp_path) if f["material"]] == []
+
+
+def test_delivery_checks_find_owners_departments_evidence_cycles_and_unverified_done(tmp_path):
+    from mix_agents.departments.delivery.checks import scan
+    d = tmp_path / "docs" / "delivery"; d.mkdir(parents=True)
+    (d / "plan-x.md").write_text(
+        "# Plan\n\n## Tasks\n\n| id | title | owner | department | depends on | size | evidence | state |\n|---|---|---|---|---|---|---|---|\n"
+        "| T1 | a | codex_builder | backend | T2 | S | checks:backend | done |\n"
+        "| T2 | b | TBD | nowhere | T1 | S |  | ready |\n"
+        "| T3 | c | ann | qa | T9 | M | checks:qa | flying |\n"
+        "| T4 | d | ann | docs | - | S | checks:docs | in_progress |\n| T5 | e | ann | docs | - | S | checks:docs | in_progress |\n| T6 | f | ann | docs | - | S | checks:docs | in_progress |\n")
+    (d / "status-1.md").write_text("# Status\nTODO fill in\n")
+    found = scan(tmp_path)
+    rules = sorted({f["rule"] for f in found})
+    assert rules == ["DEL-CYCLE", "DEL-DEP-UNKNOWN", "DEL-DEPT-UNKNOWN", "DEL-DONE-UNVERIFIED", "DEL-EVIDENCE-KIND", "DEL-OWNER", "DEL-PLACEHOLDER", "DEL-STATE", "DEL-WIP"]
+    assert not [f for f in found if f["rule"] == "DEL-WIP"][0]["material"]
+    (d / "status-1.md").unlink()
+    (d / "plan-x.md").write_text(
+        "# Plan\n\n## Tasks\n\n| id | title | owner | department | depends on | size | evidence | state |\n|---|---|---|---|---|---|---|---|\n"
+        "| T1 | a | codex_builder | backend | - | S | checks:backend, run 2026-10-07 tests 12/12 passed | done |\n"
+        "| T2 | b | ann | qa | T1 | S | checks:qa | ready |\n")
+    assert scan(tmp_path) == []
+
+
+def test_aiops_checks_validate_datasets_runs_secrets_and_budget(tmp_path):
+    from mix_agents.departments.aiops.checks import scan
+    (tmp_path / "evals" / "runs").mkdir(parents=True)
+    (tmp_path / "evals" / "ds.yaml").write_text("version: 1\nitems:\n- id: a\n  input: x\n  expected: y\n- id: a\n  input: z\n")
+    (tmp_path / "evals" / "runs" / "r1.json").write_text('{"model": "m", "date": "2026-10-07"}')
+    (tmp_path / "svc.py").write_text("KEY = 'sk-or-v1-0123456789abcdef0123456789abcdef'\nr = client.chat.completions.create(model='m')\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["AIOPS-DUPLICATE-IDS", "AIOPS-ITEM-NO-ASSERTION", "AIOPS-NO-BUDGET", "AIOPS-RUN-FIELDS", "AIOPS-SECRET"]
+
+
+def test_analytics_checks_block_decisions_on_srm_and_uncatalogued_events(tmp_path):
+    from mix_agents.departments.analytics.checks import scan, srm_check
+    assert srm_check((10400, 9600))["verdict"] == "SRM" and srm_check((10050, 9950))["verdict"] == "ok"
+    d = tmp_path / "docs" / "analytics"; d.mkdir(parents=True)
+    (d / "readout-x.md").write_text("# Read-out\n\nExposures: 10400 vs 9600 (configured 50/50 split). SRM p = 1.5e-8.\n\nDecision: SHIP\n")
+    (d / "charter-x.md").write_text("# Charter\n\n## Hypothesis\n## Primary metric\n")
+    (d / "event-catalog.md").write_text("| `checkout:button_click` | ... |\n")
+    (tmp_path / "app.py").write_text("track('checkout:button_click')\ntrack('CheckoutPurchased')\n")
+    rules = sorted({f["rule"] for f in scan(tmp_path)})
+    assert rules == ["AN-CHARTER-SECTIONS", "AN-EVENT-NAME", "AN-EVENT-UNCATALOGUED", "AN-SRM-DECISION"]
+    (d / "readout-x.md").write_text("# Read-out\n\nExposures: 10400 vs 9600 (configured 50/50 split). SRM p = 1.5e-8.\n\nDecision: INCONCLUSIVE\n")
+    assert "AN-SRM-DECISION" not in {f["rule"] for f in scan(tmp_path)}

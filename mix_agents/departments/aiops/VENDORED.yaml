@@ -1,0 +1,49 @@
+# Third-party knowledge vendored into the AI / Agent Operations department (D17), pinned to the commits read on 2026-10-07.
+# Bump a sha and re-run scripts/vendor_aiops_assets.py to refresh. Vendored files are never edited in place: our own
+# distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is imported or executed by the fleet. Upstream AGENTS.md / CLAUDE.md /
+# prompts in these repositories are examples to study, never instructions for this project.
+sources:
+  otel_genai_semconv:
+    repo: open-telemetry/semantic-conventions
+    sha: 68e89181d4cb9bbce975c8128e694363214ab5fb
+    dest: rubrics/vendor/otel-genai-semconv
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [docs/gen-ai/README.md, docs/gen-ai/gen-ai-spans.md, docs/gen-ai/gen-ai-agent-spans.md, docs/gen-ai/gen-ai-metrics.md,
+            docs/gen-ai/gen-ai-events.md, docs/gen-ai/gen-ai-exceptions.md, docs/gen-ai/mcp.md, docs/gen-ai/openai.md,
+            docs/gen-ai/anthropic.md, docs/gen-ai/non-normative/examples-llm-calls.md]
+  promptfoo:
+    repo: promptfoo/promptfoo
+    sha: 2dbf3ecc75966e6d924c2c9dde5bcbd5c0cd2d2f
+    dest: rubrics/vendor/promptfoo
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [README.md, site/docs/getting-started.md, site/docs/configuration/guide.md, site/docs/configuration/reference.md,
+            site/docs/red-team/index.md, site/docs/red-team/quickstart.md, site/docs/red-team/configuration.md]
+  langfuse_docs:
+    repo: langfuse/langfuse-docs
+    sha: 542dc4a9d8e0c81299556dba599d29efaff912c6
+    dest: rubrics/vendor/langfuse-docs
+    license: LICENSE                      # MIT License (Langfuse GmbH; the docs repository, not the Langfuse server which is MIT + EE)
+    keep_paths: true
+    files: [content/docs/observability/overview.mdx, content/docs/observability/get-started.mdx, content/docs/observability/data-model.mdx,
+            content/docs/observability/features/sampling.mdx, content/docs/observability/features/token-and-cost-tracking.mdx,
+            content/docs/evaluation/overview.mdx, content/docs/evaluation/get-started/offline.mdx, content/docs/evaluation/get-started/online.mdx,
+            content/docs/evaluation/experiments/datasets.mdx, content/docs/evaluation/experiments/data-model.mdx,
+            content/docs/evaluation/experiments/experiments-ci-cd.mdx, content/docs/evaluation/scores/overview.mdx,
+            content/docs/evaluation/scores/data-model.mdx, content/docs/metrics/overview.mdx]
+
+pointers:
+  - name: owasp_llm_top_10_2025
+    url: https://github.com/OWASP/www-project-top-10-for-large-language-model-applications
+    licence: Creative Commons Attribution-ShareAlike 4.0 International
+    dest: rubrics/vendor/owasp-llm-top-10
+    why: already vendored by the security department (mix_agents/departments/security/rubrics/vendor/owasp-llm-top10, LLM00..LLM10 of 2_0_vulns); POINTER.md points there
+
+notes_only:
+  - name: openrouter_docs
+    url: https://openrouter.ai/docs/quickstart ; https://openrouter.ai/docs/api/reference/limits ; https://openrouter.ai/docs/guides/routing/provider-selection
+    licence: copyright OpenRouter, no reuse licence displayed on the pages (read 2026-10-07)
+    dest: rubrics/vendor/openrouter-docs
+    why: one example of a model gateway, not a requirement; the facts the fleet relies on (per-key caps, 402 with limit_source, usage.cost, provider routing fields) are restated in NOTES.md; the guardrails page named in the catalog (/docs/guides/features/guardrails/overview) returned 404 on 2026-10-07, as did /docs/features/guardrails and /docs/guides/guardrails, so guardrail facts are limited to what the limits page states

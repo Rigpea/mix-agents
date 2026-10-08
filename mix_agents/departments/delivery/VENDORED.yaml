@@ -1,0 +1,61 @@
+# Third-party delivery-management knowledge vendored into the Project & Delivery Management department, pinned to the
+# commits read on 2026-10-07 (and one dated URL fetch). Bump a sha and re-run scripts/vendor_delivery_assets.py to refresh.
+# Vendored files are never edited in place; our own distillations live in rubrics/checklists/. Each source's licence sits
+# beside its files as LICENSE (+ SOURCE.txt). Text only: nothing under vendor/ is imported or executed.
+# Attribution: CC BY 4.0 (GitHub Docs content; dora.dev content) and CC BY-SA 4.0 (Scrum Guide) require attribution when
+# quoted or adapted; CC BY-SA also requires share-alike for adaptations, so the checklists restate rather than copy at length.
+sources:
+  github_docs_projects:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs-projects
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content); code is LICENSE-CODE (MIT)
+    keep_paths: true
+    files: [content/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects.md,
+            content/issues/planning-and-tracking-with-projects/learning-about-projects/best-practices-for-projects.md,
+            content/issues/planning-and-tracking-with-projects/learning-about-projects/quickstart-for-projects.md,
+            content/issues/planning-and-tracking-with-projects/creating-projects/creating-a-project.md,
+            content/issues/planning-and-tracking-with-projects/managing-items-in-your-project/adding-items-to-your-project.md,
+            content/issues/planning-and-tracking-with-projects/managing-items-in-your-project/editing-items-in-your-project.md,
+            content/issues/planning-and-tracking-with-projects/managing-items-in-your-project/archiving-items-from-your-project.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/index.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-single-select-fields.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-iteration-fields.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-date-fields.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-issue-fields.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-parent-issue-and-sub-issue-progress-fields.md,
+            content/issues/planning-and-tracking-with-projects/understanding-fields/about-the-issue-type-field.md,
+            content/issues/planning-and-tracking-with-projects/automating-your-project/using-the-built-in-automations.md,
+            content/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions.md]
+  dora_dev:
+    repo: dora-team/dora.dev
+    sha: b14ae080c350ca7ff449889621a970e959203bd5
+    dest: rubrics/vendor/dora
+    license: LICENSE                      # Apache-2.0 for the repository; the site footer states "All content on this site is licensed by Google LLC under CC BY 4.0, unless otherwise specified" (read 2026-10-07)
+    keep_paths: true
+    files: [hugo/content/guides/dora-metrics/_index.md,
+            hugo/content/insights/dora-metrics-history/index.md,
+            hugo/content/research/_index.md,
+            hugo/content/capabilities/_index.md,
+            hugo/content/guides/_index.md,
+            hugo/content/guides/value-stream-management/index.md]
+url_text:
+  scrum_guide_2020:
+    url: https://scrumguides.org/scrum-guide.html
+    dest: rubrics/vendor/scrum-guide
+    file: scrum-guide-2020.txt            # the page's text with HTML removed, otherwise unmodified
+    license_text: |
+      The Scrum Guide (November 2020), Ken Schwaber and Jeff Sutherland.
+      Licence as stated on the page (read 2026-10-07): "This publication is offered for license under the Attribution
+      Share-Alike license of Creative Commons, accessible at https://creativecommons.org/licenses/by-sa/4.0/legalcode and
+      also described in summary form at https://creativecommons.org/licenses/by-sa/4.0/."
+      CC BY-SA 4.0: attribution required; adaptations must be shared under the same licence. This copy is the page text
+      with HTML tags removed and is not otherwise modified.
+pointers:
+  shape_up:
+    see: mix_agents/departments/product/rubrics/vendor/shape-up/NOTES.md
+    why: copyrighted web book (37signals); summarised once in the product department's notes; appetite / betting / scope-hammering ideas are reused from there
+  github_docs_issues:
+    see: mix_agents/departments/product/rubrics/vendor/github-docs-issues/
+    why: already vendored (CC BY 4.0) by the product department; tickets are issues, the fields and templates are documented there
+notes_only: {}

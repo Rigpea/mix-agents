@@ -105,7 +105,13 @@ def test_artifact_evidence_through_the_collector(tmp_path, tmp_dept):
     (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
     fleet = _Fleet("fine\nVERDICT: PASS\nmaterial: 0, minor: 1")
     ev = collect_artifact_evidence(sb, {"id": "t2", "parent_id": "o1", "title": "spec", "evidence_kind": "artifact:_tmpdept"}, fleet)
-    assert ev["evidence_kind"] == "artifact:_tmpdept" and ev["artifact_findings"] == [] and ev["audit_verdict"] == "PASS" and ev["audit_minor"] == 1
+    assert ev["evidence_kind"] == "artifact:_tmpdept" and ev["artifact_findings"] == []
+    # the spec's tools run for artefact departments too; its 'fails' tool is material, so the mechanical verdict overrides the auditor
+    assert {c["name"]: c["status"] for c in ev["checks"]}["fails"] == "fail" and ev["audit_verdict"] == "FAIL"
+    spec_no_tools = {**SPEC, "tools": []}
+    (DEPARTMENTS_DIR / "_tmpdept" / "department.yaml").write_text(yaml.safe_dump(spec_no_tools, sort_keys=False))
+    ev = collect_artifact_evidence(sb, {"id": "t3", "parent_id": "o1", "title": "spec", "evidence_kind": "artifact:_tmpdept"}, fleet)
+    assert ev["checks"] == [] and ev["audit_verdict"] == "PASS" and ev["audit_minor"] == 1
 
 
 def test_routing_descriptions_cover_every_department():

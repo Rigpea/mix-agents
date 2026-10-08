@@ -1,0 +1,4 @@
+awesome
+repo: https://github.com/sindresorhus/awesome
+commit: bc98e517ddca672f55f9857d714fc3ea3c3540b2
+licence: see LICENSE in this directory

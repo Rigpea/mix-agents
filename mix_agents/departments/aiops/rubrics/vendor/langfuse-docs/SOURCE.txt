@@ -1,0 +1,4 @@
+langfuse_docs
+repo: https://github.com/langfuse/langfuse-docs
+commit: 542dc4a9d8e0c81299556dba599d29efaff912c6
+licence: see LICENSE in this directory

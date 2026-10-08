@@ -1,0 +1,4 @@
+github_docs_projects
+repo: https://github.com/github/docs
+commit: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+licence: see LICENSE in this directory
