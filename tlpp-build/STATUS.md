@@ -25,7 +25,7 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 0 | Scaffold repo, push | operator | done 2026-10-08 | pyproject (FastAPI, SQLAlchemy, Alembic, Jinja2, httpx), .env.example, README |
 | 1 | PRD-lite + stories for core + layer 1 | product | done 10:51, merged | `docs/product/PRD-layer1-target-customer.md`, `stories-layer1.md` (L1-01..15), `discovery-layer1.md`; operator reviewed and merged; owner's open questions below |
 | 2 | ADRs + C4 | architecture | done 11:14, merged | `docs/adr/0001..0007`, `docs/architecture/{c4-context,c4-container,nfr,tradeoffs}.md`; ADR 0005 proposes a $10/month assistant cap and a 20 s deadline |
-| 3 | Core + layer 1 backend | backend (direct build) | running from 11:20 | models, migrations, API, persona export, screener, respondents, tests |
+| 3 | Core + layer 1 backend | backend (direct build) | done 13:17, merged | 59 files; core ledger (products, hypotheses with revisions, evidence, loop-backs), candidates, attributes, segment statement, personas + primary, respondents, screener, HTML/PDF export, guard; 85 tests; audit 0 material; board unanimous | models, migrations, API, persona export, screener, respondents, tests |
 | 4 | Assistant | backend (direct build) | pending | provider interface, OpenRouter client, fake for tests, cost cap, categorisation + drafting endpoints |
 | 5 | Design interview, then pages | design | pending | needs the owner in the browser (~20 min) |
 | 6 | QA, security, docs, compliance passes | those departments | pending | |
