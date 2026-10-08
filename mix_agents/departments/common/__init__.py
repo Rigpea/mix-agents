@@ -88,7 +88,9 @@ def make_prompt_fns(spec: dict) -> dict:
         harness = (f"The fleet's department checks are provided by the harness at {_settings.ROOT} (already on PYTHONPATH). If "
                    f"'python -m mix_agents...' says the module is missing, run it as 'PYTHONPATH={_settings.ROOT} python -m ...'. Never install, "
                    "vendor, copy or modify the fleet, never pip/uv install anything into its Python environment (declare dependencies in the project "
-                   "instead), and never report its absence as a blocker: finish the project work and say what you ran.")
+                   "instead), and never report its absence as a blocker: finish the project work and say what you ran. If a bare "
+                   "'python -m pytest' dies with exit 139 before collection inside your sandbox, run it with '-p no:capture' and say so; "
+                   "do not change the project's pytest configuration for it and do not create tasks about it.")
         return (worker_preface.strip() + "\n" + harness + "\n\n" + text) if worker_preface else (harness + "\n\n" + text)
 
     return {"decompose": decompose_prompt, "review": review_prompt, "replan": ENG.replan_prompt, "worker": worker_prompt_with_feedback,
