@@ -55,6 +55,22 @@ class ToolStats:
 MAX_COMMAND_TIMEOUT_S = 600
 
 
+
+def _is_package_install(argv: list[str]) -> bool:
+    prog = argv[0].rsplit("/", 1)[-1]
+    low = [a.lower() for a in argv]
+    if prog in ("pip", "pip3") and "install" in low:
+        return True
+    if prog in ("python", "python3") and "-m" in low and any(m in low for m in ("pip", "pip3", "ensurepip")) and ("install" in low or "ensurepip" in low):
+        return True
+    if prog == "uv" and (low[1:2] in (["add"], ["sync"], ["remove"], ["lock"]) or (low[1:2] == ["pip"] and "install" in low)):
+        return True
+    if prog in ("poetry", "pipx", "conda", "brew") and any(a in low for a in ("install", "add", "sync")):
+        return True
+    if prog in ("npm", "pnpm", "yarn", "bun") and ("-g" in low or "--global" in low):
+        return True
+    return False
+
 class ToolRunner:
     def __init__(self, sandbox: Sandbox, allowed: set[str] | None = None, default_timeout: int = 120,
                  extra_tools: dict[str, tuple[dict, Any]] | None = None):
@@ -178,6 +194,12 @@ class ToolRunner:
             raise SandboxError("shell operators are not allowed")
         if prog == "git" and (len(argv) < 2 or argv[1] not in GIT_READONLY):
             raise SandboxError(f"git is read-only here (allowed: {', '.join(GIT_READONLY)})")
+        if _is_package_install(argv):
+            # 2026-10-07: a worker ran `pip install -e .` in its workspace; the editable finder landed in the fleet's own venv and
+            # hijacked `import mix_agents` for every process on the machine
+            raise SandboxError("installing packages is not allowed here (the environment is shared with the fleet): declare the "
+                               "dependency in the project's pyproject/requirements and say so in your result; the fleet's "
+                               "department checks are already importable")
         for tok in argv[1:]:
             if tok.startswith("/") or tok.startswith("~") or ".." in tok.split("/"):
                 raise SandboxError(f"argument must stay inside the workspace: {tok!r}")

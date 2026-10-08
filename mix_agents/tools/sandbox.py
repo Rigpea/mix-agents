@@ -160,5 +160,8 @@ class Sandbox:
 
     def clean_env(self) -> dict[str, str]:
         """Minimal environment for subprocesses: no secrets, no inherited vars."""
+        from mix_agents import settings as _settings
         return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(self.root), "LANG": "C.UTF-8",
-                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "GIT_TERMINAL_PROMPT": "0"}
+                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "GIT_TERMINAL_PROMPT": "0",
+                "PYTHONPATH": str(_settings.ROOT),          # department checks (`python -m mix_agents...`) run inside workspaces
+                "PIP_REQUIRE_VIRTUALENV": "1", "PIP_NO_INPUT": "1"}

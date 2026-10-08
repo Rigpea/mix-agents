@@ -60,13 +60,26 @@ def run_tool(root: Path, tool: dict, *, changed: list[str]) -> dict:
     if tool.get("when_changed_glob") and not any(fnmatch.fnmatch(f, tool["when_changed_glob"]) for f in changed):
         return {"name": name, "status": "skipped", "reason": f"no changed file matches {tool['when_changed_glob']}"}
     prog = argv[0]
+    fleet_module = False
     if prog == "python":
         import sys
         argv[0] = sys.executable
+        # Fleet checkers must import mix_agents from the venv install, never from the workspace under test:
+        # `-P` + PYTHONSAFEPATH=1 keep cwd off sys.path and the workspace is not put on PYTHONPATH.
+        fleet_module = len(argv) > 2 and argv[1] == "-m" and argv[2].startswith("mix_agents.")
+        if fleet_module:
+            argv.insert(1, "-P")
+            argv = [str(root) if a == "." else a for a in argv]
     elif not shutil.which(prog):
         return {"name": name, "status": "skipped", "reason": f"{prog} not installed"}
     env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENROUTER_", "ANTHROPIC_", "OPENAI_", "CODEX_"))}
-    env.update({"PYTHONPATH": str(root), "NO_COLOR": "1", "GIT_TERMINAL_PROMPT": "0"})
+    env.update({"NO_COLOR": "1", "GIT_TERMINAL_PROMPT": "0"})
+    if fleet_module:
+        from mix_agents import settings as _settings
+        env["PYTHONPATH"] = str(_settings.ROOT)     # the fleet, never the workspace (2026-10-07: a worker's workspace mix_agents/ dir and a
+        env["PYTHONSAFEPATH"] = "1"                  # hidden-flagged venv .pth both broke the import when this relied on the venv alone)
+    else:
+        env["PYTHONPATH"] = str(root)
     try:
         r = subprocess.run(argv, cwd=str(root / tool.get("cwd", ".")), env=env, capture_output=True, text=True, timeout=int(tool.get("timeout_s", 180)))
     except subprocess.TimeoutExpired:

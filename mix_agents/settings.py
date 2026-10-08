@@ -68,3 +68,25 @@ def number(name: str, default: float) -> float:
         return float(v) if v not in (None, "") else default
     except ValueError:
         return default
+
+
+def _unhide_venv_pth() -> None:
+    """Python 3.12 skips .pth files carrying the macOS hidden flag ("Skipping hidden .pth file"); the venv's editable install then
+    vanishes and `import mix_agents` fails outside the repository (measured 2026-10-07). Clear the flag; harmless elsewhere."""
+    import stat
+    import sys
+    try:
+        import site
+        for sp in site.getsitepackages():
+            for p in Path(sp).glob("*.pth"):
+                try:
+                    if getattr(p.stat(), "st_flags", 0) & getattr(stat, "UF_HIDDEN", 0):
+                        _os.chflags(p, p.stat().st_flags & ~stat.UF_HIDDEN)
+                except OSError:
+                    continue
+    except Exception:  # noqa: BLE001
+        return
+
+
+if __import__("sys").platform.startswith("darwin"):
+    _unhide_venv_pth()

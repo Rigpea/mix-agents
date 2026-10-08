@@ -193,3 +193,20 @@ def test_ceo_prerequisites_about_the_fleet_are_dropped():
               ' {"key": "t0_harness_import", "title": "Make the harness import work", "prompt": "fix mix_agents import"},'
               ' {"key": "t_models", "title": "Add the User model", "prompt": "SQLAlchemy model + migration"}]}')
     assert [t["key"] for t in ManagerAgent._ceo_new_tasks(advice)] == ["t_models"]
+
+
+def test_fleet_module_tools_import_the_fleet_even_with_a_shadowing_workspace_dir(tmp_path):
+    (tmp_path / "mix_agents").mkdir(); (tmp_path / "mix_agents" / "__init__.py").write_text("raise RuntimeError('shadow')\n")
+    r = run_tool(tmp_path, {"name": "docs", "argv": ["python", "-m", "mix_agents.departments.docs.checks", "."]}, changed=[])
+    assert r["status"] in ("pass", "fail") and "No module named" not in (r.get("output") or "") and "shadow" not in (r.get("output") or "")
+
+
+def test_worker_shell_denies_package_installs(tmp_path):
+    from mix_agents.tools import ToolRunner
+    from mix_agents.tools.sandbox import SandboxError
+    sb = _git_sandbox(tmp_path)
+    tr = ToolRunner(sb)
+    for cmd in ("python -m pip install -e .", "pip install requests", "uv pip install x", "uv add x", "npm install -g axe"):
+        with pytest.raises(SandboxError):
+            tr._t_run_command(cmd)
+    assert "PYTHONPATH" in sb.clean_env() and sb.clean_env()["PIP_REQUIRE_VIRTUALENV"] == "1"
