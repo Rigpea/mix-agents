@@ -37,5 +37,9 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 3. `uv run python scripts/fleet.py status` in mix-agents for budget and the Codex window.
 4. Continue at the first pending step with `uv run python scripts/fleet.py objective "..." --repo ~/Desktop/TLPP --department <dept>`.
 
+## Running now
+`scripts/tlpp_chain.sh` (log: `state/local/tlpp_chain.log`) runs steps 1-4 back to back and merges each accepted
+`mix/` branch into `main` of the product repo, then pushes. Launched 2026-10-08 10:30.
+
 ## Log
 - 2026-10-08 morning: plan written from the owner's chapter 1-5 notes; owner approved with decisions above; repo scaffolded.
