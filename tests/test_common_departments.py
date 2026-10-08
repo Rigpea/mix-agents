@@ -193,6 +193,10 @@ def test_ceo_prerequisites_about_the_fleet_are_dropped():
               ' {"key": "t0_harness_import", "title": "Make the harness import work", "prompt": "fix mix_agents import"},'
               ' {"key": "t_models", "title": "Add the User model", "prompt": "SQLAlchemy model + migration"}]}')
     assert [t["key"] for t in ManagerAgent._ceo_new_tasks(advice)] == ["t_models"]
+    advice2 = ('{"new_tasks": [{"key": "env2", "title": "Fix bare python -m pytest SIGSEGV (exit 139) in harness workspaces", "prompt": "x"},'
+               ' {"key": "t_pytest139_repro", "title": "Reproduce or disprove bare pytest exit 139 under fleet concurrency", "prompt": "y"},'
+               ' {"key": "t_bench", "title": "Add bench/bench_core.py", "prompt": "timeit harness"}]}')
+    assert [t["key"] for t in ManagerAgent._ceo_new_tasks(advice2)] == ["t_bench"]
 
 
 def test_fleet_module_tools_import_the_fleet_even_with_a_shadowing_workspace_dir(tmp_path):

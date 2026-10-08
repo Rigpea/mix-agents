@@ -53,7 +53,7 @@ def parse_json_block(text: str) -> dict:
 
 
 log = logging.getLogger(__name__)
-_FLEET_TASK = re.compile(r"\b(mix[_-]?agents|the fleet|fleet (install|import|package)|harness (import|install|package|setup)|install (the )?(fleet|harness|checks? module))\b", re.I)
+_FLEET_TASK = re.compile(r"\b(mix[_-]?agents|the fleet|fleet\b|harness|sandbox environment|harness workspaces?|venv|virtualenv|site-packages|SIGSEGV|segfault|exit 139|exit code 139|install (the )?(fleet|harness|checks? module)|reproduce or disprove)\b", re.I)
 
 
 @dataclass
@@ -366,7 +366,7 @@ class ManagerAgent(BaseAgent):
                 for x in nt:
                     if not isinstance(x, dict):
                         continue
-                    blob = " ".join(str(x.get(k) or "") for k in ("key", "title", "prompt")).lower()
+                    blob = " ".join(str(x.get(k) or "") for k in ("key", "title")).lower()   # title only: prompts mention "harness" legitimately
                     if _FLEET_TASK.search(blob):     # the harness is not the project's job (devops run 2026-10-07: "install the fleet" x6, no files)
                         log.warning("CEO prerequisite about the fleet/harness dropped: %s", x.get("key") or x.get("title"))
                         continue
