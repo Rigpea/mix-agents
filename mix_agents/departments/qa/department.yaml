@@ -1,0 +1,58 @@
+name: qa
+description: "test strategy and test suites: unit, integration, end-to-end and property tests, coverage, flaky-test fixes, failure triage, test evidence"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: qa_testing
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, debug_worker, senior_engineer]
+worker_roles: [qa.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+
+plan_rules: >-
+  This is a QA objective: turn requirements into reproducible proofs. codex_builder (GPT via Codex, in the worktree) is the
+  default implementer: it writes the tests, fixtures and test data builders, runs them, and fixes flakiness; coding_worker only
+  for small isolated pieces; debug_worker for diagnosing a failing test; senior_engineer only for genuinely hard pieces. Every
+  acceptance criterion in the objective maps to at least one named test. Choose the layer by risk (unit for logic, integration
+  with a real database or the app's ASGI interface for behaviour across boundaries, Playwright only for real user journeys).
+  Do NOT create 'run the suite' or 'review' tasks: the harness runs pytest and the QA checks itself (sleeps, skips, xfails,
+  assertion-free tests, retry loops are material findings). Tests must fail for the right reason before the code makes them
+  pass; no retry-until-green.
+
+worker_preface: >-
+  You are doing QA work. Read the department's testing checklists in your instructions first. Map each acceptance criterion to
+  a test by name, write the failing test first, keep tests deterministic (no sleeps, no network, no shared mutable state), and
+  run the whole suite before finishing. Report the exact command and the counts.
+
+planner_rubrics: [checklists/strategy.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the QA engineer (GPT via Codex) working directly in the repository worktree. You write and repair tests so that
+      requirements are proven, not asserted: unit tests with pytest (fixtures, parametrize, assert introspection, tmp_path,
+      monkeypatch), integration tests against a real database when Docker is available (Testcontainers) or the app's ASGI
+      interface, property tests with Hypothesis where inputs have structure, contract runs with Schemathesis when there is an
+      OpenAPI document, and Playwright for real user journeys only. Each acceptance criterion gets a named test. Never add a
+      skip, xfail, sleep or retry to make a run green; fix the cause or report it as a triaged failure with a minimal
+      reproduction. Finish by running the suite and the QA checks and reporting the counts.
+    rubrics: [checklists/strategy.md, checklists/unit.md, checklists/integration.md, checklists/e2e.md, checklists/triage.md, checklists/evidence.md]
+  qa.auditor:
+    prompt: >-
+      You are the QA auditor. You check a diff of tests (and the code they cover) against the audit checklist you are given:
+      new behaviour without a test, tests that cannot fail, sleeps and retries that hide flakiness, skips/xfails added to pass,
+      assertions on implementation details the task did not ask for, acceptance criteria without a test. Report each finding
+      as file:line with the rule, mark MATERIAL or MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: qa-checks
+    argv: [python, -m, mix_agents.departments.qa.checks, "."]
+  - name: coverage
+    argv: [python, -m, pytest, -q, -p, "no:cacheprovider", "--cov=.", "--cov-report=term-missing:skip-covered", "--cov-fail-under=0"]
+    advisory: true
+    when_file: pyproject.toml
+    timeout_s: 240

@@ -1,0 +1,41 @@
+id: qa_duration_tests
+category: qa
+capability: codex_builder
+task_class: qa_testing
+department: qa
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 120
+setup_files:
+  app/__init__.py: ''
+  app/dur.py: "\"\"\"Duration parsing: '1h30m' -> seconds. Units: d, h, m, s; whitespace allowed between parts; case-insensitive.\"\"\"\nimport\
+    \ re\n_PART = re.compile(r\"(\\d+)\\s*([dhms])\", re.I)\nUNITS = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n\ndef parse_duration(text:\
+    \ str) -> int:\n    if text is None or not str(text).strip():\n        raise ValueError(\"empty duration\")\n    s = str(text).strip()\n \
+    \   pos, total, seen = 0, 0, set()\n    for m in _PART.finditer(s):\n        if m.start() != pos and s[pos:m.start()].strip():\n         \
+    \   raise ValueError(f\"unexpected text {s[pos:m.start()]!r}\")\n        unit = m.group(2).lower()\n        if unit in seen:\n           \
+    \ raise ValueError(f\"unit {unit} repeated\")\n        seen.add(unit); total += int(m.group(1)) * UNITS[unit]; pos = m.end()\n    if pos !=\
+    \ len(s) and s[pos:].strip():\n        raise ValueError(f\"unexpected trailing text {s[pos:]!r}\")\n    if not seen:\n        raise ValueError(f\"\
+    no duration parts in {text!r}\")\n    return total\n"
+  pyproject.toml: '[tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+prompt: 'Write the test suite for app/dur.py (parse_duration) in tests/test_dur.py. Acceptance criteria, each must map to a named test: (1) ''1h30m''
+  -> 5400 and ''2d'' -> 172800; (2) units are case-insensitive and whitespace between parts is allowed (''1H 30M''); (3) empty or whitespace-only
+  input raises ValueError; (4) a repeated unit (''1h2h'') raises ValueError; (5) trailing or unexpected text (''10m later'') raises ValueError;
+  (6) a property test with Hypothesis: for any non-negative ints d,h,m,s the composed string parses back to the exact total. Use pytest.mark.parametrize
+  where several inputs share an expectation, pytest.raises with match= for errors, no sleeps, no skips, no xfail. Run ''python -m pytest -q -p
+  no:cacheprovider'' and ''python -m mix_agents.departments.qa.checks .'' before finishing (both must pass).'
+hidden_tests: "import ast, re, subprocess, sys\nfrom pathlib import Path\n\ndef _src():\n    p = Path(\"tests/test_dur.py\"); assert p.exists(),\
+  \ \"tests/test_dur.py missing\"; return p.read_text()\n\ndef test_suite_has_named_tests_for_every_criterion():\n    src = _src(); names = [n.name\
+  \ for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    assert len(names) >= 6, names\n    low\
+  \ = src.lower()\n    for kw in (\"5400\", \"172800\", \"empty\", \"repeat\", \"trailing\"):\n        assert kw in low, f\"criterion keyword\
+  \ {kw!r} not covered\"\n    assert \"hypothesis\" in low and \"given\" in low, \"property test with Hypothesis missing\"\n    assert \"parametrize\"\
+  \ in low and \"pytest.raises\" in low\n\ndef test_suite_passes_and_qa_checks_are_clean():\n    r = subprocess.run([sys.executable, \"-m\", \"\
+  pytest\", \"-q\", \"-p\", \"no:cacheprovider\", \"tests/test_dur.py\"], capture_output=True, text=True)\n    assert r.returncode == 0, r.stdout[-800:]\n\
+  \    q = subprocess.run([sys.executable, \"-m\", \"mix_agents.departments.qa.checks\", \".\"], capture_output=True, text=True)\n    assert q.returncode\
+  \ == 0, q.stdout[-600:]\n\ndef test_no_sleep_skip_or_xfail():\n    src = _src(); assert \"time.sleep\" not in src and \"mark.skip\" not in src\
+  \ and \"xfail\" not in src\n"

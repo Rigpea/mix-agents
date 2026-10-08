@@ -1,0 +1,18 @@
+id: arch_adr_notifications
+category: architecture
+capability: codex_builder
+task_class: architecture
+department: architecture
+scoring: artifact
+profile: small
+max_rounds: 12
+direct_max_turns: 30
+required_files:
+- docs/architecture/overview.md
+- docs/adr/0001-notification-delivery.md
+prompt: 'A small FastAPI monolith (one Postgres database, ~2,000 users, two developers) must add email and push notifications that are sent within
+  60 seconds of an event and never lost if the process restarts. Write docs/architecture/overview.md with C4 context and container views as text
+  (sections ''Context'' and ''Containers''; every container names its technology; external systems listed) and an NFR table with numbers, and
+  docs/adr/0001-notification-delivery.md in MADR format (Context and Problem Statement, Decision Drivers, Considered Options with at least three
+  real options: in-process background tasks, a transactional outbox + worker polling Postgres, a managed queue such as SQS/Redis; Decision Outcome
+  with good and bad Consequences, Confirmation: how we will know). Monolith first; name what would invalidate the decision. No placeholders.'

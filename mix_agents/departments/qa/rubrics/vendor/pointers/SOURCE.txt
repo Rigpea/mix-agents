@@ -1,0 +1,3 @@
+Sources the QA checklists cite that are already vendored by the backend department (not duplicated here):
+- testcontainers-python (Apache-2.0): mix_agents/departments/backend/rubrics/vendor/testcontainers-python  (commit 6146aa1170f415fcc825ed9bddc4eacbeb937a12)
+- schemathesis (MIT): mix_agents/departments/backend/rubrics/vendor/schemathesis  (commit bfde538ce2a927ba5875f7ae2e22d7142d56e5d1)

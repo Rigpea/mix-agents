@@ -1,0 +1,4 @@
+semgrep_engine
+repo: https://github.com/semgrep/semgrep
+commit: 38a67a7eaf724fc266bf96e5705742bff8589775
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+hypothesis
+repo: https://github.com/HypothesisWorks/hypothesis
+commit: ca2a4c6e3c6b979d9fbb5ef9db614885a736d2aa
+licence: see LICENSE in this directory

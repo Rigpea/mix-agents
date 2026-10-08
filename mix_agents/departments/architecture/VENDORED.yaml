@@ -1,0 +1,48 @@
+# Third-party architecture knowledge vendored into the System Architecture department, pinned to the commits read on
+# 2026-10-07. Bump a sha and re-run scripts/vendor_architecture_assets.py to refresh. Vendored files are never edited in
+# place: our own distillations live in rubrics/checklists/. Text only: nothing under vendor/ is imported or executed.
+# Attribution: arc42 is CC BY-SA 4.0 (credit arc42 / Gernot Starke and Peter Hruschka; derivatives shared outside the
+# organisation must carry the same licence, so the checklists restate rather than quote at length).
+sources:
+  arc42_template:
+    repo: arc42/arc42-template
+    sha: 32fd461c91b184777e14f7d66b4e46db936fd3e5
+    dest: rubrics/vendor/arc42
+    license: LICENSE.txt                  # Creative Commons Attribution-ShareAlike 4.0 International (as stated in the file)
+    keep_paths: true
+    files: [README.adoc, EN/arc42-template.adoc, EN/version.properties,
+            EN/adoc/01_introduction_and_goals.adoc, EN/adoc/02_architecture_constraints.adoc, EN/adoc/03_context_and_scope.adoc,
+            EN/adoc/04_solution_strategy.adoc, EN/adoc/05_building_block_view.adoc, EN/adoc/06_runtime_view.adoc,
+            EN/adoc/07_deployment_view.adoc, EN/adoc/08_concepts.adoc, EN/adoc/09_architecture_decisions.adoc,
+            EN/adoc/10_quality_requirements.adoc, EN/adoc/11_technical_risks.adoc, EN/adoc/12_glossary.adoc, EN/adoc/about-arc42.adoc]
+notes_only:
+  c4_model:
+    url: https://c4model.com/ (abstractions, diagrams, diagrams/notation, faq)
+    licence: Creative Commons Attribution 4.0 International (site footer); no public source repository found for the site text
+    dest: rubrics/vendor/c4-model
+    why: the licence would allow copying, but the site is not in a repository the vendoring script can pin; the abstractions, diagram scopes and notation rules are recorded in NOTES.md with attribution
+  madr:
+    url: https://github.com/adr/madr (vendored by the backend department at mix_agents/departments/backend/rubrics/vendor/madr, MIT OR CC0-1.0)
+    licence: MIT OR CC0-1.0
+    dest: rubrics/vendor/madr
+    why: one vendored copy for the fleet; NOTES.md points to it and states the ADR fields this department requires
+  fowler_monolith_first:
+    url: https://martinfowler.com/bliki/MonolithFirst.html (notes at mix_agents/departments/backend/rubrics/vendor/fowler-monolith-first/NOTES.md)
+    licence: copyright Martin Fowler, no licence displayed
+    dest: rubrics/vendor/fowler-monolith-first
+    why: pointer to the backend department's summary; not copied
+  patterns_of_distributed_systems:
+    url: https://martinfowler.com/articles/patterns-of-distributed-systems/
+    licence: copyright Martin Fowler (page footer "© Martin Fowler"); the catalog accompanies Unmesh Joshi's book (O'Reilly, 2023)
+    dest: rubrics/vendor/patterns-of-distributed-systems
+    why: copyrighted; NOTES.md lists the pattern names with one-line gists in our own words
+  aws_well_architected:
+    url: https://docs.aws.amazon.com/wellarchitected/latest/framework/
+    licence: copyright Amazon Web Services (AWS documentation terms); not an open licence
+    dest: rubrics/vendor/aws-well-architected
+    why: NOTES.md records the six pillars and their design-principle names in our words as a non-functional risk lens
+  google_cloud_architecture_framework:
+    url: https://docs.cloud.google.com/architecture/framework
+    licence: Google documentation; content pages state Creative Commons Attribution 4.0 for text where shown, otherwise Google terms; not pinned (no repository)
+    dest: rubrics/vendor/google-cloud-architecture-framework
+    why: NOTES.md records the pillars and perspectives as a second risk lens; not copied

@@ -1,0 +1,4 @@
+semgrep_docs
+repo: https://github.com/semgrep/semgrep-docs
+commit: b8aaf550e0df58b6d384da423e44caeb49e3b112
+licence: see LICENSE in this directory

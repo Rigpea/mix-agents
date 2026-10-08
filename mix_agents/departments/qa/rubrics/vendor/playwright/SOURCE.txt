@@ -1,0 +1,4 @@
+playwright
+repo: https://github.com/microsoft/playwright
+commit: 1f31b8a1159a324d0a4c9d8b05636b41f00dc687
+licence: see LICENSE in this directory

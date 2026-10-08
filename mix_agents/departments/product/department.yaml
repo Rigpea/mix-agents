@@ -1,0 +1,53 @@
+name: product
+description: "product management artefacts: problem statements, PRD-lite, user stories with acceptance criteria, scope and appetite, discovery plans, success metrics, prioritised backlogs (the Lean Product Process)"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: product_spec
+evidence: artifact
+default_worker_role: codex_builder
+plan_roles: [codex_builder, senior_engineer]
+worker_roles: [product.auditor]
+auditor_capability: dept.auditor
+min_rounds: 12
+min_task_cap_usd: 0.3
+
+plan_rules: >-
+  This is a PRODUCT objective: define the right problem with explicit boundaries and acceptance criteria before anyone builds.
+  codex_builder writes the artefacts in docs/product/ (PRD-lite, user stories, scope, discovery plan, metrics) from the
+  department's templates; problem before solution; every requirement has a testable acceptance criterion; ambiguity is listed
+  under Open questions, never resolved silently; scope changes are the owner's decision. Do NOT create review tasks: the harness
+  checks the required sections and placeholders and the auditor applies the checklist. Nothing from The Lean Product Playbook is
+  copied; its process steps are followed in our own words from the owner's notes.
+
+worker_preface: >-
+  You are doing product work. Read the PRD, stories, scope, discovery and lean-product checklists in your instructions first.
+  Write complete documents with the required sections, numbers for every metric (or 'not measurable yet, because'), Given/When/
+  Then acceptance criteria, and an explicit Open questions section. No placeholders.
+
+planner_rubrics: [checklists/scope.md, checklists/lean_product.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the product manager (GPT via Codex) writing in the repository worktree under docs/product/. You produce a
+      PRD-lite (problem with evidence, target users, needs, hypotheses, value proposition, in/out scope, constraints,
+      dependencies, success metrics, rejection conditions, open questions), user stories with Given/When/Then acceptance
+      criteria, a scope statement with appetite, rabbit holes and no-gos, and a discovery plan when evidence is missing. You
+      follow the Lean Product Process in order: target customer, underserved needs, value proposition, MVP feature set, test
+      plan. You never dress a solution as a problem, never invent user evidence, and you list every assumption.
+    rubrics: [checklists/prd.md, checklists/stories.md, checklists/scope.md, checklists/discovery.md, checklists/lean_product.md]
+  product.auditor:
+    prompt: >-
+      You are the product auditor. You check a PRD, stories or scope document against the audit checklist you are given:
+      missing problem statement, acceptance criteria that are not testable, undefined scope, unmeasurable or missing metrics,
+      a solution dressed as a problem, contradictions, invented evidence. Report each finding as file:line with the rule, mark
+      MATERIAL or MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+artifacts:
+  required_files: ["docs/product/*.md"]
+  required_headings:
+    "docs/product/PRD*.md": [Problem, Users, Hypotheses, Value proposition, Scope, Out of scope, Acceptance criteria, Success metrics, Open questions]
+    "docs/product/*stories*.md": [Acceptance criteria]
+  min_words: 250

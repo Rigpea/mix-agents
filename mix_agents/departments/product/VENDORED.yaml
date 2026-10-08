@@ -1,0 +1,43 @@
+# Third-party product-management knowledge vendored into the Product Management department, pinned to the commits read on
+# 2026-10-07. Bump a sha and re-run scripts/vendor_product_assets.py to refresh. Vendored files are never edited in place; our
+# own distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (+ SOURCE.txt). Text
+# only: nothing under vendor/ is imported or executed. Attribution: CC BY 4.0 (GitHub Docs) and the Open Government Licence
+# v3.0 (GOV.UK Service Manual) require attribution when quoted or adapted.
+sources:
+  github_docs_issues:
+    repo: github/docs
+    sha: 7b807926df3ccb7f3d1bcd4ad1c652fb42b0931d
+    dest: rubrics/vendor/github-docs-issues
+    license: LICENSE                      # Creative Commons Attribution 4.0 International (content); code is LICENSE-CODE (MIT)
+    keep_paths: true
+    files: [content/issues/tracking-your-work-with-issues/learning-about-issues/about-issues.md,
+            content/issues/tracking-your-work-with-issues/learning-about-issues/planning-and-tracking-work-for-your-team-or-project.md,
+            content/issues/tracking-your-work-with-issues/using-issues/creating-an-issue.md,
+            content/communities/using-templates-to-encourage-useful-issues-and-pull-requests/index.md,
+            content/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates.md,
+            content/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository.md,
+            content/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms.md]
+notes_only:
+  shape_up:
+    url: https://basecamp.com/shapeup
+    licence: 'Copyright ©1999-2026 37signals LLC. All rights reserved. (web book page footer; no reuse licence)' 
+    dest: rubrics/vendor/shape-up
+    why: copyrighted; the shaping / betting / building ideas are summarised in NOTES.md in our own words, chapter names only
+  govuk_service_manual_user_research:
+    url: https://www.gov.uk/service-manual/user-research
+    licence: 'Open Government Licence v3.0 (page footer: "All content is available under the Open Government Licence v3.0, except where otherwise stated")' 
+    dest: rubrics/vendor/govuk-user-research
+    why: OGL v3.0 permits copying with attribution, but the current Service Manual is published from a CMS, not a markdown repository
+         (alphagov/government-service-design-manual is the 2013 legacy manual, not the current text); the current pages' rules are
+         recorded in NOTES.md with attribution and short quotations, read 2026-10-07
+  atlassian_user_stories:
+    url: https://www.atlassian.com/agile/project-management/user-stories
+    licence: 'copyright Atlassian, no reuse licence displayed' 
+    dest: rubrics/vendor/atlassian-user-stories
+    why: the story template, INVEST and acceptance-criteria facts are recorded in NOTES.md in our own words
+  lean_product_playbook:
+    url: https://leanproductplaybook.com/
+    licence: 'copyright Dan Olsen (book, Wiley 2015); the owner holds a copy' 
+    dest: rubrics/vendor/lean-product-playbook
+    why: nothing from the book is copied into the repository; NOTES.md records only the publicly listed process-step names and the
+         rule that the owner's own notes are the knowledge source

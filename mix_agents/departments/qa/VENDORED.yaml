@@ -1,0 +1,52 @@
+# Third-party testing knowledge vendored into the QA & Testing department, pinned to the commits read on 2026-10-07. Bump a
+# sha and re-run scripts/vendor_qa_assets.py to refresh. Vendored files are never edited in place: our own distillations live
+# in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with repo + commit). Text
+# only: nothing under vendor/ is ever imported or executed by the fleet.
+# Attribution: MIT (pytest, Vitest) and Apache-2.0 (Playwright) need their licence text kept beside the copy; MPL-2.0
+# (Hypothesis) is file-level copyleft: the copied doc files stay under MPL-2.0 with the notice, our distillations are our own.
+sources:
+  pytest:
+    repo: pytest-dev/pytest
+    sha: 59200df778adf8079df6125d60662908ac0a0646
+    dest: rubrics/vendor/pytest
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [doc/en/how-to/fixtures.rst, doc/en/how-to/parametrize.rst, doc/en/how-to/assert.rst, doc/en/how-to/skipping.rst,
+            doc/en/how-to/usage.rst, doc/en/how-to/mark.rst, doc/en/how-to/monkeypatch.rst, doc/en/how-to/tmp_path.rst,
+            doc/en/reference/fixtures.rst, doc/en/explanation/fixtures.rst, doc/en/explanation/anatomy.rst, doc/en/explanation/flaky.rst]
+  vitest:
+    repo: vitest-dev/vitest
+    sha: b61d1ced3a11fea09e02a95a8b8fbcecbf0944ac
+    dest: rubrics/vendor/vitest
+    license: LICENSE                      # MIT License
+    keep_paths: true
+    files: [docs/guide/index.md, docs/guide/features.md, docs/guide/cli.md, docs/guide/mocking.md, docs/guide/coverage.md,
+            docs/guide/snapshot.md, docs/guide/test-context.md, docs/guide/filtering.md]
+  playwright:
+    repo: microsoft/playwright
+    sha: 1f31b8a1159a324d0a4c9d8b05636b41f00dc687
+    dest: rubrics/vendor/playwright
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [docs/src/intro-js.md, docs/src/writing-tests-js.md, docs/src/best-practices-js.md, docs/src/test-assertions-js.md,
+            docs/src/locators.md, docs/src/test-retries-js.md, docs/src/trace-viewer.md, docs/src/test-snapshots-js.md, docs/src/ci.md]
+  hypothesis:
+    repo: HypothesisWorks/hypothesis
+    sha: ca2a4c6e3c6b979d9fbb5ef9db614885a736d2aa
+    dest: rubrics/vendor/hypothesis
+    license: LICENSE.txt                  # Mozilla Public License 2.0 ("All code in this repository except where explicitly noted otherwise")
+    keep_paths: true
+    files: [hypothesis/docs/quickstart.rst, hypothesis/docs/usage.rst, hypothesis/docs/stateful.rst,
+            hypothesis/docs/tutorial/introduction.rst, hypothesis/docs/tutorial/settings.rst, hypothesis/docs/tutorial/flaky.rst,
+            hypothesis/docs/tutorial/replaying-failures.rst, hypothesis/docs/tutorial/builtin-strategies.rst,
+            hypothesis/docs/tutorial/custom-strategies.rst, hypothesis/docs/how-to/suppress-healthchecks.rst,
+            hypothesis/docs/how-to/custom-database.rst, hypothesis/docs/explanation/test-case-count.rst]
+pointers:                                 # already vendored by the backend department; the QA checklists cite those copies
+  testcontainers_python: mix_agents/departments/backend/rubrics/vendor/testcontainers-python   # Apache-2.0, commit 6146aa11
+  schemathesis: mix_agents/departments/backend/rubrics/vendor/schemathesis                     # MIT, commit bfde538c
+notes_only:
+  fowler_test_pyramid:
+    url: https://martinfowler.com/articles/practical-test-pyramid.html
+    licence: copyright Ham Vocke / martinfowler.com, no licence displayed
+    dest: rubrics/vendor/fowler-test-pyramid
+    why: the test-pyramid argument is summarised in NOTES.md in our own words; nothing copied

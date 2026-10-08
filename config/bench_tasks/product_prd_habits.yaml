@@ -1,0 +1,18 @@
+id: product_prd_habits
+category: product
+capability: codex_builder
+task_class: product_spec
+department: product
+scoring: artifact
+profile: small
+max_rounds: 12
+direct_max_turns: 30
+required_files:
+- docs/product/PRD-habit-tracker.md
+- docs/product/stories.md
+prompt: 'Write the product artefacts for ''Nudge'', a habit-tracking app for busy parents who keep abandoning habit apps after two weeks. Produce
+  docs/product/PRD-habit-tracker.md (PRD-lite with the department''s required sections: Problem with evidence or explicit assumptions, Users,
+  Hypotheses, Value proposition, Scope, Out of scope, Acceptance criteria in Given/When/Then, Success metrics with numbers and a measurement method,
+  Open questions) and docs/product/stories.md (at least five user stories, each with Given/When/Then acceptance criteria). Follow the Lean Product
+  Process order (target customer, underserved needs, value proposition, MVP feature set, test plan). No placeholders, no TODOs; list assumptions
+  explicitly.'

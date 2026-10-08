@@ -1,0 +1,4 @@
+vitest
+repo: https://github.com/vitest-dev/vitest
+commit: b61d1ced3a11fea09e02a95a8b8fbcecbf0944ac
+licence: see LICENSE in this directory

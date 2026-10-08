@@ -1,0 +1,4 @@
+owasp_llm_top10_2025
+repo: https://github.com/OWASP/www-project-top-10-for-large-language-model-applications
+commit: 99f4395589bdbd120ae961f9cd179e79d7f9b27f
+licence: see LICENSE in this directory

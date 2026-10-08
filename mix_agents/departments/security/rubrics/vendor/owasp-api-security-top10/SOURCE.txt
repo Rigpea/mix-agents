@@ -1,0 +1,4 @@
+owasp_api_security_top10_2023
+repo: https://github.com/OWASP/API-Security
+commit: 33cea37b2ffde3e2e62f6b5d79a029a22a846633
+licence: see LICENSE in this directory

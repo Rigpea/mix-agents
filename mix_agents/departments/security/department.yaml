@@ -1,0 +1,67 @@
+name: security
+description: "security hardening and review: threat models, authentication and authorization fixes, input validation, secrets handling, dependency and container vulnerabilities, agent/LLM safety, severity policy"
+lead_role: technical_manager
+oversight_role: technical_ceo
+direct_build: true
+direct_task_class: security_hardening
+evidence: checks
+default_worker_role: codex_builder
+plan_roles: [codex_builder, coding_worker, debug_worker, senior_engineer]
+worker_roles: [security.auditor]
+auditor_capability: dept.auditor
+min_rounds: 16
+min_task_cap_usd: 0.5
+
+plan_rules: >-
+  This is a SECURITY objective. codex_builder (GPT via Codex, in the worktree) is the default implementer for hardening code,
+  adding authorization checks, validation, secret handling and tests for them; a threat model or severity assessment is a
+  document task (docs/security/threat-model.md in the department's template) done by the same builder. Rules the harness
+  enforces: bandit on changed Python (medium+ is material), gitleaks on the tree, pip-audit on declared dependencies (advisory
+  when offline), the fleet's static scan; every hardening change ships with a test that proves the attack no longer works
+  (negative test). Severity decides blocking: critical/high block; medium needs a fix or an exception with owner, compensating
+  control and expiry. Do NOT create review or scan tasks: the harness scans itself.
+
+worker_preface: >-
+  You are doing security work. Read the controls, agent-safety and severity checklists in your instructions first. Deny by
+  default; validate at the boundary; authorize every route and every object; secrets only from the environment; parameterised
+  queries; no eval/exec/pickle on data; TLS verification on. For each fix add a negative test. Run bandit and the test suite
+  before finishing and report the counts.
+
+planner_rubrics: [checklists/severity.md, checklists/threat_model.md]
+
+roles:
+  codex_builder:
+    prompt: >-
+      You are the security engineer (GPT via Codex) working directly in the repository worktree. You find and fix
+      vulnerabilities against OWASP ASVS 5.0 and the API Security Top 10, write the threat model when asked (trust boundaries,
+      assets, abuse cases, STRIDE-lite per boundary), apply the severity rubric honestly, and protect the fleet itself against
+      LLM-specific risks (prompt injection via fetched content or tool output, excessive agency, sensitive data in logs). Every
+      fix comes with a negative test that proves the attack path is closed. You never weaken a check to make a scan pass, never
+      add secrets to code or logs, and you report residual risk explicitly.
+    rubrics: [checklists/controls.md, checklists/agent_safety.md, checklists/supply_chain.md, checklists/severity.md]
+  security.auditor:
+    prompt: >-
+      You are the security auditor. You check a diff plus the scanner output against the audit checklist you are given. Report
+      each finding as file:line with the rule and the ASVS/API-Top-10 id when you have it, mark MATERIAL or MINOR with the
+      severity, terse; never speculate about code you were not shown. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+    rubrics: [checklists/audit.md]
+
+tools:
+  - name: bandit
+    argv: [python, -m, bandit, -q, -r, ".", -x, "./tests,./.venv,./_dispute,./_contract", -ll, -ii]
+    when_changed_glob: "*.py"
+    timeout_s: 240
+  - name: gitleaks-tree
+    argv: [gitleaks, dir, ".", --no-banner, --redact, --exit-code, "1"]
+    timeout_s: 120
+  - name: pip-audit
+    argv: [python, -m, pip_audit, -r, requirements.txt, --progress-spinner, "off"]
+    when_file: requirements.txt
+    advisory: true
+    timeout_s: 240
+  - name: fleet-static-scan
+    argv: [python, -c, "import sys, json; from pathlib import Path; from mix_agents.departments.backend.audit import static_scan; r=Path('.'); fs=[str(p.relative_to(r)) for p in r.rglob('*.py') if '.venv' not in p.parts and 'tests' not in p.parts]; f=static_scan(r, fs); print(json.dumps(f, indent=1)); sys.exit(1 if f else 0)"]
+    when_changed_glob: "*.py"
+
+artifacts:
+  required_files: []

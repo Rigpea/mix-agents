@@ -1,0 +1,4 @@
+arc42_template
+repo: https://github.com/arc42/arc42-template
+commit: 32fd461c91b184777e14f7d66b4e46db936fd3e5
+licence: see LICENSE in this directory

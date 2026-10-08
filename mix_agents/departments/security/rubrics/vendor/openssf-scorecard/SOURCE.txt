@@ -1,0 +1,4 @@
+openssf_scorecard
+repo: https://github.com/ossf/scorecard
+commit: 05eb7d129354af1401b6f582e4c7b4574c39980d
+licence: see LICENSE in this directory

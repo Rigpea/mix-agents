@@ -1,0 +1,4 @@
+pytest
+repo: https://github.com/pytest-dev/pytest
+commit: 59200df778adf8079df6125d60662908ac0a0646
+licence: see LICENSE in this directory

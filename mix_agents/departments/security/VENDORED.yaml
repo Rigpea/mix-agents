@@ -1,0 +1,90 @@
+# Third-party security knowledge vendored into the Security department, pinned to the commits read on 2026-10-07.
+# Bump a sha and re-run scripts/vendor_security_assets.py to refresh. Vendored files are never edited in place: our own
+# distillations live in rubrics/checklists/. Each source's licence sits beside its files as LICENSE (plus SOURCE.txt with
+# repo + commit). Text only: nothing under vendor/ is ever imported or executed by the fleet.
+# Attribution and share-alike: the OWASP material (API Security Top 10, Cheat Sheets, LLM Top 10) is CC BY-SA 4.0: cite and
+# restate in our checklists, never paste; derived text that quotes it would inherit the share-alike condition. Semgrep's
+# documentation repository is LGPL-2.1 like the engine: only its documentation pages are copied, as reading material.
+# OWASP ASVS 5.0 and Gitleaks are already vendored by other departments (backend, vcs): pointers, not duplicates.
+sources:
+  owasp_api_security_top10_2023:
+    repo: OWASP/API-Security
+    sha: 33cea37b2ffde3e2e62f6b5d79a029a22a846633
+    dest: rubrics/vendor/owasp-api-security-top10
+    license: LICENSE                      # Creative Commons Attribution-ShareAlike 4.0 International (GitHub reports NOASSERTION; the file is the CC BY-SA 4.0 text)
+    files: [editions/2023/en/0x00-notice.md, editions/2023/en/0x03-introduction.md, editions/2023/en/0x10-api-security-risks.md,
+            editions/2023/en/0x11-t10.md, editions/2023/en/0xa1-broken-object-level-authorization.md, editions/2023/en/0xa2-broken-authentication.md,
+            editions/2023/en/0xa3-broken-object-property-level-authorization.md, editions/2023/en/0xa4-unrestricted-resource-consumption.md,
+            editions/2023/en/0xa5-broken-function-level-authorization.md, editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows.md,
+            editions/2023/en/0xa7-server-side-request-forgery.md, editions/2023/en/0xa8-security-misconfiguration.md,
+            editions/2023/en/0xa9-improper-inventory-management.md, editions/2023/en/0xaa-unsafe-consumption-of-apis.md,
+            editions/2023/en/0xb0-next-devs.md, editions/2023/en/0xb1-next-devsecops.md]
+  owasp_cheatsheets_security:
+    repo: OWASP/CheatSheetSeries
+    sha: 29994dd8a2e6f50fa3d5607b046b54d7c6945afd
+    dest: rubrics/vendor/owasp-cheatsheets-security
+    license: LICENSE.md                   # Creative Commons Attribution-ShareAlike 4.0 International
+    files: [cheatsheets/Threat_Modeling_Cheat_Sheet.md, cheatsheets/Secure_Product_Design_Cheat_Sheet.md,
+            cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.md, cheatsheets/Docker_Security_Cheat_Sheet.md,
+            cheatsheets/Key_Management_Cheat_Sheet.md, cheatsheets/Session_Management_Cheat_Sheet.md,
+            cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md, cheatsheets/Content_Security_Policy_Cheat_Sheet.md,
+            cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.md, cheatsheets/Cryptographic_Storage_Cheat_Sheet.md,
+            cheatsheets/Injection_Prevention_Cheat_Sheet.md, cheatsheets/Deserialization_Cheat_Sheet.md,
+            cheatsheets/File_Upload_Cheat_Sheet.md, cheatsheets/Transport_Layer_Security_Cheat_Sheet.md]
+    # the eight sheets the backend department vendored (REST security, input validation, authn, authz, logging, secrets,
+    # error handling, database security) live under backend/rubrics/vendor/owasp-cheatsheets and are not duplicated here.
+  owasp_llm_top10_2025:
+    repo: OWASP/www-project-top-10-for-large-language-model-applications
+    sha: 99f4395589bdbd120ae961f9cd179e79d7f9b27f
+    dest: rubrics/vendor/owasp-llm-top10
+    license: LICENSE.md                   # Creative Commons Attribution-ShareAlike 4.0 International (the 2025 list lives under 2_0_vulns/)
+    files: [2_0_vulns/LLM00_Preface.md, 2_0_vulns/LLM01_PromptInjection.md, 2_0_vulns/LLM02_SensitiveInformationDisclosure.md,
+            2_0_vulns/LLM03_SupplyChain.md, 2_0_vulns/LLM04_DataModelPoisoning.md, 2_0_vulns/LLM05_ImproperOutputHandling.md,
+            2_0_vulns/LLM06_ExcessiveAgency.md, 2_0_vulns/LLM07_SystemPromptLeakage.md, 2_0_vulns/LLM08_VectorAndEmbeddingWeaknesses.md,
+            2_0_vulns/LLM09_Misinformation.md, 2_0_vulns/LLM10_UnboundedConsumption.md]
+  semgrep_docs:
+    repo: semgrep/semgrep-docs
+    sha: b8aaf550e0df58b6d384da423e44caeb49e3b112
+    dest: rubrics/vendor/semgrep-docs
+    license: LICENSE                      # GNU Lesser General Public License v2.1 (documentation repository; the engine semgrep/semgrep is LGPL-2.1 too)
+    keep_paths: true
+    files: [docs/getting-started/quickstart-ce.mdx, docs/getting-started/cli.mdx, docs/running-rules.mdx, docs/ignoring-files-folders-code.mdx,
+            docs/cli-reference.mdx, docs/semgrep-pro-vs-oss.mdx, docs/licensing.mdx, docs/semgrep-ce-languages.mdx,
+            docs/writing-rules/overview.mdx, docs/writing-rules/rule-syntax.mdx, docs/writing-rules/pattern-syntax.mdx, docs/writing-rules/testing-rules.mdx]
+  semgrep_engine:
+    repo: semgrep/semgrep
+    sha: 38a67a7eaf724fc266bf96e5705742bff8589775
+    dest: rubrics/vendor/semgrep
+    license: LICENSE                      # GNU Lesser General Public License v2.1: we run the CLI as a tool and read its README; no engine code is copied
+    files: [README.md]
+  trivy:
+    repo: aquasecurity/trivy
+    sha: 3f664e55b7b3f636f29d82f38340fd899c96fedc
+    dest: rubrics/vendor/trivy
+    license: LICENSE                      # Apache License 2.0
+    keep_paths: true
+    files: [README.md, docs/guide/scanner/vulnerability.md, docs/guide/scanner/misconfiguration/index.md, docs/guide/scanner/secret.md,
+            docs/guide/scanner/license.md, docs/guide/target/filesystem.md, docs/guide/target/repository.md, docs/guide/target/sbom.md,
+            docs/guide/coverage/language/python.md, docs/guide/configuration/filtering.md]
+  openssf_scorecard:
+    repo: ossf/scorecard
+    sha: 05eb7d129354af1401b6f582e4c7b4574c39980d
+    dest: rubrics/vendor/openssf-scorecard
+    license: LICENSE                      # Apache License 2.0
+    files: [README.md, docs/checks.md]
+notes_only:
+  - name: owasp_asvs_5
+    url: https://github.com/OWASP/ASVS
+    licence: Creative Commons Attribution-ShareAlike 4.0 International
+    dest: rubrics/vendor/owasp-asvs
+    why: already vendored by the backend department (mix_agents/departments/backend/rubrics/vendor/owasp-asvs, 15 chapters of 5.0/en); POINTER.md points there
+  - name: gitleaks
+    url: https://github.com/gitleaks/gitleaks
+    licence: MIT License
+    dest: rubrics/vendor/gitleaks
+    why: already vendored by the vcs department (mix_agents/departments/vcs/rubrics/vendor/gitleaks) and installed as the git_ops secret gate (8.30.1); POINTER.md points there
+  - name: nist_ssdf_sp800_218_v1_1
+    url: https://csrc.nist.gov/pubs/sp/800/218/final
+    licence: United States Government work (NIST), not subject to copyright in the United States; the PDF is not vendored (binary, 36 pages), the practices are summarised in NOTES.md
+    dest: rubrics/vendor/nist-ssdf
+    why: the final v1.1 is the standard; drafts (e.g. SP 800-218A, later revisions) never silently supersede it (catalog note)

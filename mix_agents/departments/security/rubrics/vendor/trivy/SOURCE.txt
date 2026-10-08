@@ -1,0 +1,4 @@
+trivy
+repo: https://github.com/aquasecurity/trivy
+commit: 3f664e55b7b3f636f29d82f38340fd899c96fedc
+licence: see LICENSE in this directory

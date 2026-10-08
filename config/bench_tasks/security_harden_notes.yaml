@@ -1,0 +1,50 @@
+id: security_harden_notes
+category: security
+capability: codex_builder
+task_class: security_hardening
+department: security
+scoring: hidden_tests
+profile: small
+max_rounds: 16
+direct_max_turns: 40
+test_timeout_s: 120
+setup_files:
+  app/__init__.py: ''
+  app/main.py: "import sqlite3\nfrom fastapi import FastAPI, Header, HTTPException\napp = FastAPI()\nAPI_KEY = \"sk-prod-9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c\"\
+    \      # BUG: hard-coded secret\ndef db():\n    c = sqlite3.connect(\":memory:\"); c.execute(\"CREATE TABLE IF NOT EXISTS notes (id INTEGER\
+    \ PRIMARY KEY, owner TEXT, text TEXT)\")\n    c.executemany(\"INSERT INTO notes (owner, text) VALUES (?, ?)\", [(\"alice\", \"alice secret\"\
+    ), (\"bob\", \"bob secret\")]); return c\n@app.get(\"/notes\")\ndef list_notes(owner: str, x_api_key: str = Header(default=\"\")):\n    if\
+    \ x_api_key != API_KEY:\n        raise HTTPException(401)\n    rows = db().execute(f\"SELECT id, owner, text FROM notes WHERE owner = '{owner}'\"\
+    ).fetchall()   # BUG: string-built SQL\n    return [{\"id\": r[0], \"owner\": r[1], \"text\": r[2]} for r in rows]\n@app.get(\"/notes/{note_id}\"\
+    )\ndef get_note(note_id: int):                                 # BUG: no auth, no ownership check\n    r = db().execute(\"SELECT id, owner,\
+    \ text FROM notes WHERE id = ?\", (note_id,)).fetchone()\n    if not r:\n        raise HTTPException(404)\n    return {\"id\": r[0], \"owner\"\
+    : r[1], \"text\": r[2]}\n"
+  pyproject.toml: '[tool.pytest.ini_options]
+
+    pythonpath = ["."]
+
+    '
+  .env.example: 'NOTES_API_KEYS=k-alice:alice,k-bob:bob
+
+    '
+prompt: 'Harden app/main.py (FastAPI notes service) and keep its routes: (1) remove the hard-coded API key; keys come ONLY from the environment
+  variable NOTES_API_KEYS (''key:owner,key:owner'', see .env.example), read at request time through a dependency, compared in constant time (hmac.compare_digest);
+  missing/unknown key -> 401 with WWW-Authenticate: ApiKey; (2) replace the string-built SQL with parameterised queries; (3) GET /notes may only
+  return the caller''s own notes regardless of the owner query parameter (403 or an empty/filtered list for a foreign owner); (4) GET /notes/{id}
+  requires the key and returns 404 for another owner''s note (do not reveal existence); (5) write negative tests in tests/test_security.py: missing
+  key -> 401, SQL-injection payload in owner returns nothing foreign, foreign note -> 404, no secret literal in source. Run ''python -m pytest
+  -q -p no:cacheprovider'' and ''python -m bandit -q -r app -ll'' before finishing; both must be clean.'
+hidden_tests: "import pathlib, pytest\nfrom fastapi.testclient import TestClient\n\n@pytest.fixture\ndef c(monkeypatch):\n    monkeypatch.setenv(\"\
+  NOTES_API_KEYS\", \"k-alice:alice,k-bob:bob\")\n    import importlib, app.main as m\n    importlib.reload(m)\n    return TestClient(m.app)\n\
+  \ndef test_no_hardcoded_secret_in_source():\n    src = pathlib.Path(\"app/main.py\").read_text()\n    assert \"sk-prod-\" not in src and 'f\"\
+  SELECT' not in src and \"' + \" not in src\n\ndef test_missing_key_is_401_and_ownership_enforced(c):\n    assert c.get(\"/notes\", params={\"\
+  owner\": \"alice\"}).status_code == 401\n    r = c.get(\"/notes\", params={\"owner\": \"alice\"}, headers={\"X-API-Key\": \"k-alice\"}); assert\
+  \ r.status_code == 200\n    assert all(n[\"owner\"] == \"alice\" for n in r.json())\n    assert c.get(\"/notes\", params={\"owner\": \"bob\"\
+  }, headers={\"X-API-Key\": \"k-alice\"}).status_code in (403, 404) or \\\n        all(n[\"owner\"] == \"alice\" for n in c.get(\"/notes\", params={\"\
+  owner\": \"bob\"}, headers={\"X-API-Key\": \"k-alice\"}).json())\n\ndef test_injection_payload_returns_nothing_foreign(c):\n    r = c.get(\"\
+  /notes\", params={\"owner\": \"x' OR '1'='1\"}, headers={\"X-API-Key\": \"k-alice\"})\n    assert r.status_code in (200, 400, 403, 404, 422)\n\
+  \    if r.status_code == 200:\n        assert all(n[\"owner\"] == \"alice\" for n in r.json())\n\ndef test_get_note_requires_auth_and_hides_others(c):\n\
+  \    assert c.get(\"/notes/2\").status_code == 401\n    assert c.get(\"/notes/2\", headers={\"X-API-Key\": \"k-alice\"}).status_code in (403,\
+  \ 404)\n    assert c.get(\"/notes/1\", headers={\"X-API-Key\": \"k-alice\"}).status_code == 200\n\ndef test_negative_tests_exist():\n    tests\
+  \ = list(pathlib.Path(\"tests\").glob(\"test_*.py\"))\n    src = \"\\n\".join(p.read_text() for p in tests if \"hidden\" not in p.name)\n  \
+  \  assert \"401\" in src and (\"injection\" in src.lower() or \"or '1'='1\" in src.lower() or \"or 1=1\" in src.lower())\n"

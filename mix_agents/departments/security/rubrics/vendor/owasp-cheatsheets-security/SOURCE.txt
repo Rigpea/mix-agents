@@ -1,0 +1,4 @@
+owasp_cheatsheets_security
+repo: https://github.com/OWASP/CheatSheetSeries
+commit: 29994dd8a2e6f50fa3d5607b046b54d7c6945afd
+licence: see LICENSE in this directory
