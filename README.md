@@ -1,5 +1,7 @@
 # Mix-Agents
 
+New here? `CONTEXT.md` is the one-page orientation; `TLPP/STATUS.md` is the current product build.
+
 A Google ADK-managed, multi-model software-development fleet. Expensive
 frontier models (Claude Fable / Opus via Claude Code, optionally Codex) act as
 Technical CEO and Technical Managers; cheaper API workers (Qwen, DeepSeek,
