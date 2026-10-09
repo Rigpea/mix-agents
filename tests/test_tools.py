@@ -225,3 +225,13 @@ def test_ensure_workspace_env_creates_a_project_venv_once(tmp_path, monkeypatch)
     assert py and py.endswith("/.venv/bin/python") and (tmp_path / ".venv" / ".mix-provisioned").exists()
     marker = (tmp_path / ".venv" / ".mix-provisioned").read_text()
     assert ensure_workspace_env(tmp_path) == py and (tmp_path / ".venv" / ".mix-provisioned").read_text() == marker   # cached
+
+
+def test_reviewer_diff_puts_documents_first_and_stubs_large_data(tmp_path):
+    import subprocess
+    from mix_agents.tools import Sandbox
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "a.json").write_text("{" + ",".join(f'"k{i}": "{"x" * 40}"' for i in range(1200)) + "}\n")
+    (tmp_path / "plan.md").write_text("# Plan\n\nthe document\n")
+    d = Sandbox(root=tmp_path).diff(max_chars=200_000)
+    assert d.index("b/plan.md") < d.index("b/a.json") and "data file" in d and "the document" in d

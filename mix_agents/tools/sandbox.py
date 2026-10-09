@@ -153,10 +153,28 @@ class Sandbox:
         return self.base_rev
 
     def diff(self, max_chars: int = 20_000) -> str:
+        """The reviewer's diff: documents and code first, data files (json, xml, lock, csv, txt, svg) last and stubbed when large,
+        so a budget cut never hides the deliverables behind evidence dumps (2026-10-09: a delivery pass failed eight reviews because
+        the diff was cut inside generated JSON before the three documents it was about)."""
         subprocess.run(["git", "add", "-A", "-N"], cwd=self.root, check=False, capture_output=True)  # intent-to-add so new files diff
         r = subprocess.run(["git", "diff", "--no-color"], cwd=self.root, capture_output=True)
         d = r.stdout.decode("utf-8", errors="replace")   # a worker (or the auditor's screenshots) may add binary files
-        return d if len(d) <= max_chars else d[:max_chars] + f"\n... [diff truncated, {len(d)} chars]"
+        chunks = [c for c in ("diff --git " + x if i else x for i, x in enumerate(d.split("diff --git "))) if c.strip()]
+        data_exts = (".json", ".jsonl", ".xml", ".lock", ".csv", ".txt", ".svg", ".tsv", ".ndjson")
+        def key(c: str):
+            first = c.splitlines()[0] if c else ""
+            name = first.split(" b/")[-1] if " b/" in first else first
+            return (name.lower().endswith(data_exts), len(c))
+        ordered = []
+        for c in sorted(chunks, key=key):
+            first = c.splitlines()[0] if c else ""
+            name = first.split(" b/")[-1] if " b/" in first else first
+            if name.lower().endswith(data_exts) and len(c) > 20_000:
+                ordered.append(f"{first}\n... [data file, {len(c)} chars of diff omitted; see the file itself]\n")
+            else:
+                ordered.append(c)
+        out = "".join(ordered)
+        return out if len(out) <= max_chars else out[:max_chars] + f"\n... [diff truncated, {len(out)} chars]"
 
     def clean_env(self) -> dict[str, str]:
         """Minimal environment for subprocesses: no secrets, no inherited vars."""
