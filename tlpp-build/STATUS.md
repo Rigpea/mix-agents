@@ -132,9 +132,25 @@ pipeline time.
 |---|---|---|---|---|
 | 1 | PRD-lite + stories | product | done 12:58, merged | `docs/product/PRD-layer1b-persona-space.md`, `stories-layer1b.md` (L1B-01..15) |
 | 2 | ADRs 0012-0015 + C4/NFR updates | architecture | done 13:46, merged | grounding score (versioned ladder, log rows), separate Person/consent/encounter/contact tables, persisted generation jobs with an in-process runner on OpenRouter only, in-process matching in a new tlpp/persona_space module |
-| 3 | Backend | backend (direct build) | running from 13:50 | sources, generation jobs, grounding score, Person records + migration of respondents, matching, retirement, API, 5,000-persona timing test |
+| 3 | Backend | backend (direct build) | stopped 14:10 | superseded by the revised layer 1 (global pool + scans); branch mix/obj-… kept for reuse of the score ladder, Person records and matching |
 | 4 | Persona space page | design (direct build) | pending | |
 | 5 | Passes | database, api, qa, security, compliance, docs, delivery | pending | |
 
 Also 2026-10-09: local assistant providers merged (Claude Code, Codex); the demo runs at http://127.0.0.1:8000 with Codex xhigh;
 Codex window cap raised to 100% until 2026-10-30 (owner's decision).
+
+## Layer 1 revised (owner's direction 2026-10-09 14:10): persona pool + market scans
+Plan: `04-pool-and-scans-plan.md` (also in the product repo). The loop: scan the market -> cluster people by needs -> importance vs
+satisfaction (estimated from text until real ratings) -> pick an underserved need -> build the top half of the pyramid with the
+fleet -> deploy -> test -> keep or delete -> scan again. The home page is the pool as a graph; the People page is the only manual input.
+
+| # | Step | Department | State | Notes |
+|---|---|---|---|---|
+| 1 | PRD-lite + stories | product | running from 14:12 | |
+| 2 | ADRs (global pool and rotation, scan engine and adapters with terms rules, needs estimation from text, graph page) | architecture | pending | |
+| 3 | Backend: pool, scan jobs with Reddit/HN/Stack Exchange adapters, extraction, clustering, needs, chart data, pick-a-need | backend | pending | Reddit API needs app keys the owner creates |
+| 4 | Home graph page, People page, scan panel | design | pending | |
+| 5 | Passes | database, api, qa, security, compliance (terms of use, public personal data, retention), docs, delivery | pending | |
+
+Owner decisions pending: first three sources (Reddit, HN, Stack Exchange), retention of scanned people (proposal 180 days unless
+matched to a product), scan budget defaults (2,000 posts, $3, 20 min).
