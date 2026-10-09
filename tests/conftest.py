@@ -86,3 +86,5 @@ def _decisions_log_in_tmp(tmp_path_factory):
 
 import os as _os
 _os.environ.setdefault("MIX_NO_PROVISION", "1")   # the fleet's own tests never build project venvs (network, minutes)
+import tempfile as _tf
+_os.environ.setdefault("MIX_WORKTREES_DIR", _tf.mkdtemp(prefix="mix-test-worktrees-"))   # tests never touch the real worktree location
