@@ -123,6 +123,13 @@ def cmd_disputes(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_asset(a: argparse.Namespace) -> int:
+    from mix_agents.tools.assets import fetch_asset
+    r = fetch_asset(a.url, Path(a.repo), a.path)
+    print(f"fetched {r['path']} ({r['bytes']} bytes, sha256 {r['sha256'][:16]}...) from {a.url}; recorded in {r['record']}; commit it in the project")
+    return 0
+
+
 def cmd_git(a: argparse.Namespace) -> int:
     """Git Manager (phase 1): status of fleet workspaces, the operation audit, and cleanup with GIT-015 preconditions."""
     from mix_agents.git_ops import GitOps
@@ -564,6 +571,8 @@ def main() -> int:
     dc = sub.add_parser("decisions"); dc.add_argument("--last", type=int, default=20); dc.add_argument("--objective"); dc.add_argument("--stage")
     dc.set_defaults(fn=cmd_decisions)
     dp = sub.add_parser("disputes"); dp.add_argument("--last", type=int, default=10); dp.add_argument("--objective"); dp.set_defaults(fn=cmd_disputes)
+    at = sub.add_parser("asset", help="operator-approved asset fetch into a project (allowlisted hosts, sha256 recorded in docs/assets/ASSETS.md)")
+    at.add_argument("url"); at.add_argument("path", help="destination, relative to the repository"); at.add_argument("--repo", required=True); at.set_defaults(fn=cmd_asset)
     gt = sub.add_parser("git"); gt.add_argument("git_cmd", choices=["status", "log", "prune"]); gt.add_argument("--last", type=int, default=30)
     gt.add_argument("--objective"); gt.set_defaults(fn=cmd_git)
     im = sub.add_parser("improve"); im.add_argument("--sample", type=int, default=1); im.add_argument("--frontier", action="store_true")

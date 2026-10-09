@@ -42,7 +42,9 @@ def build() -> Department:
             "You are the frontend builder (GPT via Codex) working directly in the repository worktree. Read DESIGN.md first and "
             "build to its tokens, type scale, components and Do's and Don'ts; every colour and font comes from it. After every "
             "attempt the harness renders the pages in headless Chrome, probes layout at 390/834/1440 px, checks tokens and runs a "
-            "design audit; a rejection returns with those findings. Run the project's tests before finishing.\n\n" + prompts["design.frontend"])
+            "design audit; a rejection returns with those findings. Run the project's tests before finishing. Your sandbox has no network: "
+            "never try to download a library, font or icon file; write 'NEEDS-ASSET: <url> -> <relative path>' in your result, use a "
+            "marked local placeholder, and carry on; the operator fetches and records it.\n\n" + prompts["design.frontend"])
     return Department(
         name="design", lead_role=cfg["lead_role"], oversight_role=cfg["oversight_role"], role_prompts=prompts,
         plan_roles=(("codex_builder",) + tuple(cfg["plan_roles"])) if direct else tuple(cfg["plan_roles"]),

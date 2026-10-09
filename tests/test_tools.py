@@ -193,3 +193,24 @@ def test_pytest_counts_fall_back_to_progress_glyphs_when_quiet_hides_the_summary
     assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (16, 14, 2)
     tr._parse_pytest("3 passed, 1 failed in 0.1s")                 # a summary line still wins; glyph lines are ignored then
     assert (tr.stats.tests_executed, tr.stats.tests_passed, tr.stats.tests_failed) == (20, 17, 3)
+
+
+def test_asset_fetch_allowlist_and_record(tmp_path, monkeypatch):
+    from mix_agents.tools import assets as A
+    import urllib.request
+    class R:
+        def __init__(self, data): self.data = data
+        def read(self, n=-1): return self.data
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: R(b"var htmx=1;"))
+    (tmp_path / ".git").mkdir()
+    r = A.fetch_asset("https://unpkg.com/htmx.org@2.0.8/dist/htmx.min.js", tmp_path, "static/vendor/htmx.min.js")
+    assert (tmp_path / "static/vendor/htmx.min.js").read_bytes() == b"var htmx=1;" and len(r["sha256"]) == 64
+    assert "htmx.org@2.0.8" in (tmp_path / "docs/assets/ASSETS.md").read_text()
+    import pytest
+    with pytest.raises(ValueError):
+        A.fetch_asset("https://evil.example.com/x.js", tmp_path, "static/x.js")
+    with pytest.raises(ValueError):
+        A.fetch_asset("https://unpkg.com/x.js", tmp_path, "../outside.js")
+    assert A.needs_from_output("done. NEEDS-ASSET: https://unpkg.com/a@1/a.js -> static/vendor/a.js.") == [("https://unpkg.com/a@1/a.js", "static/vendor/a.js")]
