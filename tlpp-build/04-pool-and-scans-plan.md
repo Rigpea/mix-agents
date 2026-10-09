@@ -40,6 +40,21 @@ retirement rules; drops product scoping and owner-upload generation as the main 
   scan report (sources, counts, costs, what the assistant chose and why). Scans are jobs (persisted, resumable, in-process
   runner as ADR 0014).
 
+## 2b. Models, judges and cadence (owner's direction 2026-10-09 14:20)
+- **Highest model for the thinking**: the scan plan, the judging of every extraction batch and the final needs synthesis run on
+  GPT-6 Astra at the highest reasoning effort the Codex CLI accepts (xhigh), on the subscription; the per-post extraction
+  across thousands of posts runs on cheap OpenRouter workers under the scan's cost cap. Judges sample each batch (at least 5%
+  and 20 items), score precision (is this a real person describing a real problem? are the quotes verbatim with URLs? are the
+  need statements in benefit language?), reject a batch below the bar and send it back with the reasons; a scan report records
+  every judge decision. Helpers dedupe people across platforms by handle and by near-duplicate quotes, merge need statements
+  that mean the same thing, and keep counts honest (distinct people, not posts).
+- **Efficient algorithms**: breadth-first query expansion with relevance scoring and early stop; MinHash/shingling for
+  near-duplicate posts; embedding-free first pass (TF-IDF over need statements) for clustering with a model-judged merge step;
+  incremental: a scan only fetches items newer than the last scan per source.
+- **Cadence**: scans are limited to one per week (a scheduler with a weekly window; a manual override requires the owner's
+  explicit flag and is logged). Between scans the pool is read-only except for owner-added people.
+- **TLPP is the base, not a product**: no dogfooding record; the first products are created from picked needs.
+
 ## 3. Needs from the pool (layer 2 brought forward, automated)
 - Need statements clustered into needs (one vocabulary, per-scan instances); each need: population (distinct people), the
   personas behind it, importance estimate (how many and how strongly, from the text), satisfaction estimate (sentiment about
