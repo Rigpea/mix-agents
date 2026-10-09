@@ -241,3 +241,11 @@ def test_plan_validation_prunes_unknown_dependencies_instead_of_raising():
     tasks, coerced = _validate_tasks([{"key": "a", "title": "A", "task_class": "feature_coding", "required_role": "coding_worker", "prompt": "p",
                                        "depends_on": ["ghost"]}], set(), load_department("engineering"))
     assert tasks[0]["depends_on"] == [] and any("ghost" in c for c in coerced)
+
+
+def test_direct_build_ignores_ceo_prerequisites():
+    """The owner's rule: GPT builds, the board judges; environment prerequisites are the operator's, never plan tasks."""
+    from mix_agents.agents.manager import ManagerAgent
+    import inspect
+    src = inspect.getsource(ManagerAgent._defer_for)
+    assert "if self.dept.direct_build:" in src and "CEO prerequisite task(s) ignored" in src

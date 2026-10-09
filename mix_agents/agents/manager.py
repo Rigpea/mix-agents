@@ -387,6 +387,13 @@ class ManagerAgent(BaseAgent):
         new = self._ceo_new_tasks(advice)
         if not new:
             return None
+        if self.dept.direct_build:
+            # Direct build (owner's rule): the objective is one task for the builder; whatever the CEO wants as a prerequisite is
+            # either the builder's own job (it gets the feedback) or the operator's environment (2026-10-08: every such prerequisite
+            # was about the harness, the sandbox or a library file; they looped to the cap and once patched the fleet from the product repo)
+            log.warning("direct build: CEO prerequisite task(s) ignored, left for the operator: %s", [x.get("key") or x.get("title") for x in new])
+            summary.setdefault("operator_notes", []).append({"task": t.id, "ceo_prerequisites_ignored": [x.get("title") or x.get("key") for x in new]})
+            return None
         added = plan.add(new, profile.max_tasks, self.dept)
         if not added:
             return None
