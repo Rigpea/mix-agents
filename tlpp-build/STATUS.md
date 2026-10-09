@@ -31,7 +31,8 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 6a | database pass | database | done 20:17, merged | downgrades, portability sheet, indexes, backup/restore runbook; postgres-parametrised tests now skip cleanly without testcontainers (fix merged 20:25; 271 passed, 21 skipped) |
 | 6b | api pass | api | done 20:11, merged | openapi.json with drift test, Spectral clean, Schemathesis conformance; 239 tests |
 | 6a | QA pass | qa | done 21:14, merged | story-keyed suite (L1-01..15), property tests, hygiene, coverage threshold, test plan; one real defect fixed (duplicate criteria padded a sparse screener); 418 tests |
-| 6b | Security pass | security | running (attempt 3 from 21:12) | bandit, gitleaks pre-commit, pip-audit, key handling tests, headers, CSRF, upload limits, threat model |
+| 6b | Security pass | security | code merged 21:32; verification record refresh running | the board blocked it for the owner (new rule, after three 'cannot be met' reviews) on environment blockers that were the fleet's: a checks module my objective named did not exist, the static-scan tool could not import the fleet, and the no-network sandbox could not install the pinned pypdf. Operator verified in the branch's venv: 317 tests, bandit, gitleaks, pip-audit and static scan clean; merged; a follow-up rewrites verification.md |
+| 6c | Docs pass | docs | running from 21:16 | |
 | 7 | Delivery plan + release readiness "layer 1 usable" | delivery | pending | |
 
 ## How to resume in a new session
