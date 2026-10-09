@@ -168,9 +168,10 @@ def _validate_tasks(tasks: list[dict], existing_keys: set[str], dept: Department
             # Escalation to the CEO happens only through the gated review path.
             coerced.append(f"{t['key']}:{t['required_role']}->{dept.default_worker_role}")
             t["required_role"] = dept.default_worker_role
-        for dep in t.get("depends_on") or []:
-            if dep not in keys:
-                raise ValueError(f"task {t['key']} depends on unknown {dep}")
+        unknown = [dep for dep in (t.get("depends_on") or []) if dep not in keys]
+        if unknown:                                              # a model-written plan may name a key that was never created or was dropped
+            t["depends_on"] = [dep for dep in t.get("depends_on") or [] if dep in keys]
+            coerced.append(f"{t['key']}: dropped unknown dependencies {unknown}")
     return tasks, coerced
 
 
@@ -372,6 +373,11 @@ class ManagerAgent(BaseAgent):
                         log.warning("CEO prerequisite about the fleet/harness dropped: %s", x.get("key") or x.get("title"))
                         continue
                     keep.append(x)
+                kept_keys = {k.get("key") for k in keep}
+                for k in keep:                                   # a dropped prerequisite must not leave a dangling dependency (2026-10-08:
+                    deps = [d for d in (k.get("depends_on") or []) if d in kept_keys or d not in {x.get("key") for x in nt if isinstance(x, dict)}]
+                    if deps != (k.get("depends_on") or []):      # compliance pass crashed on "depends on unknown cs1-fleet")
+                        k["depends_on"] = deps
                 return keep
         return []
 

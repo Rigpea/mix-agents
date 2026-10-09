@@ -225,3 +225,19 @@ def test_harness_prefers_the_workspace_venv(tmp_path):
     assert workspace_python(tmp_path) == sys.executable
     (tmp_path / ".venv" / "bin").mkdir(parents=True); (tmp_path / ".venv" / "bin" / "python").write_text("")
     assert workspace_python(tmp_path).endswith("/.venv/bin/python")
+
+
+def test_dropped_fleet_prerequisites_leave_no_dangling_dependency():
+    from mix_agents.agents.manager import ManagerAgent
+    advice = ('{"new_tasks": [{"key": "cs1-fleet", "title": "Install the mix_agents harness", "prompt": "x"},'
+              ' {"key": "cs1-tlpp", "title": "Add the erasure test", "prompt": "y", "depends_on": ["cs1-fleet"]}]}')
+    out = ManagerAgent._ceo_new_tasks(advice)
+    assert [t["key"] for t in out] == ["cs1-tlpp"] and out[0]["depends_on"] == []
+
+
+def test_plan_validation_prunes_unknown_dependencies_instead_of_raising():
+    from mix_agents.agents.manager import _validate_tasks
+    from mix_agents.departments import load_department
+    tasks, coerced = _validate_tasks([{"key": "a", "title": "A", "task_class": "feature_coding", "required_role": "coding_worker", "prompt": "p",
+                                       "depends_on": ["ghost"]}], set(), load_department("engineering"))
+    assert tasks[0]["depends_on"] == [] and any("ghost" in c for c in coerced)
