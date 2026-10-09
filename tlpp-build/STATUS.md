@@ -131,8 +131,8 @@ pipeline time.
 | # | Step | Department | State | Notes |
 |---|---|---|---|---|
 | 1 | PRD-lite + stories | product | done 12:58, merged | `docs/product/PRD-layer1b-persona-space.md`, `stories-layer1b.md` (L1B-01..15) |
-| 2 | ADRs 0012-0015 + C4/NFR updates | architecture | running from 13:02 | grounding score, Person records, sourced generation, matching |
-| 3 | Backend | backend (direct build) | pending | |
+| 2 | ADRs 0012-0015 + C4/NFR updates | architecture | done 13:46, merged | grounding score (versioned ladder, log rows), separate Person/consent/encounter/contact tables, persisted generation jobs with an in-process runner on OpenRouter only, in-process matching in a new tlpp/persona_space module |
+| 3 | Backend | backend (direct build) | running from 13:50 | sources, generation jobs, grounding score, Person records + migration of respondents, matching, retirement, API, 5,000-persona timing test |
 | 4 | Persona space page | design (direct build) | pending | |
 | 5 | Passes | database, api, qa, security, compliance, docs, delivery | pending | |
 
