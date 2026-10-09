@@ -36,7 +36,7 @@ retirement rules; drops product scoping and owner-upload generation as the main 
 - **Extraction** per post (OpenRouter batch, cost-capped): is a real person describing a problem? → Person (or an existing one,
   by handle), quotes, attributes with sources, need statements, current solution, satisfaction signal, confidence. Composites
   only in personas; no invented facts.
-- A scan produces: new/updated people (target 1,000-2,000 per scan), re-clustered personas, need clusters with population, and a
+- A scan produces: new/updated people (the target number of people per scan is a setting, `scan.people_target`, default 2,000, raised later by the owner without code changes; the post budget, cost cap and time cap scale with it), re-clustered personas, need clusters with population, and a
   scan report (sources, counts, costs, what the assistant chose and why). Scans are jobs (persisted, resumable, in-process
   runner as ADR 0014).
 
@@ -83,4 +83,4 @@ of use, personal data from public posts, retention), docs, delivery.
 1. First three sources: Reddit, Hacker News, Stack Exchange (all have public APIs with terms that allow this read use;
    Reddit's API needs a registered app and keys you create). Agree?
 2. Retention for scanned people: proposal 180 days unless matched to a product, then as long as the product lives.
-3. Scan budget defaults: 2,000 posts, $3 model cost, 20 minutes per scan.
+3. Scan budget defaults: people target 2,000 (a setting the owner can raise later), posts up to 3x the people target, $3 model cost, 20 minutes per scan; all four are settings, not constants.
