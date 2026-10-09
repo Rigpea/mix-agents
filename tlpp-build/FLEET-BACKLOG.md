@@ -5,7 +5,7 @@
    the interview as a reference -> the build re-creates the feel on our own pages; compliance watches for copied assets.
    Owner's framing: "video -> a prompt describing the website from the video (style, animation) -> feed as reference -> replicate
    with our product in mind." First test: the hairline isometric video from 2026-10-08.
-2. **Operator-approved asset fetch for builders**: the Codex sandbox has no network; a tool that fetches allowlisted, pinned
+2. DONE 2026-10-08 22:03 (`fleet.py asset <url> <path> --repo PATH`, allowlisted hosts, sha256 in docs/assets/ASSETS.md; builders write NEEDS-ASSET lines). **Operator-approved asset fetch for builders**: the Codex sandbox has no network; a tool that fetches allowlisted, pinned
    assets (htmx, fonts, icon sets) with recorded hashes, so a build never blocks on a library file (seen 2026-10-08).
-3. **Owner-gate escalations stop early**: when a review says the criteria cannot be met by any worker action, block the objective
+3. DONE 2026-10-08 19:55 (ESCALATE_STREAK_STOP = 3 in the manager; fired correctly on the security pass). **Owner-gate escalations stop early**: when a review says the criteria cannot be met by any worker action, block the objective
    for the owner after two identical refusals instead of looping to the attempt cap (eight attempts burned on 2026-10-08).
