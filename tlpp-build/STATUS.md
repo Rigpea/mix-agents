@@ -84,3 +84,8 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   data-inventory,licenses,breach-procedure}.md, THIRD_PARTY_NOTICES, an erasure test, a render manifest (compliance/pages.toml +
   render.py) the fixed checker now uses. The builder also added a LICENSE placeholder stating "no public licence grant, owner has
   not selected" (owner: keep or replace).
+- 2026-10-09 01:55: delivery pass rejected twice on an environment defect the board named correctly: the docs-only builder never
+  created a project venv in the new worktree, so the harness ran the product's tests with the fleet's interpreter (33 collection
+  failures) and the delivery artefacts claimed "green". The operator provisioned the venv by hand for the running attempt; the
+  harness now provisions a project's own venv once per workspace before running its tests (pyproject/requirements, cached by hash).
+  Also: audit input now orders documents before large data files so the auditor sees the plan itself.
