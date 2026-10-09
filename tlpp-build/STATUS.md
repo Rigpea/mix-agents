@@ -33,8 +33,8 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 6a | QA pass | qa | done 21:14, merged | story-keyed suite (L1-01..15), property tests, hygiene, coverage threshold, test plan; one real defect fixed (duplicate criteria padded a sparse screener); 418 tests |
 | 6b | Security pass | security | code merged 21:32; verification record refreshed and merged 21:52 (469 tests) | the board blocked it for the owner (new rule, after three 'cannot be met' reviews) on environment blockers that were the fleet's: a checks module my objective named did not exist, the static-scan tool could not import the fleet, and the no-network sandbox could not install the pinned pypdf. Operator verified in the branch's venv: 317 tests, bandit, gitleaks, pip-audit and static scan clean; merged; a follow-up rewrites verification.md |
 | 6c | Docs pass | docs | done 21:45, merged | README quick start (verified commands), tutorial, six how-tos, method explanation, configuration reference, CONTRIBUTING, docs index; docs checks clean |
-| 6d | Compliance pass | compliance | running from 21:50 | axe-core on every page, licence inventory, data inventory, applicability |
-| 7 | Delivery plan + release readiness "layer 1 usable" | delivery | pending | |
+| 6d | Compliance pass | compliance | done 00:48, merged (two objectives) | accessibility record from the real scan of seven rendered pages (one true violation found and fixed), applicability, data inventory, licence inventory + THIRD_PARTY_NOTICES, breach procedure, erasure test, render manifest; 491 tests |
+| 7 | Delivery plan + release readiness "layer 1 usable" | delivery | running from 00:50 | |
 
 ## How to resume in a new session
 1. Read this file, then `01-target-customer-plan.md`.
