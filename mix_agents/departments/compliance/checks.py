@@ -266,6 +266,13 @@ def _axe_js() -> Path | None:
     return next((c for c in cands if c.is_file()), None)
 
 
+def _page_label(page: Path, root: Path) -> str:
+    try:
+        return str(page.relative_to(root))
+    except ValueError:
+        return f"rendered:{page.name}"       # pages rendered from a manifest live in a temporary directory outside the project
+
+
 def axe_scan(root: Path, pages: list[Path], limit: int = 6, timeout_s: int = 60) -> dict:
     """Run axe-core inside headless Chrome (no driver needed): the page is copied, axe.min.js and a runner are appended, Chrome's
     --dump-dom prints the DOM after the virtual-time budget, and the results are read back from a data attribute. Media and iframe
@@ -296,15 +303,15 @@ def axe_scan(root: Path, pages: list[Path], limit: int = 6, timeout_s: int = 60)
                                     "--run-all-compositor-stages-before-draw", "--dump-dom", f"file://{tmp}"],
                                    capture_output=True, text=True, timeout=timeout_s, cwd=td)
             except (subprocess.TimeoutExpired, OSError) as e:
-                results.append({"page": str(page.relative_to(root)), "error": f"chrome: {e.__class__.__name__}"})
+                results.append({"page": _page_label(page, root), "error": f"chrome: {e.__class__.__name__}"})
                 continue
             m = re.search(r'data-axe="([^"]*)"', r.stdout)
             if not m:
                 err = re.search(r'data-axe-error="([^"]*)"', r.stdout)
-                results.append({"page": str(page.relative_to(root)), "error": (err.group(1) if err else "axe produced no result")[:200]})
+                results.append({"page": _page_label(page, root), "error": (err.group(1) if err else "axe produced no result")[:200]})
                 continue
             import html as _html
-            results.append({"page": str(page.relative_to(root)), "violations": json.loads(_html.unescape(m.group(1)))})
+            results.append({"page": _page_label(page, root), "violations": json.loads(_html.unescape(m.group(1)))})
     return {"pages": results, "scanned": min(len(pages), limit), "total": len(pages)}
 
 
@@ -321,7 +328,8 @@ def render_manifest_pages(root: Path, out_dir: Path, *, timeout_s: int = 180) ->
         return []
     try:
         import tomllib
-        ep = tomllib.loads(manifest.read_text(encoding="utf-8")).get("entry_point") or ""
+        doc = tomllib.loads(manifest.read_text(encoding="utf-8"))
+        ep = doc.get("entry_point") or (doc.get("render") or {}).get("entry_point") or ""   # top level or [render]
     except Exception:  # noqa: BLE001
         return []
     if not re.match(r"^[\w.]+:[\w]+$", ep):
@@ -366,7 +374,7 @@ def scan(root: Path, run_axe: bool = False) -> tuple[list[dict], dict]:
     code, pii = scan_code(root)
     findings += code
     findings += scan_licensing(root)
-    rendered_dir = root / ".mix-rendered-pages"
+    rendered_dir = Path(tempfile.mkdtemp(prefix="mix-rendered-pages-"))    # outside the project: no untracked files left behind
     pages = render_manifest_pages(root, rendered_dir) or pages_for_axe(root)
     findings += scan_documents(root, pii, bool(pages) or bool(_files(root, MARKUP - {".html", ".htm"})))
     limit = int(os.environ.get("MIX_AXE_PAGE_LIMIT", "12") or 12)

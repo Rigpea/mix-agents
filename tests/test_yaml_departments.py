@@ -238,7 +238,7 @@ def test_compliance_render_manifest_runs_the_project_entry_point(tmp_path):
     from mix_agents.departments.compliance.checks import render_manifest_pages
     (tmp_path / "compliance").mkdir(); (tmp_path / "renderer.py").write_text(
         "from pathlib import Path\ndef render_pages(out):\n    p = Path(out) / 'home.html'; p.write_text('<!doctype html><html lang=\"en\"><head><title>h</title></head><body><main>x</main></body></html>'); return [p]\n")
-    (tmp_path / "compliance" / "pages.toml").write_text('entry_point = "renderer:render_pages"\n[[pages]]\nname = "home"\n')
+    (tmp_path / "compliance" / "pages.toml").write_text('[render]\nentry_point = "renderer:render_pages"\n[[pages]]\nname = "home"\n')
     out = render_manifest_pages(tmp_path, tmp_path / ".mix-rendered-pages")
     assert [p.name for p in out] == ["home.html"]
     assert render_manifest_pages(tmp_path / "nowhere", tmp_path / "o2") == []
