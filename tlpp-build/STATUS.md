@@ -124,3 +124,4 @@ done: video references in the design interview (measured on your hairline video)
 
 **Next:** your go on the layer-2 plan; then product -> architecture -> backend -> design -> passes, estimated half a day of
 pipeline time.
+- 2026-10-09 morning: owner set up an OpenRouter key for TLPP, then asked for local-development assistant providers on the subscriptions (Claude Code with Opus 5.5, or Codex with GPT-6.1 Sol high) instead of OpenRouter; objective 17 running (backend). Owner decision recorded: TLPP_ASSIST_PROVIDER selects openrouter | claude_code | codex.
