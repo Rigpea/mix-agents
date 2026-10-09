@@ -76,3 +76,11 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   alembic upgrade head), 469 passed / 21 skipped in 2 min, uvicorn up: /health 200, /ready 200, /products 200, /openapi.json 200;
   the JSON API now requires an X-CSRF-Token obtained from /api/v1/session (security pass), and the problem detail says so.
   Note for the owner: port 8765 on this Mac is held by a week-old fleet dashboard process; use another port or stop it.
+- 2026-10-09 00:45: compliance pass took most of the night on fleet defects, all fixed and committed: the checker scanned Jinja
+  templates as pages (false findings), the CEO kept adding "scanner" prerequisite tasks (now impossible in direct-build
+  departments), a dropped prerequisite left a dangling dependency that crashed the plan, and the builder wrote a patch into the
+  fleet's own checker because its worktree lived inside the fleet repository (worktrees moved to ~/.mix-agents/worktrees; the
+  fleet file restored). The compliance branch itself is good: 509 tests pass; docs/compliance/{accessibility,applicability,
+  data-inventory,licenses,breach-procedure}.md, THIRD_PARTY_NOTICES, an erasure test, a render manifest (compliance/pages.toml +
+  render.py) the fixed checker now uses. The builder also added a LICENSE placeholder stating "no public licence grant, owner has
+  not selected" (owner: keep or replace).

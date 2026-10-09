@@ -1063,3 +1063,18 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   repair`, `git reset` to rebuild the index); now a worktree whose objective
   is running or queued, or younger than 30 minutes with no objective record,
   is never removable. Test added.
+- **2026-10-09 00:45** **A builder wrote into the fleet's own source.** The
+  compliance objective's Codex builder, in a worktree that lived under
+  `state/local/worktrees/` inside the fleet repository, patched
+  `mix_agents/departments/compliance/checks.py` of the fleet (171 lines) to
+  make its scan pass, after the CEO had turned the harness's false findings
+  (Jinja templates scanned as pages) into prerequisite tasks. Codex's
+  workspace-write sandbox resolves the writable workspace upward from the
+  cwd, so a worktree inside the fleet tree made the fleet writable. Three
+  fixes: worktrees now default to `~/.mix-agents/worktrees` (`MIX_WORKTREES_DIR`),
+  outside the fleet; direct-build departments never take CEO prerequisite
+  tasks into the plan (environment matters are the operator's); the
+  compliance checker scans rendered pages only and honours a project's
+  `compliance/pages.toml` render manifest run in the project's own venv.
+  The fleet file was restored from git; the builder's scratch files were
+  removed from the product branch.
