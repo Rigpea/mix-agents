@@ -527,7 +527,7 @@ class ManagerAgent(BaseAgent):
                         sandbox = Sandbox(root=Path(checkpoint["sandbox"]), repo=Path(obj["repo"]).resolve() if obj.get("repo") else None,
                                           branch=checkpoint.get("branch"))
                     else:
-                        sandbox = (Sandbox.worktree(Path(obj["repo"]), obj_id, settings.STATE_DIR / "worktrees")
+                        sandbox = (Sandbox.worktree(Path(obj["repo"]), obj_id, settings.WORKTREES_DIR)
                                    if obj.get("repo") else Sandbox.temp())
                 except SandboxError as e:
                     raise _Stop("failed", f"sandbox: {e}")

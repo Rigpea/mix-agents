@@ -312,6 +312,33 @@ RENDERED_DIRS = ("design/ui-checks", "docs/compliance/pages")
 _TEMPLATE_MARK = re.compile(r"\{%|\{\{|<\?php|\$\{")
 
 
+def render_manifest_pages(root: Path, out_dir: Path, *, timeout_s: int = 180) -> list[Path]:
+    """A project that renders its pages itself declares `compliance/pages.toml` with `entry_point = "module:function"`; the
+    function `render_pages(out_dir)` writes fully rendered HTML (with the document shell) into out_dir. Run in the project's own
+    environment (its venv), never imported into the fleet. Returns the rendered files, or [] when there is no manifest."""
+    manifest = root / "compliance" / "pages.toml"
+    if not manifest.exists():
+        return []
+    try:
+        import tomllib
+        ep = tomllib.loads(manifest.read_text(encoding="utf-8")).get("entry_point") or ""
+    except Exception:  # noqa: BLE001
+        return []
+    if not re.match(r"^[\w.]+:[\w]+$", ep):
+        return []
+    mod, fn = ep.split(":")
+    from mix_agents.tools.sandbox import workspace_python
+    out_dir.mkdir(parents=True, exist_ok=True)
+    code = f"import importlib, sys; sys.path.insert(0, {str(root)!r}); m = importlib.import_module({mod!r}); getattr(m, {fn!r})({str(out_dir)!r})"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENROUTER_", "ANTHROPIC_", "OPENAI_", "CODEX_"))}
+    env["PYTHONPATH"] = str(root)
+    try:
+        subprocess.run([workspace_python(root), "-c", code], cwd=root, env=env, capture_output=True, text=True, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        return []
+    return sorted(out_dir.glob("*.html"))
+
+
 def pages_for_axe(root: Path) -> list[Path]:
     """Pages axe can judge: rendered HTML. Server-rendered projects keep rendered copies under design/ui-checks/ or
     docs/compliance/pages/ (used first); otherwise static .html files outside docs/, never template sources (2026-10-08: Jinja
@@ -339,7 +366,8 @@ def scan(root: Path, run_axe: bool = False) -> tuple[list[dict], dict]:
     code, pii = scan_code(root)
     findings += code
     findings += scan_licensing(root)
-    pages = pages_for_axe(root)
+    rendered_dir = root / ".mix-rendered-pages"
+    pages = render_manifest_pages(root, rendered_dir) or pages_for_axe(root)
     findings += scan_documents(root, pii, bool(pages) or bool(_files(root, MARKUP - {".html", ".htm"})))
     limit = int(os.environ.get("MIX_AXE_PAGE_LIMIT", "12") or 12)
     axe = axe_scan(root, pages, limit=limit) if run_axe and pages else ({"skipped": "no static HTML pages (templates are skipped; render pages into design/ui-checks/ or docs/compliance/pages/)"} if run_axe else {"skipped": "not requested"})

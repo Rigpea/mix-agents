@@ -32,7 +32,7 @@ class GitOps:
         self.policy = policy or (VcsPolicy.load(pol_path) if pol_path.exists() else VcsPolicy())
         self.audit = audit or GitAudit()
         self.adapter = adapter or GitAdapter()
-        self.workspaces = WorkspaceManager(self.adapter, self.audit, worktrees_dir or settings.STATE_DIR / "worktrees")
+        self.workspaces = WorkspaceManager(self.adapter, self.audit, worktrees_dir or settings.WORKTREES_DIR)
 
     # ---- helpers -------------------------------------------------------------------------------------------------------------------
     def _start(self, operation: str, operation_id: str | None, **ctx) -> GitOperationResult:

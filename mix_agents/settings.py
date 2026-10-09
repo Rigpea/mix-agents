@@ -12,9 +12,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "config"
 STATE_DIR = ROOT / "state" / "local"
+import os as _os
+# Worktrees live OUTSIDE the fleet repository: a builder's writable workspace (Codex workspace-write) is resolved from its
+# cwd upward and must never include the fleet's own source (2026-10-09: a builder patched the fleet's compliance checker).
+WORKTREES_DIR = Path(_os.environ.get("MIX_WORKTREES_DIR") or (Path.home() / ".mix-agents" / "worktrees")).expanduser()
+
 # the department checks run as `python -m mix_agents...` inside project worktrees: make the package importable in every
 # subprocess (measured 2026-10-07: a builder could not run the devops checks, and the CEO then invented "install the fleet" tasks)
-import os as _os
 _os.environ["PYTHONPATH"] = str(ROOT) + ((_os.pathsep + _os.environ["PYTHONPATH"]) if _os.environ.get("PYTHONPATH") else "")
 
 LEDGER_PATH = STATE_DIR / "spend_ledger.jsonl"
