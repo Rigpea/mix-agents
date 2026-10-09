@@ -150,7 +150,7 @@ capabilities:
 
 # Subscription runtimes by role (read by orchestrator/app.py). runtime: claude_code (Claude Agent SDK, Claude Code login)
 # or codex (openai-codex SDK, ChatGPT login). Codex seats are the board peers of the Claude roles (policies.yaml consensus);
-# window_cap_percent is the owner's local cap on the weekly Codex window (decision 2026-10-07: 80%).
+# window_cap_percent is the owner's local cap on the weekly Codex window (decision 2026-10-07: 80%; raised to 100% on 2026-10-09 for three weekly resets, owner has one reset per week spare; revert to 80 after 2026-10-30).
   # ---- backend department (department-prefixed capabilities; see mix_agents/departments/backend) ----
   backend.api:
     description: backend API worker; endpoints, schemas, services and their tests (FastAPI/Pydantic/SQLAlchemy unless the repo differs)
@@ -219,15 +219,15 @@ runtimes:
     runtime: codex
     model: gpt-6-astra
     effort: xhigh
-    window_cap_percent: 80
+    window_cap_percent: 100
   codex_manager:
     runtime: codex
     model: gpt-6.1-sol
     effort: high
-    window_cap_percent: 80
+    window_cap_percent: 100
   codex_builder:                       # implements tasks directly in the task worktree (owner 2026-10-07: measured 4/4 backend tasks in ~90 s
     runtime: codex                     # each while cheap workers exceeded round caps); the board still plans, reviews the audited output and signs off
     model: gpt-6.1-sol
     effort: high
     builder: true
-    window_cap_percent: 80
+    window_cap_percent: 100
