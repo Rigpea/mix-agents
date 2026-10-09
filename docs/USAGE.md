@@ -120,6 +120,12 @@ final page to approve. Approval writes `DESIGN.md` (Stitch format: token front m
 sections; its answer is validated (front matter and palette frozen) and rejected rewrites are kept beside the session
 for inspection. The terminal prints the paths and a receipt (extraction calls cost cents; the lead pass is subscription).
 
+A **video** works as a reference too (owner's direction 2026-10-08): upload an mp4/webm/mov or paste the URL of a page that
+carries a `<video>`; the interview pulls the largest variant, takes frames at scene changes (they appear as uploaded images),
+measures a motion profile (level, share of time moving, burst lengths) that pre-sets the motion dial, and the describer writes
+the animation choreography into DESIGN.md's Motion section as the feel to re-create on our own pages, never artwork to copy.
+First real run: the hairline isometric video measured level 4/10, 47% of the time moving, 750 ms bursts, for $0.012.
+
 ## 2c. Design: building from the brief
 
 ```bash

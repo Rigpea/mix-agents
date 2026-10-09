@@ -1,6 +1,6 @@
 # Fleet improvements queued from the TLPP build (owner-approved direction; build after the current step)
 
-1. **Video references in the design interview**: video file or page URL -> frames at scene changes + motion pass (timing, easing,
+1. DONE 2026-10-08 22:10 (commit in mix-agents; first real run on the hairline video: level 4/10, 47% moving, 750 ms bursts, choreography of four steps for $0.012). **Video references in the design interview**: video file or page URL -> frames at scene changes + motion pass (timing, easing,
    stagger, trigger) -> a structured description (layout, type, colour, iconography, numbered animation choreography) -> enters
    the interview as a reference -> the build re-creates the feel on our own pages; compliance watches for copied assets.
    Owner's framing: "video -> a prompt describing the website from the video (style, animation) -> feed as reference -> replicate

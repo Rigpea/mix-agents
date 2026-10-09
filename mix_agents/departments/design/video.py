@@ -17,7 +17,8 @@ from pathlib import Path
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v")
 MAX_VIDEO_BYTES = 200_000_000
 FRAME_FPS = 4            # sampling rate of the motion pass
-DIFF_ACTIVE = 6.0        # mean absolute luma difference (0-255) above which a sample counts as "moving"
+PIXEL_DELTA = 20         # a pixel counts as changed when its grey value moves more than this (0-255)
+ACTIVE_FRACTION = 0.004  # a sample counts as "moving" when more than 0.4% of its pixels changed
 
 
 def ffmpeg_available() -> bool:
@@ -31,14 +32,32 @@ _RES = re.compile(r"(\d{3,4})x(\d{3,4})")
 def find_video_sources(page_url: str, *, dom: str | None = None, timeout: float = 60.0) -> list[str]:
     """Video file URLs on a page (rendered DOM: <video src>, <source src>, og:video), largest resolution token first."""
     if dom is None:
-        from mix_agents.tools.screenshot import dump_dom
-        dom = dump_dom(page_url, timeout=timeout)
+        dom = _dump_dom_fast(page_url, timeout=timeout)
     urls = set(re.findall(r"""(?:src|content)=["'](https?://[^"'\s]+\.(?:mp4|webm|mov|m4v)(?:\?[^"'\s]*)?)["']""", dom, flags=re.I))
 
     def area(u: str) -> int:
         m = _RES.search(u)
         return int(m.group(1)) * int(m.group(2)) if m else 0
     return sorted(urls, key=area, reverse=True)
+
+
+def _dump_dom_fast(url: str, *, timeout: float = 60.0) -> str:
+    """Rendered DOM with a bounded virtual-time budget: pages with autoplaying video never reach network idle, so the fleet's
+    screenshot dump (which waits for it) times out on exactly the pages that carry videos (measured 2026-10-08)."""
+    from mix_agents.tools.screenshot import find_chrome
+    chrome = find_chrome()
+    if not chrome:
+        raise RuntimeError("Chrome not found")
+    import shutil as _sh
+    import tempfile
+    prof = tempfile.mkdtemp(prefix="mix-video-chrome-")     # a private profile: without one headless Chrome waits on the owner's running
+    try:                                                    # Chrome's profile lock and never returns (measured 2026-10-08)
+        cmd = [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-sync",
+               f"--user-data-dir={prof}", "--virtual-time-budget=15000", "--window-size=1440,2000", "--dump-dom", url]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=min(timeout, 90))
+        return r.stdout or ""
+    finally:
+        _sh.rmtree(prof, ignore_errors=True)
 
 
 def best_variant(url: str, *, timeout: float = 15.0, probe=None) -> str:
@@ -126,8 +145,9 @@ def extract_frames(video: Path, out_dir: Path, *, max_frames: int = 6, prefix: s
 
 
 def motion_profile(video: Path, *, fps: int = FRAME_FPS, width: int = 96) -> dict:
-    """Mean absolute luma difference between consecutive low-resolution grey samples. Returns the measured motion level
-    (1-10), the share of time with movement, the typical and longest movement burst, and the per-sample series."""
+    """Share of pixels that change between consecutive low-resolution grey samples (hairline animations on a white canvas move
+    few pixels, so a mean-luma difference misses them). Returns the measured motion level (1-10), the share of time with
+    movement, the typical and longest movement burst, and the per-sample series (percent of pixels changed)."""
     info = probe(video)
     h = max(2, int(round(width * (info["height"] or 9) / (info["width"] or 16))))
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={fps},scale={width}:{h},format=gray", "-f", "rawvideo", "-"],
@@ -135,12 +155,12 @@ def motion_profile(video: Path, *, fps: int = FRAME_FPS, width: int = 96) -> dic
     raw = r.stdout
     n = width * h
     frames = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]
-    diffs: list[float] = []
+    changed: list[float] = []
     for a, b in zip(frames, frames[1:]):
-        diffs.append(sum(abs(x - y) for x, y in zip(a, b)) / n)
-    if not diffs:
+        changed.append(sum(1 for x, y in zip(a, b) if abs(x - y) > PIXEL_DELTA) / n)
+    if not changed:
         return {"level": 1, "active_share": 0.0, "typical_burst_ms": 0, "longest_burst_ms": 0, "samples": 0, "fps": fps, "series": []}
-    active = [d > DIFF_ACTIVE for d in diffs]
+    active = [c > ACTIVE_FRACTION for c in changed]
     share = sum(active) / len(active)
     runs: list[int] = []
     cur = 0
@@ -149,12 +169,12 @@ def motion_profile(video: Path, *, fps: int = FRAME_FPS, width: int = 96) -> dic
             cur += 1
         elif cur:
             runs.append(cur); cur = 0
-    intensity = (statistics.mean([d for d, a in zip(diffs, active) if a]) / 40.0) if any(active) else 0.0
+    intensity = (statistics.mean([c for c, a in zip(changed, active) if a]) / 0.25) if any(active) else 0.0
     level = int(round(1 + 9 * min(1.0, 0.6 * share + 0.4 * min(1.0, intensity))))
     typical = int(1000 * statistics.median(runs) / fps) if runs else 0
     longest = int(1000 * max(runs) / fps) if runs else 0
     return {"level": max(1, min(10, level)), "active_share": round(share, 3), "typical_burst_ms": typical, "longest_burst_ms": longest,
-            "samples": len(diffs), "fps": fps, "series": [round(d, 1) for d in diffs]}
+            "samples": len(changed), "fps": fps, "series": [round(100 * c, 2) for c in changed]}
 
 
 def motion_sentence(mp: dict) -> str:

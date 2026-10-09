@@ -232,7 +232,8 @@ class InterviewSession:
             raise ValueError("no video found on that page")
         src = V.best_variant(src)
         vdir = self.root / "refs" / "video"; vdir.mkdir(parents=True, exist_ok=True)
-        p = V.download(src, vdir / (_slug(src)[:60] + Path(src.split("?")[0]).suffix.lower()))
+        page_slug = _slug(url.rstrip("/").split("?")[0].rsplit("/", 1)[-1])[:40] or _slug(src)[:40]   # the page's own name, not the CDN path
+        p = V.download(src, vdir / (page_slug + Path(src.split("?")[0]).suffix.lower()))
         return self._register_video(p, source=url)
 
     def _register_video(self, p: Path, *, source: str) -> dict:
