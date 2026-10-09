@@ -147,7 +147,7 @@ fleet -> deploy -> test -> keep or delete -> scan again. The home page is the po
 | # | Step | Department | State | Notes |
 |---|---|---|---|---|
 | 1 | PRD-lite + stories | product | done 14:35, merged | `docs/product/PRD-layer1-pool-and-scans.md`, `stories-layer1-pool.md` (POOL-01..24) |
-| 2 | ADRs 0016-0020 (global pool and rotation, scan engine and adapters, models and judges, needs estimated from text, home graph) | architecture | running from 14:38 | people per scan is a setting (default 2,000) |
+| 2 | ADRs 0016-0020 (global pool and rotation, scan engine and adapters, models and judges, needs estimated from text, home graph) | architecture | PAUSED 14:40 by the owner (moving location); resume: scripts/fleet.py objective "$(cat tlpp-build/objectives/22-pool-scans-architecture.txt)" --resume obj-41415803 --repo ~/Desktop/TLPP --department architecture | people per scan is a setting (default 2,000) |
 | 3 | Backend: pool, scan jobs with Reddit/HN/Stack Exchange adapters, extraction, clustering, needs, chart data, pick-a-need | backend | pending | Reddit API needs app keys the owner creates |
 | 4 | Home graph page, People page, scan panel | design | pending | |
 | 5 | Passes | database, api, qa, security, compliance (terms of use, public personal data, retention), docs, delivery | pending | |
