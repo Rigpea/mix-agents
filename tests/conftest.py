@@ -83,3 +83,6 @@ def _decisions_log_in_tmp(tmp_path_factory):
     yield
     for k in ("MIX_DECISIONS_PATH", "MIX_DISPUTES_PATH", "MIX_GIT_OPS_DB"):
         os.environ.pop(k, None)
+
+import os as _os
+_os.environ.setdefault("MIX_NO_PROVISION", "1")   # the fleet's own tests never build project venvs (network, minutes)

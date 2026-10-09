@@ -191,15 +191,16 @@ def ensure_workspace_env(root: Path, *, timeout_s: int = 900) -> str | None:
     root = Path(root)
     py = root / ".venv" / "bin" / "python"
     pyproject, reqs = root / "pyproject.toml", root / "requirements.txt"
-    if not (pyproject.exists() or reqs.exists()):
-        return None
+    if not (pyproject.exists() or reqs.exists()) or os.environ.get("MIX_NO_PROVISION"):
+        return str(py) if py.exists() else None
     src = (pyproject.read_bytes() if pyproject.exists() else b"") + (reqs.read_bytes() if reqs.exists() else b"")
     digest = hashlib.sha256(src).hexdigest()[:16]
     marker = root / ".venv" / ".mix-provisioned"
     if py.exists() and marker.exists() and marker.read_text().strip() == digest:
         return str(py)
+    created = not py.exists()
     try:
-        if not py.exists():
+        if created:
             subprocess.run([sys.executable, "-m", "venv", str(root / ".venv")], check=True, capture_output=True, timeout=120)
         cmd = [str(py), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
         if pyproject.exists():
@@ -209,8 +210,11 @@ def ensure_workspace_env(root: Path, *, timeout_s: int = 900) -> str | None:
             cmd += ["-r", "requirements.txt"]
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=timeout_s)
         if r.returncode != 0:
-            return str(py) if py.exists() else None
+            raise subprocess.SubprocessError(r.stderr[-300:])
         marker.write_text(digest)
         return str(py)
     except (subprocess.SubprocessError, OSError):
+        if created:
+            shutil.rmtree(root / ".venv", ignore_errors=True)    # a half-built venv must never be the interpreter the harness uses
+            return None
         return str(py) if py.exists() else None

@@ -216,8 +216,9 @@ def test_asset_fetch_allowlist_and_record(tmp_path, monkeypatch):
     assert A.needs_from_output("done. NEEDS-ASSET: https://unpkg.com/a@1/a.js -> static/vendor/a.js.") == [("https://unpkg.com/a@1/a.js", "static/vendor/a.js")]
 
 
-def test_ensure_workspace_env_creates_a_project_venv_once(tmp_path):
+def test_ensure_workspace_env_creates_a_project_venv_once(tmp_path, monkeypatch):
     from mix_agents.tools.sandbox import ensure_workspace_env
+    monkeypatch.delenv("MIX_NO_PROVISION", raising=False)
     assert ensure_workspace_env(tmp_path) is None                       # not a Python project
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo"\nversion = "0.1.0"\ndependencies = []\n[build-system]\nrequires = ["setuptools>=68"]\nbuild-backend = "setuptools.build_meta"\n[tool.setuptools]\npackages = []\n')
     py = ensure_workspace_env(tmp_path, timeout_s=600)
