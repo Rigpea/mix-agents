@@ -1,4 +1,4 @@
-# TLPP layer 1b: Persona space (plan draft, 2026-10-09, for the owner's approval after the layer-1 walkthrough)
+# TLPP layer 1b: Persona space (approved by the owner 2026-10-09 12:35: threshold 60; build starts now)
 
 Owner's intent (2026-10-09): "create thousands of personas with the help of AI and data analysis, fill the persona list, then when we
 reach out to actual people select the personas that fit them or make new ones and adapt." Owner's rules: a real 0-100 scale, not a
@@ -21,10 +21,19 @@ personas must be heavily researched and reflect actual people (composites built 
   a contradiction lowers it; each move is logged with the respondent id (pseudonymous), date and what changed.
 - A persona's attributes updated from a real encounter get evidence provenance; the score reflects how much of the persona has
   been met in a person, not how many times it was generated.
-- The primary persona must exceed an owner-set threshold (proposal: 60) before it drives layer 2 interviews; the UI shows the
+- The primary persona must exceed the threshold of **60** (owner's decision 2026-10-09) before it drives layer 2 interviews; the UI shows the
   score, its trend and the last encounter date.
 
-## 3. Matching real people
+## 3. Real people are records of their own (owner's rule, 2026-10-09)
+- Every real person encountered is a **Person** record, separate from any persona: pseudonymous id, source of contact
+  (landing page, interview, prototype test, referral), consent (what was agreed, when), the observed attributes in the four
+  dimensions, quotes marked as quotes, each encounter as an event with date and notes, and optional contact details kept in a
+  separate table with restricted display and the retention rule from PRD Q9. People are never merged into personas; they match
+  personas and improve them, and their own data stays intact and exportable per person.
+- A person's encounters feed the matched persona's grounding score and attributes (logged), and feed layer 2 as interview
+  candidates and layer 1's respondents view (the existing Respondent becomes an encounter of a Person).
+
+## 3b. Matching real people
 - Recording a respondent scores them against the persona space on the observed attributes; the nearest few are shown with the
   matched and unmatched attributes; the owner confirms a match, adapts the persona (logged), or creates a new persona from the
   mismatch with lineage.
