@@ -221,3 +221,14 @@ def test_compliance_axe_runs_in_headless_chrome_when_available(tmp_path):
     res = axe_scan(tmp_path, [page])
     assert res["scanned"] == 1 and res["pages"][0].get("error") is None, res
     assert "image-alt" in {v["id"] for v in res["pages"][0]["violations"]}
+
+
+def test_compliance_axe_pages_skip_templates_and_prefer_rendered_copies(tmp_path):
+    from mix_agents.departments.compliance.checks import pages_for_axe
+    (tmp_path / "app" / "templates").mkdir(parents=True)
+    (tmp_path / "app" / "templates" / "overview.html").write_text("{% extends 'base.html' %}{% block body %}<p>x</p>{% endblock %}")
+    (tmp_path / "static.html").write_text("<!doctype html><html lang='en'><head><title>s</title></head><body><main>ok</main></body></html>")
+    assert [p.name for p in pages_for_axe(tmp_path)] == ["static.html"]
+    (tmp_path / "design" / "ui-checks").mkdir(parents=True)
+    (tmp_path / "design" / "ui-checks" / "products.html").write_text("<!doctype html><html lang='en'><head><title>p</title></head><body><main>p</main></body></html>")
+    assert [p.name for p in pages_for_axe(tmp_path)] == ["products.html"]

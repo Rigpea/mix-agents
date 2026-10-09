@@ -308,14 +308,41 @@ def axe_scan(root: Path, pages: list[Path], limit: int = 6, timeout_s: int = 60)
     return {"pages": results, "scanned": min(len(pages), limit), "total": len(pages)}
 
 
+RENDERED_DIRS = ("design/ui-checks", "docs/compliance/pages")
+_TEMPLATE_MARK = re.compile(r"\{%|\{\{|<\?php|\$\{")
+
+
+def pages_for_axe(root: Path) -> list[Path]:
+    """Pages axe can judge: rendered HTML. Server-rendered projects keep rendered copies under design/ui-checks/ or
+    docs/compliance/pages/ (used first); otherwise static .html files outside docs/, never template sources (2026-10-08: Jinja
+    templates scanned as pages produced false lang/title/main findings that failed a correct build)."""
+    for d in RENDERED_DIRS:
+        rendered = sorted(p for p in (root / d).glob("*.html")) if (root / d).is_dir() else []
+        if rendered:
+            return rendered
+    out = []
+    for p in _files(root, {".html", ".htm"}):
+        if "docs" in p.parts[:1]:
+            continue
+        try:
+            head = p.read_text(encoding="utf-8", errors="replace")[:20000]
+        except OSError:
+            continue
+        if _TEMPLATE_MARK.search(head):
+            continue
+        out.append(p)
+    return out
+
+
 def scan(root: Path, run_axe: bool = False) -> tuple[list[dict], dict]:
     findings = scan_markup(root)
     code, pii = scan_code(root)
     findings += code
     findings += scan_licensing(root)
-    pages = [p for p in _files(root, {".html", ".htm"}) if "docs" not in p.parts[:1]]
+    pages = pages_for_axe(root)
     findings += scan_documents(root, pii, bool(pages) or bool(_files(root, MARKUP - {".html", ".htm"})))
-    axe = axe_scan(root, pages) if run_axe and pages else ({"skipped": "no static HTML pages"} if run_axe else {"skipped": "not requested"})
+    limit = int(os.environ.get("MIX_AXE_PAGE_LIMIT", "12") or 12)
+    axe = axe_scan(root, pages, limit=limit) if run_axe and pages else ({"skipped": "no static HTML pages (templates are skipped; render pages into design/ui-checks/ or docs/compliance/pages/)"} if run_axe else {"skipped": "not requested"})
     for pg in axe.get("pages", []):
         for v in pg.get("violations", []):
             if v.get("impact") in {"serious", "critical"}:
