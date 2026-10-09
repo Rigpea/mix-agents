@@ -28,7 +28,9 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 3 | Core + layer 1 backend | backend (direct build) | done 13:17, merged | 59 files; core ledger (products, hypotheses with revisions, evidence, loop-backs), candidates, attributes, segment statement, personas + primary, respondents, screener, HTML/PDF export, guard; 85 tests; audit 0 material; board unanimous | models, migrations, API, persona export, screener, respondents, tests |
 | 4 | Assistant | backend (direct build) | done 14:40, merged | OpenRouter adapter behind the Protocol, SecretStr key from .env, $10/month cap with $0.05 reservations (migration), not_configured path, categorize / draft-persona / segment-sentence endpoints writing only evidence, allowlisted payloads; 134 tests; attempt 1 sent back for ADR 0010's MADR format, attempt 2 accepted |
 | 5 | Design interview, then pages | design | done 19:51, merged | seven pages (products, overview, segment editor, persona, respondents, screener, assistant panels), app.css from the tokens, HTMX vendored by the operator; 165 tests; board accepted the build; a follow-up cleanup task failed on a fleet defect (worker shell refused `.venv/bin/pytest`), its items are carried to the qa/docs passes: dedupe templates, #cfcfcf outside the colour table, muted ink changed to #6b6b6b for AA (owner to confirm) | references: recent.design hairline isometric page + six video frames (extracted by the operator with ffmpeg; video references are a planned fleet feature) |
-| 6 | QA, security, docs, compliance passes | those departments | pending | |
+| 6a | database pass | database | done 20:17, merged | downgrades, portability sheet, indexes, backup/restore runbook; postgres-parametrised tests error without testcontainers (fix objective running) |
+| 6b | api pass | api | done 20:11, merged | openapi.json with drift test, Spectral clean, Schemathesis conformance; 239 tests |
+| 6 | QA, security, docs, compliance passes | those departments | next | |
 | 7 | Delivery plan + release readiness "layer 1 usable" | delivery | pending | |
 
 ## How to resume in a new session
