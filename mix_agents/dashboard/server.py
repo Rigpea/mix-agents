@@ -134,9 +134,25 @@ def create_app(fleet=None) -> FastAPI:
     async def design_upload(sid: str, request: Request, name: str = "image.png"):
         data = await request.body()
         try:
+            if name.lower().endswith((".mp4", ".webm", ".mov", ".m4v")):
+                import asyncio
+                res = await asyncio.get_running_loop().run_in_executor(None, _session(sid).add_video, name, data)
+                return {"name": name, "video": res}
             return {"name": _session(sid).add_image(name, data)}
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
+
+    @app.post("/api/design/{sid}/video-url")
+    async def design_video_url(sid: str, request: Request):
+        body = await request.json()
+        try:
+            import asyncio
+            res = await asyncio.get_running_loop().run_in_executor(None, _session(sid).add_video_from_url, str(body.get("url") or ""))
+            return {"ok": True, "video": res}
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        except Exception as e:  # noqa: BLE001
+            return JSONResponse({"error": f"could not fetch the video: {str(e)[:160]}"}, status_code=400)
 
     @app.post("/api/design/{sid}/extract")
     async def design_extract(sid: str, request: Request):

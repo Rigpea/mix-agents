@@ -26,7 +26,8 @@ class Brief:
     repo: str | None = None
     product: str = "Northwind"
     kind: str = "marketing"                       # marketing | app | mobile | redesign
-    references: dict = field(default_factory=lambda: {"urls": [], "images": [], "code": False})
+    references: dict = field(default_factory=lambda: {"urls": [], "images": [], "code": False, "videos": []})
+    motion: dict = field(default_factory=dict)       # video slug -> measured motion profile (+ choreography once described)
     extraction: dict = field(default_factory=dict)   # ref -> {"path": md file, "tokens": {...}, "summary": str}
     base_slug: str | None = None                  # catalogue entry the direction starts from ("extracted" = reference tokens)
     mix: dict = field(default_factory=dict)       # {"typography_from": slug, "colors_from": slug}
@@ -85,6 +86,19 @@ def _type_scale(t: DesignTokens) -> dict:
     }
 
 
+def _video_motion_text(brief) -> str:
+    """What the reference videos measured and what the describer inferred: the feel to re-create, never the artwork."""
+    if not brief.motion:
+        return ""
+    from mix_agents.departments.design.video import motion_sentence
+    out = []
+    for slug, mp in brief.motion.items():
+        out.append(f"Reference video `{slug}`: {motion_sentence(mp)}")
+        if mp.get("choreography"):
+            out.append("Observed choreography (re-create the feel on our own elements and content; do not copy artwork):\n" + mp["choreography"].strip())
+    return "\n".join(out)
+
+
 def _motion_text(motion: int) -> str:
     if motion <= 3:
         return ("Static by default. Only state transitions (hover, focus, open/close) animate: 150-200 ms, `transform` and "
@@ -127,6 +141,8 @@ def compose_design_md(brief: Brief, t: DesignTokens, *, base_name: str | None = 
     c = brief.constraints
     refs = brief.references or {}
     ref_lines = [f"- URL: {u}" for u in refs.get("urls", [])] + [f"- Image: {Path(i).name}" for i in refs.get("images", [])]
+    ref_lines += [f"- Video: {v.get('name')} ({v.get('frames', 0)} frames, measured motion {(brief.motion.get(v.get('slug'), {}) or {}).get('level', '?')}/10)"
+                  for v in refs.get("videos", [])]
     if refs.get("code"):
         ref_lines.append("- Existing code in the repository (scanned)")
     body = f"""
@@ -179,6 +195,7 @@ Radius: sm {t.radius_sm} (inputs), md {t.radius_md} (icon tiles, menu items), lg
 
 ## Motion
 {_motion_text(int(d.get('motion', 3)))}
+{_video_motion_text(brief)}
 
 ## Do's and Don'ts
 Do: one accent only; real copy and organic numbers; visible focus states; semantic HTML; skip link; explicit image dimensions; empty, loading and error states.

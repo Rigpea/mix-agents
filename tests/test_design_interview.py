@@ -117,7 +117,7 @@ def test_interview_walk_with_fake_extractor_and_approval(tmp_path):
     s.answer("kind", {"kind": "app", "product": "Acme"})
     assert s.step() == "references"
     s.answer("references", {"urls": ["notaurl", "https://example.com"], "images": [], "code": True})
-    assert s.brief.references == {"urls": ["https://example.com"], "images": [], "code": True}
+    assert s.brief.references == {"urls": ["https://example.com"], "images": [], "code": True, "videos": []}
     s.extract("code", "repository")
     assert fleet.router.calls[0][0] == "design.extractor"
     parts = fleet.router.calls[0][1][1].content

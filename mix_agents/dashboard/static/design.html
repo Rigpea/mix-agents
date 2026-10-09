@@ -91,15 +91,22 @@ function rRefs(m, b){
   const r = b.references || {};
   const box = el(`<div>
     <div class="row"><label>Reference URLs (one per line, up to 5)<textarea id="urls">${esc((r.urls||[]).join('\n'))}</textarea></label>
-    <label>Screenshots or images (png, jpg, webp)<input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp"><span class="note" id="uplist">${(r.images||[]).map(esc).join(', ')}</span></label></div>
+    <label>Screenshots, images or a short video (png, jpg, webp, mp4, webm, mov)<input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov,.m4v"><span class="note" id="uplist">${(r.images||[]).map(esc).join(', ')}</span></label></div>
+    <div class="row"><label>Video or page-with-video URL<input type="url" id="vurl" placeholder="https://..."></label><button id="vfetch" type="button">Fetch video</button><span class="note" id="vlist">${(r.videos||[]).map(v=>esc(v.name+' ('+v.frames+' frames, motion '+((b.motion||{})[v.slug]||{}).level+'/10)')).join(', ')}</span></div>
     <div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="code" ${r.code?'checked':''} ${b.repo?'':'disabled'}> Use the existing code in the repository as a reference${b.repo?'':' (no repository attached)'}</label></div>
     <div class="row"><button id="analyse">Analyse references</button><span class="note" id="status"></span></div>
     <div id="results"></div></div>`);
   m.appendChild(box);
   const images = [...(r.images||[])];
   box.querySelector('#files').onchange = async (ev) => {
-    for (const f of ev.target.files) { const res = await fetch(`/api/design/${sid}/upload?name=${encodeURIComponent(f.name)}`, {method:'PUT', body: f}).then(x=>x.json()); if (res.name) images.push(res.name); else alert(res.error); }
+    for (const f of ev.target.files) { const res = await fetch(`/api/design/${sid}/upload?name=${encodeURIComponent(f.name)}`, {method:'PUT', body: f}).then(x=>x.json()); if (res.video) { for (const fr of res.video.frames) images.push(fr); box.querySelector('#vlist').textContent += ` ${f.name} (${res.video.frames.length} frames, motion ${res.video.motion.level}/10)`; } else if (res.name) images.push(res.name); else alert(res.error); }
     box.querySelector('#uplist').textContent = images.join(', ');
+  };
+  box.querySelector('#vfetch').onclick = async (ev) => {
+    const url = box.querySelector('#vurl').value.trim(); if (!url) return; ev.target.disabled = true; box.querySelector('#status').textContent = 'Fetching the video and measuring motion (10-60 s)…';
+    const res = await api('/video-url', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({url})});
+    if (res.error) alert(res.error); else { for (const fr of res.video.frames) images.push(fr); box.querySelector('#uplist').textContent = images.join(', '); box.querySelector('#vlist').textContent += ` ${res.video.slug} (${res.video.frames.length} frames, motion ${res.video.motion.level}/10)`; }
+    box.querySelector('#status').textContent = ''; ev.target.disabled = false;
   };
   const collect = () => ({urls: box.querySelector('#urls').value.split('\n').map(s=>s.trim()).filter(Boolean), images, code: box.querySelector('#code').checked});
   const showResults = () => { const res = box.querySelector('#results'); res.innerHTML = ''; for (const [k, v] of Object.entries(S.extraction_summaries||{})) res.appendChild(el(`<div class="opt" style="cursor:default"><b>${esc(k)}</b><small>${esc(v||'(no Taste DNA returned)')}</small></div>`)); };
@@ -108,7 +115,8 @@ function rRefs(m, b){
     const v = collect(); ev.target.disabled = true;
     const saved = await api('/answer', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({step:'references', value: {...v, analyse_only: true}})});
     if (saved.error) { alert(saved.error); ev.target.disabled = false; return; }
-    const st = box.querySelector('#status'); const refs = [...v.urls.map(u=>['url',u]), ...v.images.map(i=>['image',i]), ...(v.code?[['code','repository']]:[])];
+    const st = box.querySelector('#status'); const vids = ((saved.brief||{}).references||{}).videos||[]; const isFrame = (i) => vids.some(x => i.startsWith(x.slug+'-frame-'));
+    const refs = [...v.urls.map(u=>['url',u]), ...v.images.filter(i=>!isFrame(i)).map(i=>['image',i]), ...vids.map(x=>['video',x.slug]), ...(v.code?[['code','repository']]:[])];
     if (!refs.length) { st.textContent = 'Nothing to analyse.'; ev.target.disabled = false; return; }
     for (const [kind, ref] of refs) { st.textContent = `Analysing ${ref}… (screenshot + vision model, 10-40 s)`; const out = await api('/extract', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({kind, ref})}); st.textContent = out.ok ? `Done: ${ref} (${out.model}, $${(out.cost_usd||0).toFixed(4)})` : `Failed: ${out.error}`; S = await api('/state'); showResults(); }
     ev.target.disabled = false;

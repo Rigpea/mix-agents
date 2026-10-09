@@ -151,7 +151,7 @@ class InterviewSession:
         elif step == "references":
             urls = [u.strip() for u in (value.get("urls") or []) if u and re.match(r"^https?://", u.strip())]
             b.references = {"urls": urls[:5], "images": [i for i in (value.get("images") or []) if (self.root / "refs" / Path(i).name).exists()][:6],
-                            "code": bool(value.get("code")) and bool(b.repo)}
+                            "code": bool(value.get("code")) and bool(b.repo), "videos": list((b.references or {}).get("videos") or [])}
             self._unmark_from("references")
             if not value.get("analyse_only"):      # "Analyse references" saves the list but stays on this step
                 self._mark("references")
@@ -204,6 +204,53 @@ class InterviewSession:
         p.write_bytes(data)
         return safe
 
+    def add_video(self, name: str, data: bytes) -> dict:
+        """A video reference from an upload: frames into refs/ (registered as images), a measured motion profile, the motion dial
+        pre-set to the measured level (the owner can change it on the dials step)."""
+        from mix_agents.departments.design import video as V
+        if not V.ffmpeg_available():
+            raise ValueError("ffmpeg is not installed; upload frames as images instead")
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(name).name)[:80]
+        if Path(safe).suffix.lower() not in V.VIDEO_EXTS:
+            raise ValueError("mp4, webm, mov or m4v only")
+        if len(data) > V.MAX_VIDEO_BYTES:
+            raise ValueError("video over 200 MB")
+        vdir = self.root / "refs" / "video"; vdir.mkdir(parents=True, exist_ok=True)
+        p = vdir / safe
+        p.write_bytes(data)
+        return self._register_video(p, source=name)
+
+    def add_video_from_url(self, url: str) -> dict:
+        """A video reference from a URL: the file itself, or a page whose rendered DOM carries a <video>; largest variant preferred."""
+        from mix_agents.departments.design import video as V
+        if not V.ffmpeg_available():
+            raise ValueError("ffmpeg is not installed")
+        if not re.match(r"^https?://", url or ""):
+            raise ValueError("http(s) URL required")
+        src = url if url.lower().split("?")[0].endswith(V.VIDEO_EXTS) else next(iter(V.find_video_sources(url)), None)
+        if not src:
+            raise ValueError("no video found on that page")
+        src = V.best_variant(src)
+        vdir = self.root / "refs" / "video"; vdir.mkdir(parents=True, exist_ok=True)
+        p = V.download(src, vdir / (_slug(src)[:60] + Path(src.split("?")[0]).suffix.lower()))
+        return self._register_video(p, source=url)
+
+    def _register_video(self, p: Path, *, source: str) -> dict:
+        from mix_agents.departments.design import video as V
+        slug = _slug(p.stem)[:40]
+        frames = V.extract_frames(p, self.root / "refs", prefix=f"{slug}-frame")
+        mp = V.motion_profile(p)
+        b = self.brief
+        b.references.setdefault("videos", [])
+        b.references["videos"] = [v for v in b.references["videos"] if v.get("slug") != slug] + [
+            {"slug": slug, "name": p.name, "source": source, "frames": len(frames), "path": str(p)}]
+        imgs = [f.name for f in frames]
+        b.references["images"] = ([x for x in b.references.get("images", []) if x not in imgs] + imgs)[:6]
+        b.motion[slug] = {k: v for k, v in mp.items() if k != "series"} | {"source": source}
+        b.dials["motion"] = int(mp["level"])
+        self.save()
+        return {"slug": slug, "frames": imgs, "motion": b.motion[slug]}
+
     def _extractor_messages(self, kind: str, ref: str, shots: list[Path], dom: str | None, code: str | None) -> list[Message]:
         dept = load_department("design")
         parts = [text_part(f"Reference type: {kind}. Reference: {ref}.\nProduce the Markdown described in your instructions: YAML front "
@@ -243,9 +290,20 @@ class InterviewSession:
             code = self._collect_code()
             if not code:
                 raise ValueError("no stylesheets or markup found in the repository")
+        elif ref_kind == "video":
+            from mix_agents.departments.design import video as V
+            vid = next((v for v in self.brief.references.get("videos", []) if v.get("slug") == ref), None)
+            if not vid:
+                raise ValueError("unknown video")
+            shots = sorted((self.root / "refs").glob(f"{ref}-frame-*.png"))
+            mp = self.brief.motion.get(ref, {})
+            dom = V.motion_sentence(mp) + f" Profile: {json.dumps({k: v for k, v in mp.items() if k not in ('choreography', 'source')})}"
         else:
-            raise ValueError("ref_kind must be url, image or code")
+            raise ValueError("ref_kind must be url, image, code or video")
         msgs = self._extractor_messages(ref_kind, ref, shots, dom, code)
+        if ref_kind == "video":
+            from mix_agents.departments.design.video import DESCRIBE_PROMPT
+            msgs = [Message("system", DESCRIBE_PROMPT)] + msgs
         res, rec = self.fleet.router.complete("design.extractor", msgs, task_id=f"{self.brief.id}-extract-{_slug(ref)[:24]}",
                                               task_class="design_extraction", source="design_interview")
         md = (res.content or "").strip()
@@ -255,6 +313,10 @@ class InterviewSession:
         summary = _summary_of(md)
         self.brief.extraction[key] = {"path": str(md_path), "tokens": toks.as_dict() if toks else None, "summary": summary,
                                       "model": res.model, "cost_usd": res.cost_usd, "shots": [str(s) for s in shots]}
+        if ref_kind == "video":
+            m = re.search(r"^## Animation choreography\s*$(.*?)(?=^## |\Z)", md, flags=re.M | re.S)
+            if m and ref in self.brief.motion:
+                self.brief.motion[ref]["choreography"] = m.group(1).strip()[:2000]
         self.save()
         return self.brief.extraction[key]
 
