@@ -125,3 +125,16 @@ done: video references in the design interview (measured on your hairline video)
 **Next:** your go on the layer-2 plan; then product -> architecture -> backend -> design -> passes, estimated half a day of
 pipeline time.
 - 2026-10-09 morning: owner set up an OpenRouter key for TLPP, then asked for local-development assistant providers on the subscriptions (Claude Code with Opus 5.5, or Codex with GPT-6.1 Sol high) instead of OpenRouter; objective 17 running (backend). Owner decision recorded: TLPP_ASSIST_PROVIDER selects openrouter | claude_code | codex.
+
+## Layer 1b: persona space (approved 2026-10-09 12:35)
+
+| # | Step | Department | State | Notes |
+|---|---|---|---|---|
+| 1 | PRD-lite + stories | product | done 12:58, merged | `docs/product/PRD-layer1b-persona-space.md`, `stories-layer1b.md` (L1B-01..15) |
+| 2 | ADRs 0012-0015 + C4/NFR updates | architecture | running from 13:02 | grounding score, Person records, sourced generation, matching |
+| 3 | Backend | backend (direct build) | pending | |
+| 4 | Persona space page | design (direct build) | pending | |
+| 5 | Passes | database, api, qa, security, compliance, docs, delivery | pending | |
+
+Also 2026-10-09: local assistant providers merged (Claude Code, Codex); the demo runs at http://127.0.0.1:8000 with Codex xhigh;
+Codex window cap raised to 100% until 2026-10-30 (owner's decision).
