@@ -1,8 +1,17 @@
-# TLPP layer 2: Underserved Customer Needs (plan draft, 2026-10-08 night, for the owner's approval)
+# TLPP layer 2: Underserved Customer Needs (plan draft, revised 2026-10-09 for scale, for the owner's approval)
 
 Source of the concepts: the owner's chapter 4 reading notes (Learning vault). Nothing from the book is reproduced; the app
 encodes the method in the owner's words and works on the owner's and users' own data. Layer 1 (target customer) is built and
 merged; this layer consumes its primary persona, needs-based segment and screener.
+
+## 0a. Scale (owner's target, 2026-10-09)
+The engine works across many customer spaces at once, not one product's primary persona. Layer 2 therefore: (a) takes its
+people from the persona space (layer 1b): every Person with encounters is an interview candidate, matched to personas and
+spaces; (b) captures interviews in batches with the same per-benefit script and benefit ladders, across spaces; (c) keeps needs
+comparable across spaces (one need vocabulary with per-space instances, same rating scales), so the importance-vs-satisfaction
+chart and the rankings can be read per space and across all spaces; (d) outputs a ranked **market map of underserved needs**:
+need, spaces, personas and people behind it, ratings and sample size, Kano class with date, evidence links; (e) feeds the
+grounding score back: an interview is an encounter. Start small (one or two spaces), widen as evidence confirms.
 
 ## 0. What the chapter gives the app (owner's six points)
 
@@ -65,11 +74,16 @@ add value = importance × (1 − satisfaction), value created = importance × (s
   the app shows which must-haves are unmet (parity gap), which performance needs are under-served (compete), and which
   delighters exist (differentiate); a reminder that delighters decay.
 
-### 1f. What layer 2 hands to layer 3
+### 1f. Cross-space views (scale)
+- Needs board per space and across spaces; a need that appears in several spaces is one need with several instances; the
+  chart can overlay spaces; rankings can be filtered by space, persona cluster, grounding score of the personas behind it.
+- The market map export (HTML/PDF and JSON) is the artefact the owner reads to choose where to build.
+
+### 1g. What layer 2 hands to layer 3
 - The **ranked underserved needs**: the opportunity quadrant plus the Kano classes, exportable as a one-page needs sheet
   (HTML/PDF like the persona), which layer 3 (value proposition) consumes as its rows.
 
-### 1g. Assistant (same rules as layer 1: suggest, never write)
+### 1h. Assistant (same rules as layer 1: suggest, never write)
 - Turn a transcript paragraph into candidate benefit statements (customer language, guard applied); propose ladder parents
   ("why might this matter?") as suggestions; propose a Kano class with a rationale. Everything stored as assistant evidence,
   applied only by the operator through the normal endpoints.
