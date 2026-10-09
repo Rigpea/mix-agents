@@ -72,3 +72,7 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   preserved in the checkpoint commits. Fleet backlog from this: (a) an operator-approved asset fetch (allowlisted URLs, pinned
   versions, recorded hashes) so builders never block on a library file; (b) an "owner gate" escalation must stop after two
   identical refusals and block the objective for the owner instead of retrying to the cap.
+- 2026-10-08 22:06: fresh-clone check on main (before compliance/delivery): `git clone`, README quick start (venv, pip install -e ".[dev]",
+  alembic upgrade head), 469 passed / 21 skipped in 2 min, uvicorn up: /health 200, /ready 200, /products 200, /openapi.json 200;
+  the JSON API now requires an X-CSRF-Token obtained from /api/v1/session (security pass), and the problem detail says so.
+  Note for the owner: port 8765 on this Mac is held by a week-old fleet dashboard process; use another port or stop it.
