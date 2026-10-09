@@ -67,7 +67,7 @@ def run_tool(root: Path, tool: dict, *, changed: list[str]) -> dict:
         argv[0] = sys.executable
         # Fleet checkers must import mix_agents from the venv install, never from the workspace under test:
         # `-P` + PYTHONSAFEPATH=1 keep cwd off sys.path and the workspace is not put on PYTHONPATH.
-        fleet_module = len(argv) > 2 and argv[1] == "-m" and argv[2].startswith("mix_agents.")
+        fleet_module = any("mix_agents" in a for a in argv[1:])     # `-m mix_agents...` or `-c "from mix_agents..."` (security's static scan)
         if fleet_module:
             argv.insert(1, "-P")
             argv = [str(root) if a == "." else a for a in argv]
