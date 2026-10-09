@@ -34,7 +34,7 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 6b | Security pass | security | code merged 21:32; verification record refreshed and merged 21:52 (469 tests) | the board blocked it for the owner (new rule, after three 'cannot be met' reviews) on environment blockers that were the fleet's: a checks module my objective named did not exist, the static-scan tool could not import the fleet, and the no-network sandbox could not install the pinned pypdf. Operator verified in the branch's venv: 317 tests, bandit, gitleaks, pip-audit and static scan clean; merged; a follow-up rewrites verification.md |
 | 6c | Docs pass | docs | done 21:45, merged | README quick start (verified commands), tutorial, six how-tos, method explanation, configuration reference, CONTRIBUTING, docs index; docs checks clean |
 | 6d | Compliance pass | compliance | done 00:48, merged (two objectives) | accessibility record from the real scan of seven rendered pages (one true violation found and fixed), applicability, data inventory, licence inventory + THIRD_PARTY_NOTICES, breach procedure, erasure test, render manifest; 491 tests |
-| 7 | Delivery plan + release readiness "layer 1 usable" | delivery | running from 00:50 | |
+| 7 | Delivery plan + release readiness "layer 1 usable" | delivery | done 03:08, merged (two objectives) | plan with evidence-cited rows, release note: GO for local single-operator use with the owner's conditions, layer-2 hand-off; tag `layer1-2026-10-09` |
 
 ## How to resume in a new session
 1. Read this file, then `01-target-customer-plan.md`.
@@ -89,3 +89,38 @@ One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `s
   failures) and the delivery artefacts claimed "green". The operator provisioned the venv by hand for the running attempt; the
   harness now provisions a project's own venv once per workspace before running its tests (pyproject/requirements, cached by hash).
   Also: audit input now orders documents before large data files so the auditor sees the plan itself.
+
+## Morning summary (2026-10-09 03:15)
+
+**Layer 1 of TLPP is built, verified and tagged (`layer1-2026-10-09` on Rigpea/TLPP main).** Every department pass for the
+local-only phase is merged: product, architecture, backend core, assistant, design brief and pages, database, api, qa,
+security (code + verification record), docs, compliance (+ fix), delivery (+ refresh). Final fresh clone of main: README quick
+start works, 491 tests pass (21 skipped: PostgreSQL-only tests without testcontainers), the app serves /health, /ready, /products
+and /openapi.json. Delivery's release note says GO for local single-operator use, with your open decisions as conditions.
+
+**What you can do now**
+```bash
+cd ~/Desktop/TLPP && . .venv/bin/activate   # or follow README.md on a clean machine
+uvicorn tlpp.main:app --port 8000           # http://127.0.0.1:8000/products ; enter "TLPP" as the first product
+```
+The assistant stays "not configured" until `.env` has `TLPP_OPENROUTER_API_KEY` and `TLPP_ASSIST_MODEL` (chmod 600 .env).
+PDF export needs an installed Chrome (HTML export always works). Port 8765 on this Mac is held by an old fleet dashboard.
+
+**Decisions only you can make** (also in docs/delivery/release-layer1.md): the PRD's Q1-Q15 (notably Q3 confidence scale, Q9
+retention of respondent notes, Q10 accessibility cohort, Q12 issue tracker); keep or revert the muted grey #8c8c8c -> #6b6b6b
+(AA contrast); keep or replace the placeholder LICENSE ("no public licence grant"); approve the layer-2 plan draft
+(`02-underserved-needs-plan.md`, four questions at the end) before any layer-2 build starts.
+
+**Cost of the whole layer-1 build (2026-10-08 10:30 -> 2026-10-09 03:10):** API spend $10.05 cumulative (about $1.60 for the
+day's auditors and reviewers), Codex weekly window from 14% to 41% (cap 80%, resets 2026-10-14).
+
+**What the fleet got wrong and fixed tonight (all committed with tests, listed in docs/ARCHITECTURE.md):** worktree prune race;
+ADR false finding; project tests run with the wrong interpreter; CEO "install the fleet" prerequisites (now impossible in direct
+build); no-network vendoring loop (asset fetch + NEEDS-ASSET lines); owner-gate loops (three-strikes stop); worker shell refusing
+the project venv; Jinja templates scanned as pages (render manifest honoured); a builder patched the fleet's own checker because
+worktrees lived inside the fleet repo (moved to ~/.mix-agents/worktrees); dangling dependencies crashing a plan; missing project
+venv for docs-only builds (harness provisions it); reviewer diff cut inside evidence JSON (documents first). Fleet backlog items
+done: video references in the design interview (measured on your hairline video), operator-approved asset fetch, owner-gate stop.
+
+**Next:** your go on the layer-2 plan; then product -> architecture -> backend -> design -> passes, estimated half a day of
+pipeline time.
