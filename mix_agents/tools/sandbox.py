@@ -177,3 +177,40 @@ def workspace_python(root: Path) -> str:
         if cand.exists():
             return str(cand)
     return sys.executable
+
+
+def ensure_workspace_env(root: Path, *, timeout_s: int = 900) -> str | None:
+    """Give a Python project its own virtualenv before the harness runs its tests: `.venv` from pyproject.toml (editable, with the
+    `dev` extra when declared) or requirements.txt. Builders have no network, so this is the operator's machine doing it once per
+    workspace; a marker records the pyproject hash so it reruns only when dependencies change. Returns the interpreter path or
+    None when the project is not a Python project (2026-10-09: a docs-only delivery pass had no venv and the harness ran the
+    product's tests with the fleet's interpreter, 33 collection failures, two attempts rejected for 'green' claims)."""
+    import hashlib
+    import subprocess
+    import sys
+    root = Path(root)
+    py = root / ".venv" / "bin" / "python"
+    pyproject, reqs = root / "pyproject.toml", root / "requirements.txt"
+    if not (pyproject.exists() or reqs.exists()):
+        return None
+    src = (pyproject.read_bytes() if pyproject.exists() else b"") + (reqs.read_bytes() if reqs.exists() else b"")
+    digest = hashlib.sha256(src).hexdigest()[:16]
+    marker = root / ".venv" / ".mix-provisioned"
+    if py.exists() and marker.exists() and marker.read_text().strip() == digest:
+        return str(py)
+    try:
+        if not py.exists():
+            subprocess.run([sys.executable, "-m", "venv", str(root / ".venv")], check=True, capture_output=True, timeout=120)
+        cmd = [str(py), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
+        if pyproject.exists():
+            extras = "[dev]" if b"dev = [" in pyproject.read_bytes() or b"dev=[" in pyproject.read_bytes() else ""
+            cmd += ["-e", f".{extras}"]
+        else:
+            cmd += ["-r", "requirements.txt"]
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=timeout_s)
+        if r.returncode != 0:
+            return str(py) if py.exists() else None
+        marker.write_text(digest)
+        return str(py)
+    except (subprocess.SubprocessError, OSError):
+        return str(py) if py.exists() else None

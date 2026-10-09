@@ -260,6 +260,8 @@ def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str 
           "test_output": "", "tests_run_by": "none"}
     has_tests = any(part.startswith("test_") or part.endswith("_test.py") for f in sb.root.rglob("*.py") for part in [f.name])
     if has_tests:
+        from mix_agents.tools.sandbox import ensure_workspace_env
+        ensure_workspace_env(sb.root)                         # the project's own venv, created once by the harness (no network in builders)
         tr = ToolRunner(sb, allowed={"run_command"}, default_timeout=timeout_s)
         out = tr.call("run_command", json.dumps({"command": test_cmd}))
         ev.update(tests_executed=tr.stats.tests_executed, tests_passed=tr.stats.tests_passed, tests_failed=tr.stats.tests_failed,

@@ -249,3 +249,17 @@ def test_direct_build_ignores_ceo_prerequisites():
     import inspect
     src = inspect.getsource(ManagerAgent._defer_for)
     assert "if self.dept.direct_build:" in src and "CEO prerequisite task(s) ignored" in src
+
+
+def test_audit_input_puts_documents_before_data_files(tmp_path, tmp_dept):
+    sb = _git_sandbox(tmp_path)
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "spec.md").write_text("# Spec\n\n## Problem\n" + "w " * 40 + "\n## Acceptance criteria\n- a\n")
+    (tmp_path / "docs" / "evidence.json").write_text("{" + ",".join(f'"k{i}": {i}' for i in range(20000)) + "}")
+    captured = {}
+    class R:
+        @staticmethod
+        def complete(cap, msgs, **kw):
+            captured["user"] = msgs[-1].content
+            return type("X", (), {"content": "ok\nVERDICT: PASS\nmaterial: 0, minor: 0"})(), None
+    collect_artifact_evidence(sb, {"id": "t11", "evidence_kind": "artifact:_tmpdept"}, type("F", (), {"router": R})())
+    assert captured["user"].index("--- docs/spec.md ---") < captured["user"].index("--- docs/evidence.json ---")

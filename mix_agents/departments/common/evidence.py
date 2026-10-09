@@ -216,6 +216,11 @@ def _audit_and_finish(ev: dict, name: str, spec: dict, root: Path, task: dict, t
     system = dept.prompt(auditor_role) if auditor_role else dept.prompt("technical_manager")
     exts = tuple(spec.get("audit_extensions") or (".py", ".md", ".yaml", ".yml", ".toml", ".json", ".sql", ".ts", ".js", ".html", ".css", ".txt", ".cfg", ".ini", "Dockerfile"))
     files_for_audit = [f for f in changed if (root / f).is_file() and (f.endswith(exts) or Path(f).name in exts)]
+    # the documents and code the auditor must see come first; large data files (json/lock/csv) last so they cannot push the
+    # artefacts out of the input budget (2026-10-09: a delivery audit never saw plan-layer1.md behind 200 KB of evidence JSON)
+    _data = (".json", ".jsonl", ".lock", ".csv", ".txt")
+    files_for_audit.sort(key=lambda f: (f.endswith(_data), (root / f).stat().st_size if (root / f).exists() else 0))
+    files_for_audit = [f for f in files_for_audit if (root / f).stat().st_size <= 300_000]
     brief = (str(task.get("brief") or "").strip() or "\n".join(f"- {c}" for c in (task.get("acceptance_criteria") or [])))[:1500]
     parts = [f"Audit these changed files against the checklist in your instructions.\nTask: {task.get('title') or task_id}\n"
              + (f"What was asked (names, routes, files and statuses in it are literal; a mismatch is MATERIAL):\n{brief}\n" if brief else "")
