@@ -30,7 +30,8 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 | 5 | Design interview, then pages | design | done 19:51, merged | seven pages (products, overview, segment editor, persona, respondents, screener, assistant panels), app.css from the tokens, HTMX vendored by the operator; 165 tests; board accepted the build; a follow-up cleanup task failed on a fleet defect (worker shell refused `.venv/bin/pytest`), its items are carried to the qa/docs passes: dedupe templates, #cfcfcf outside the colour table, muted ink changed to #6b6b6b for AA (owner to confirm) | references: recent.design hairline isometric page + six video frames (extracted by the operator with ffmpeg; video references are a planned fleet feature) |
 | 6a | database pass | database | done 20:17, merged | downgrades, portability sheet, indexes, backup/restore runbook; postgres-parametrised tests now skip cleanly without testcontainers (fix merged 20:25; 271 passed, 21 skipped) |
 | 6b | api pass | api | done 20:11, merged | openapi.json with drift test, Spectral clean, Schemathesis conformance; 239 tests |
-| 6 | QA, security passes | qa, security | running from 20:27 (parallel) | then compliance and docs |
+| 6a | QA pass | qa | done 21:14, merged | story-keyed suite (L1-01..15), property tests, hygiene, coverage threshold, test plan; one real defect fixed (duplicate criteria padded a sparse screener); 418 tests |
+| 6b | Security pass | security | running (attempt 3 from 21:12) | bandit, gitleaks pre-commit, pip-audit, key handling tests, headers, CSRF, upload limits, threat model |
 | 7 | Delivery plan + release readiness "layer 1 usable" | delivery | pending | |
 
 ## How to resume in a new session
