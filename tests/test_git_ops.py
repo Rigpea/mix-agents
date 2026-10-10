@@ -204,3 +204,8 @@ def test_fresh_or_running_worktrees_are_never_removable(tmp_path):     # 2026-10
     assert c["removable"] is False and any("younger" in b for b in c["blocked_by"])
     assert g.workspaces.candidates({"obj-9": "succeeded"})[0]["removable"] is True
     assert root.exists()
+
+
+def test_home_relative_caches_are_never_staged(tmp_path):
+    from mix_agents.git_ops.policy import is_generated
+    assert is_generated("Library/Caches/pip/http-v2/a/b.body") and is_generated(".cache/uv/x") and not is_generated("tlpp/db.py")

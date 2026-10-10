@@ -183,7 +183,10 @@ class Sandbox:
                 "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "GIT_TERMINAL_PROMPT": "0",
                 "PYTHONPATH": f"{self.root}{os.pathsep}{_settings.ROOT}",   # the workspace first (its packages win, even from a subprocess with
                                                                           # another cwd), then the fleet for `python -m mix_agents...` checks
-                "PIP_REQUIRE_VIRTUALENV": "1", "PIP_NO_INPUT": "1"}
+                "PIP_REQUIRE_VIRTUALENV": "1", "PIP_NO_INPUT": "1",
+                # caches outside the workspace: with HOME at the workspace root, pip's cache landed in Library/Caches/ inside a
+                # worktree and a checkpoint committed it into the product (2026-10-09)
+                "PIP_CACHE_DIR": str(_cache_dir("pip")), "XDG_CACHE_HOME": str(_cache_dir("xdg")), "npm_config_cache": str(_cache_dir("npm"))}
 
 
 def workspace_python(root: Path) -> str:
@@ -236,3 +239,10 @@ def ensure_workspace_env(root: Path, *, timeout_s: int = 900) -> str | None:
             shutil.rmtree(root / ".venv", ignore_errors=True)    # a half-built venv must never be the interpreter the harness uses
             return None
         return str(py) if py.exists() else None
+
+
+def _cache_dir(name: str) -> Path:
+    """A per-tool cache directory outside every workspace (under the system temp dir)."""
+    p = Path(tempfile.gettempdir()) / "mix-agents-caches" / name
+    p.mkdir(parents=True, exist_ok=True)
+    return p

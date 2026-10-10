@@ -52,7 +52,7 @@ class ToolStats:
     errors: int = 0
 
 
-MAX_COMMAND_TIMEOUT_S = 600
+MAX_COMMAND_TIMEOUT_S = 1800
 
 
 
@@ -251,7 +251,7 @@ class ToolRunner:
 
 
 def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str = "python -m pytest -q -v -p no:cacheprovider",
-                     timeout_s: int = 120) -> dict:
+                     timeout_s: int = 900) -> dict:
     """Objective evidence for the reviewer, independent of what the agent claims: changed files, diff, and a
     pytest run executed by us in the sandbox (only if test files exist). Counters from the agent's own tool
     use are merged in when given."""
@@ -266,7 +266,12 @@ def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str 
         out = tr.call("run_command", json.dumps({"command": test_cmd}))
         ev.update(tests_executed=tr.stats.tests_executed, tests_passed=tr.stats.tests_passed, tests_failed=tr.stats.tests_failed,
                   test_output=(tr.stats.last_test_output or out)[-2000:], tests_run_by="harness")
-        if out.startswith("ERROR") or "timed out" in out.lower():
+        if "TimeoutExpired" in out or "timed out" in out.lower():
+            # 2026-10-09: a 143-second suite was killed by a 120-second cap and reported as a hang; say what happened instead
+            ev.update(tests_failed=max(ev["tests_failed"], 1), tests_run_by="harness-timeout",
+                      test_output=f"HARNESS: the test command did not finish within {timeout_s} s (a timeout of the whole run, not a "
+                                  f"failing test; raise the harness timeout or split the suite).\n" + out[-1500:])
+        elif out.startswith("ERROR"):
             ev.update(tests_failed=max(ev["tests_failed"], 1), test_output=out[-2000:])
     elif stats and stats.tests_executed:
         ev.update(tests_executed=stats.tests_executed, tests_passed=stats.tests_passed, tests_failed=stats.tests_failed,

@@ -31,6 +31,7 @@ PREAUTH_TIERS = {"medium"}
 
 # ---- GIT-020: generated and environment files never enter a commit -------------------------------------------------------------
 GENERATED_EXCLUDES: tuple[str, ...] = (
+    "Library/**", ".cache/**", "Library", ".cache",   # a builder's HOME-relative caches (pip, npm) must never be committed (2026-10-09)
     "__pycache__/*", "*/__pycache__/*", "*.pyc", "*.pyo", ".pytest_cache/*", "*/.pytest_cache/*", ".mypy_cache/*", ".ruff_cache/*",
     ".venv/*", "venv/*", "node_modules/*", "*/node_modules/*", "dist/*", "build/*", ".DS_Store", "*/.DS_Store",
     "_dispute/*", "_contract/*", "_backend_check_openapi.json", "design/shots/*", "design/audits/*", ".env", "*.log",
