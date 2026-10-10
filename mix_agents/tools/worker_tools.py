@@ -50,6 +50,7 @@ class ToolStats:
     tests_failed: int = 0
     last_test_output: str = ""
     errors: int = 0
+    failed_tests: list[str] = field(default_factory=list)     # pytest node ids of the failures seen in the last run
 
 
 MAX_COMMAND_TIMEOUT_S = 1800
@@ -233,6 +234,7 @@ class ToolRunner:
 
     def _parse_pytest(self, out: str) -> None:
         self.stats.last_test_output = out[-2000:]
+        self.stats.failed_tests = failed_test_ids(out)
         passed = sum(int(m) for m in re.findall(r"(\d+) passed", out))
         failed = sum(int(m) for m in re.findall(r"(\d+) failed", out)) + sum(int(m) for m in re.findall(r"(\d+) error", out))
         if passed + failed == 0:
@@ -250,6 +252,59 @@ class ToolRunner:
         self.stats.tests_failed += failed
 
 
+_FAILED_SUMMARY = re.compile(r"^(?:FAILED|ERROR) (\S+::\S+)", re.M)          # pytest's short summary (default -rfE)
+_FAILED_VERBOSE = re.compile(r"^(\S+::\S+) (?:FAILED|ERROR)\b", re.M)        # -v progress lines
+
+
+def failed_test_ids(out: str) -> list[str]:
+    """Node ids of the failing tests in a pytest run's output, in first-seen order, no duplicates."""
+    seen: list[str] = []
+    for m in list(_FAILED_SUMMARY.finditer(out)) + list(_FAILED_VERBOSE.finditer(out)):
+        nid = m.group(1)
+        if nid not in seen:
+            seen.append(nid)
+    return seen
+
+
+def classify_failures(sb: Sandbox, failed: list[str], base_rev: str | None, timeout_s: int = 900) -> dict | None:
+    """Which of a whole-suite run's failures belong to this task? Re-run them alone (a pass now = flaky), then run the
+    rest at the base revision (a failure there = pre-existing). What remains is a regression. Returns None when there is
+    nothing to classify. 2026-10-10: a docs-only build was failed by a schema-comparison test whose outcome depended on
+    set iteration order; the manager replanned it into three worker tasks that burned eight attempts on nothing."""
+    failed = [f for f in (failed or []) if "::" in f][:25]
+    if not failed:
+        return None
+    tr = ToolRunner(sb, allowed={"run_command"}, default_timeout=timeout_s)
+
+    def run(ids: list[str]) -> list[str]:
+        tr.stats.failed_tests = []
+        out = tr.call("run_command", json.dumps({"command": "python -m pytest -q -p no:cacheprovider " + " ".join(shlex.quote(i) for i in ids)}))
+        if out.startswith("ERROR") or "TimeoutExpired" in out:
+            return list(ids)                      # could not tell: keep every id as failing
+        return [i for i in ids if i in tr.stats.failed_tests]
+
+    still = run(failed)
+    flaky = [f for f in failed if f not in still]
+    pre_existing: list[str] = []
+    regressions = list(still)
+    if still and base_rev:
+        clean = subprocess.run(["git", "status", "--porcelain"], cwd=sb.root, capture_output=True, text=True).stdout.strip() == ""
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=sb.root, capture_output=True, text=True).stdout.strip()
+        if clean and head and head != base_rev:
+            try:
+                co = subprocess.run(["git", "checkout", "-q", "--detach", base_rev], cwd=sb.root, capture_output=True, text=True)
+                if co.returncode == 0:
+                    present = [i for i in still if (sb.root / i.split("::")[0]).exists()]
+                    at_base = run(present) if present else []
+                    pre_existing = [i for i in present if i in at_base]
+                    regressions = [i for i in still if i not in pre_existing]
+            finally:
+                subprocess.run(["git", "checkout", "-q", head], cwd=sb.root, capture_output=True, text=True)
+                if sb.branch and not str(sb.branch).startswith("("):
+                    subprocess.run(["git", "checkout", "-q", sb.branch], cwd=sb.root, capture_output=True, text=True)
+    return {"flaky": flaky, "pre_existing": pre_existing, "regressions": regressions}
+
+
 def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str = "python -m pytest -q -v -p no:cacheprovider",
                      timeout_s: int = 900) -> dict:
     """Objective evidence for the reviewer, independent of what the agent claims: changed files, diff, and a
@@ -265,7 +320,7 @@ def collect_evidence(sb: Sandbox, stats: ToolStats | None = None, test_cmd: str 
         tr = ToolRunner(sb, allowed={"run_command"}, default_timeout=timeout_s)
         out = tr.call("run_command", json.dumps({"command": test_cmd}))
         ev.update(tests_executed=tr.stats.tests_executed, tests_passed=tr.stats.tests_passed, tests_failed=tr.stats.tests_failed,
-                  test_output=(tr.stats.last_test_output or out)[-2000:], tests_run_by="harness")
+                  test_output=(tr.stats.last_test_output or out)[-2000:], tests_run_by="harness", failed_tests=list(tr.stats.failed_tests))
         if "TimeoutExpired" in out or "timed out" in out.lower():
             # 2026-10-09: a 143-second suite was killed by a 120-second cap and reported as a hang; say what happened instead
             ev.update(tests_failed=max(ev["tests_failed"], 1), tests_run_by="harness-timeout",

@@ -1078,3 +1078,22 @@ Design plan: `docs/design-department/PROPOSAL.md`.
   `compliance/pages.toml` render manifest run in the project's own venv.
   The fleet file was restored from git; the builder's scratch files were
   removed from the product branch.
+- **2026-10-10 00:50** **An accepted direct build was failed by a test that was not its own.**
+  The docs pass on TLPP (documentation only) was accepted by the board, then
+  the manager's whole-suite integration run failed one schema-comparison
+  test whose outcome depended on set iteration order (fixed on main by a
+  later migration, absent from the branch's base). The manager replanned
+  the failure into three worker-tier tasks; eight attempts burned on
+  nothing (context blow-outs, tool-round caps) and the objective was marked
+  failed although the accepted build was fine. Rule now: integration
+  failures are classified before anyone replans (`classify_failures`):
+  re-run alone, a pass means flaky; failing at the base revision means
+  pre-existing; the rest are regressions. Flaky and pre-existing failures
+  are recorded in the objective summary and the objective proceeds to
+  sign-off. A regression on a direct build goes back to the department's
+  builder in the same worktree with the failing tests as feedback
+  (`REBUILD n`, bounded by `max_replans`); worker-tier follow-ups are never
+  spawned for a direct build. Companion fix the same night: `fleet.py
+  objective @path` reads the objective from a file so the text never sits
+  in a process's argument list (an operator's process-matching kill hit a
+  running step because the objective quoted the command being matched).

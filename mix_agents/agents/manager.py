@@ -610,6 +610,42 @@ class ManagerAgent(BaseAgent):
                         ev = self._collect(sandbox, f"{obj_id}-integration{replans + 1}", all_pages=True)
                         summary["integration"] = {k: ev.get(k) for k in ("tests_executed", "tests_passed", "tests_failed", "tests_run_by",
                                                                           "audit_verdict", "audit_material", "audit_path")}
+                        if ev.get("tests_failed", 0) > 0 and ev.get("failed_tests"):
+                            # Whose failures are these? Flaky and pre-existing failures are not this objective's (2026-10-10: a
+                            # docs-only build was failed by an order-dependent schema test and replanned into eight dead attempts).
+                            from mix_agents.tools.worker_tools import classify_failures
+                            try:
+                                cls = classify_failures(sandbox, ev["failed_tests"], sandbox.base_rev)
+                            except Exception as e:  # noqa: BLE001 - classification never stops an objective
+                                cls = None
+                                yield _ev(ctx, self.name, f"INTEGRATION: could not classify failures ({e})")
+                            if cls:
+                                summary["integration"].update({k: cls[k] for k in ("flaky", "pre_existing", "regressions")})
+                                if not cls["regressions"]:
+                                    yield _ev(ctx, self.name, f"INTEGRATION: {ev['tests_failed']} failing test(s) are not this objective's"
+                                              + (f"; flaky: {', '.join(cls['flaky'])}" if cls["flaky"] else "")
+                                              + (f"; pre-existing on the base: {', '.join(cls['pre_existing'])}" if cls["pre_existing"] else "")
+                                              + "; proceeding to sign-off (recorded for the operator)")
+                                    ev = dict(ev, tests_failed=0, tests_failed_raw=ev["tests_failed"])
+                                    summary["integration"]["tests_failed"] = 0
+                                elif self.dept.direct_build and "build" in done:
+                                    # A direct build owns the whole workspace: the builder fixes its own regressions in the same
+                                    # worktree. Worker-tier follow-up tasks cannot (no decomposition, no shared context).
+                                    if replans >= profile.max_replans:
+                                        raise _Stop("failed", f"integration failed after {replans} rebuilds: {', '.join(cls['regressions'])[:300]}",
+                                                    integration=summary["integration"])
+                                    replans += 1
+                                    done.pop("build", None)
+                                    for t_ in plan.tasks:
+                                        if t_["key"] == "build":
+                                            t_["_integration_feedback"] = ("The whole-suite integration run after your build fails these tests, which pass "
+                                                                           "without your changes: " + ", ".join(cls["regressions"]) +
+                                                                           ". Fix them in this worktree without weakening the tests; output:\n" +
+                                                                           str(ev.get("test_output") or "")[-1500:])
+                                    save("running", plan.tasks, sandbox)
+                                    yield _ev(ctx, self.name, f"REBUILD {replans}: {len(cls['regressions'])} regression(s) -> the builder fixes them: "
+                                              + ", ".join(cls["regressions"])[:200], {"plan": plan.tasks})
+                                    continue
                         if ev.get("tests_failed", 0) > 0:
                             board_concerns = None
                             if replans >= profile.max_replans:
@@ -829,7 +865,7 @@ class ManagerAgent(BaseAgent):
 
     async def _run_task(self, ctx, spec, plan, done, obj_id, sandbox, wmap, profile, summary, *, first_result=None,
                         task_row=None) -> AsyncGenerator[Event, None]:
-        role, attempt, feedback, prior = spec["required_role"], 0, None, None
+        role, attempt, feedback, prior = spec["required_role"], 0, spec.pop("_integration_feedback", None), None
         chain = self.dept.chain(role, self.policy.reassign_chain)
         retries_left = self.policy.max_retries
         escalate_streak = 0      # consecutive "no worker action can meet this" reviews (2026-10-08: twelve such attempts burned on one task)
