@@ -149,8 +149,8 @@ fleet -> deploy -> test -> keep or delete -> scan again. The home page is the po
 | 1 | PRD-lite + stories | product | done 14:35, merged | `docs/product/PRD-layer1-pool-and-scans.md`, `stories-layer1-pool.md` (POOL-01..24) |
 | 2 | ADRs 0016-0020 (global pool and rotation, scan engine and adapters, models and judges, needs estimated from text, home graph) | architecture | done 17:58, merged | weekly admission per ISO week, all limits settings, Astra for plan/judge/synthesis |
 | 3 | Backend: pool, scan jobs with Reddit/HN/Stack Exchange adapters, extraction, judges, clustering, needs, chart data, pick-a-need, graph read model, People endpoint | backend | done 19:33, merged (one 95-minute Codex turn, accepted first time) | 102 files, 637 tests; weekly admission per ISO week; settings scale with people_target; Astra gateway; gitleaks false positive on the empty key line in .env.example | Reddit API needs app keys the owner creates (TLPP_REDDIT_CLIENT_ID/SECRET/USER_AGENT in .env) |
-| 4 | Home graph page, People page, scan panel | design (direct build) | running from 19:45 | canvas force layout written in-repo or asked for via NEEDS-ASSET; list view for a11y; 2,000 nodes under 2 s |
-| 5 | Passes | database, api, qa, security, compliance (terms of use, public personal data, retention), docs, delivery | pending | |
+| 4 | Home graph page, People page, scan panel | design (direct build) | done 20:35, merged | accepted on attempt 4 after phone-width overflow fixes; graph canvas with an in-repo force layout, persona cards with quotes, scan panel, needs chart with picks, People page, list view |
+| 5 | Passes | database, api, qa, security, compliance (terms of use, public personal data, retention), docs, delivery | database + api running from 20:40 | |
 
 Owner decisions pending: first three sources (Reddit, HN, Stack Exchange), retention of scanned people (proposal 180 days unless
 matched to a product), scan budget defaults (2,000 posts, $3, 20 min).
