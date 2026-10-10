@@ -196,7 +196,13 @@ def cmd_task(a: argparse.Namespace) -> int:
 
 
 def cmd_objective(a: argparse.Namespace) -> int:
-    req = {"objective": a.objective}
+    # "@path" reads the objective from a file so the text never sits in the process argument list
+    # (a long objective in argv is visible to every process matcher; an operator's pkill -f once
+    # killed a running step because the objective quoted the command being matched).
+    text = a.objective
+    if text.startswith("@"):
+        text = Path(text[1:]).read_text().strip()
+    req = {"objective": text}
     if a.repo:
         req["repo"] = a.repo
     elif a.temp:
@@ -553,7 +559,7 @@ def main() -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     t = sub.add_parser("task"); t.add_argument("json"); t.set_defaults(fn=cmd_task)
-    o = sub.add_parser("objective"); o.add_argument("objective"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true")
+    o = sub.add_parser("objective"); o.add_argument("objective", help="the objective text, or @path to read it from a file"); o.add_argument("--repo"); o.add_argument("--temp", action="store_true")
     o.add_argument("--profile", choices=["small", "medium", "large"]); o.add_argument("--resume", help="objective id to resume")
     o.add_argument("--department", choices=__import__("mix_agents.departments", fromlist=["department_names"]).department_names(), help="which department pack runs this objective (default engineering)"); o.set_defaults(fn=cmd_objective)
     s = sub.add_parser("schedule"); s.add_argument("--once", action="store_true"); s.set_defaults(fn=cmd_schedule)

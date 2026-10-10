@@ -49,7 +49,7 @@ OpenRouter default, key in the app's own `.env` (`TLPP_OPENROUTER_API_KEY`), nev
 - Q4/Q13 (need-vs-solution examples; screener rules), Q9 (retention), Q10 (accessibility cohort), Q12 (issue tracker), Q14 (deleted evidence), Q1/Q15 (appetite, research sample): owner's call; the build uses the PRD's proposed safeguards (A9) meanwhile.
 
 ## Running now
-One objective at a time via `scripts/tlpp_step.sh <dept> "<objective>"` (log: `state/local/tlpp_chain.log`). The operator reviews each
+One objective at a time via `scripts/tlpp_step.sh <dept> @tlpp-build/objectives/NN-name.txt` (or a quoted text; the script moves it into a file so it never sits in argv) (log: `state/local/tlpp_chain.log`). The operator reviews each
 `mix/` branch first-hand, merges into `main` and pushes before the next step (automatic merges are not allowed).
 
 ## Log
