@@ -155,3 +155,4 @@ fleet -> deploy -> test -> keep or delete -> scan again. The home page is the po
 Owner decisions pending: first three sources (Reddit, HN, Stack Exchange), retention of scanned people (proposal 180 days unless
 matched to a product), scan budget defaults (2,000 posts, $3, 20 min).
 - 2026-10-09 20:55: home page live at http://127.0.0.1:8000/ (empty pool until the first scan). Note: the main checkout's `.env` (configured provider) makes the ten not-configured assistant tests fail there; the same suite is green without it; run the suite in a worktree or with `.env` moved aside.
+- 2026-10-09 21:45: database pass on the pool build merged (679 tests). Its integration run was killed by the harness's 120-second whole-suite cap (the suite now takes 143 s) and reported as a 'hang'; the board sent a debug worker after a phantom. Fleet fix: the harness test timeout scales (default 900 s) and a timeout is reported as a timeout, never as a failed test.
