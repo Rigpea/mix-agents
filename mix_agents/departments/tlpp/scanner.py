@@ -42,9 +42,11 @@ DEFAULT_BASE = "http://127.0.0.1:8000"
 TERMINAL = {"COMPLETED", "PARTIAL", "FAILED", "CANCELLED", "APPLIED"}
 # the application resumes a PARTIAL job unless a cap ended it, and (since objective 33, 2026-10-17) a QUARANTINED job whose
 # cluster or needs output failed validation: nothing was dispatched to a paid provider for those phases, so a resume after a
-# code fix replays the stored attempt. A quarantine for a rejected judge batch or malformed gateway output stays for the owner.
+# code fix replays the stored attempt. Since TLPP objective 37 (2026-10-17) a rejected judge batch at the judge phase resumes
+# too: the engine re-decides the stored attempts under its current rules and runs the remaining batches. A quarantine for
+# malformed gateway output stays for the owner.
 NOT_RESUMABLE_PARTIAL = ("scan_time_cap", "scan_fetch_cap")
-RESUMABLE_QUARANTINE = ("invalid_cluster", "invalid_synthesis")
+RESUMABLE_QUARANTINE = ("invalid_cluster", "invalid_synthesis", "judge_rejected")
 
 
 def resumable(scan: dict) -> bool:
