@@ -45,7 +45,7 @@ TERMINAL = {"COMPLETED", "PARTIAL", "FAILED", "CANCELLED", "APPLIED"}
 # code fix replays the stored attempt. Since TLPP objective 37 (2026-10-17) a rejected judge batch at the judge phase resumes
 # too: the engine re-decides the stored attempts under its current rules and runs the remaining batches. A quarantine for
 # malformed gateway output stays for the owner.
-NOT_RESUMABLE_PARTIAL = ("scan_time_cap", "scan_fetch_cap")
+NOT_RESUMABLE_PARTIAL = ("scan_time_cap", "scan_fetch_cap", "scan_attempt_uncertain")  # the last one the owner reconciles
 RESUMABLE_QUARANTINE = ("invalid_cluster", "invalid_synthesis", "judge_rejected")
 
 
