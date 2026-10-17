@@ -1,0 +1,25 @@
+id: arch_plan_saved_searches
+category: architecture
+capability: codex_builder
+task_class: architecture
+department: architecture
+scoring: artifact
+profile: small
+max_rounds: 12
+direct_max_turns: 35
+required_files:
+- docs/architecture/plan-saved-searches.md
+- docs/architecture/plan-saved-searches.graph.html
+prompt: 'A small FastAPI + SQLAlchemy + HTMX product (one PostgreSQL database, server-rendered pages with small JavaScript islands,
+  two developers) must add ''saved searches with email alerts'': a signed-in user saves a search from the results page, names it, picks a
+  daily or weekly alert, sees and manages their saved searches on a settings page, and receives an email when a saved search has new
+  results. Write the project breakdown docs/architecture/plan-saved-searches.md with the department''s required sections: Goal (one outcome
+  and the artefact that proves it), Shape (the containers touched with their technology, where the frontend/backend split falls and why,
+  the critical path), Chunks as a markdown table with columns id | chunk | layer | depends on | contracts | size | acceptance (at least ten
+  chunks across the layers frontend, backend, data and qa; sizes S/M/L; one testable acceptance sentence per chunk; acyclic dependencies),
+  Contracts as a table id | kind | provider | consumers | shape (at least three: the save endpoint with request and response fields, the
+  saved-searches table and columns, the alert job and the email it sends; every consumer depends on its provider), Milestones as a table
+  id | milestone | chunks | proves (three milestones; the first a thin end-to-end slice touching both frontend and backend), Risks and
+  rabbit holes, Open questions with owners. No owners, states or dates (the delivery department adds those). No placeholders or TODOs.
+  Then run ''python -m mix_agents.departments.architecture.checks render .'' to generate docs/architecture/plan-saved-searches.graph.html
+  and ''python -m mix_agents.departments.architecture.checks .''; both must be clean.'

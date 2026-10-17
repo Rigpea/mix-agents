@@ -1,5 +1,5 @@
-# Third-party architecture knowledge vendored into the System Architecture department, pinned to the commits read on
-# 2026-10-07. Bump a sha and re-run scripts/vendor_architecture_assets.py to refresh. Vendored files are never edited in
+# Third-party architecture and project-planning knowledge vendored into the System Architecture department, pinned to the commits read on
+# 2026-10-07 (planning skills: 2026-10-16). Bump a sha and re-run scripts/vendor_architecture_assets.py to refresh. Vendored files are never edited in
 # place: our own distillations live in rubrics/checklists/. Text only: nothing under vendor/ is imported or executed.
 # Attribution: arc42 is CC BY-SA 4.0 (credit arc42 / Gernot Starke and Peter Hruschka; derivatives shared outside the
 # organisation must carry the same licence, so the checklists restate rather than quote at length).
@@ -15,6 +15,39 @@ sources:
             EN/adoc/04_solution_strategy.adoc, EN/adoc/05_building_block_view.adoc, EN/adoc/06_runtime_view.adoc,
             EN/adoc/07_deployment_view.adoc, EN/adoc/08_concepts.adoc, EN/adoc/09_architecture_decisions.adoc,
             EN/adoc/10_quality_requirements.adoc, EN/adoc/11_technical_risks.adoc, EN/adoc/12_glossary.adoc, EN/adoc/about-arc42.adoc]
+  # Project-planning skills (added 2026-10-16 for the project-breakdown extension; all MIT, pinned to the commits read that day)
+  britt_claude_code_skills:
+    repo: britt/claude-code-skills
+    sha: 3ca55a9079f766d4a2bdb73469d20e6c9ffc96ff
+    dest: rubrics/vendor/britt-claude-code-skills
+    license: LICENSE                      # MIT
+    keep_paths: true
+    files: [skills/project-planning/SKILL.md, skills/issue-decomposition/SKILL.md, skills/dependency-mapping/SKILL.md,
+            skills/timeline-planning/SKILL.md, skills/architecture-diagramming/SKILL.md]
+  obra_superpowers:
+    repo: obra/superpowers
+    sha: bb92a77741419a4ab5f06e711a283343f1ada0c3
+    dest: rubrics/vendor/superpowers
+    license: LICENSE                      # MIT
+    keep_paths: true
+    files: [skills/brainstorming/SKILL.md, skills/writing-plans/SKILL.md]
+  petestewart_claude_skills:
+    repo: petestewart/claude-skills
+    sha: 96f3056527484a7a542bb754b59c6561d884f047
+    dest: rubrics/vendor/petestewart-claude-skills
+    license_text: |
+      petestewart/claude-skills, commit 96f3056527484a7a542bb754b59c6561d884f047, read 2026-10-16.
+      The repository has no LICENSE file; its README.md states under "## License": "MIT License - see individual skill files
+      for details." The copied skill files carry no further licence text. Treated as MIT (attribution kept here).
+    keep_paths: true
+    files: [skills/plan/SKILL.md, skills/project-planner/SKILL.md]
+  github_spec_kit:
+    repo: github/spec-kit
+    sha: c6a4c18f1d01a8bec241c618eb6dfea952508744
+    dest: rubrics/vendor/spec-kit
+    license: LICENSE                      # MIT
+    keep_paths: true
+    files: [templates/plan-template.md, templates/tasks-template.md]
 notes_only:
   c4_model:
     url: https://c4model.com/ (abstractions, diagrams, diagrams/notation, faq)
@@ -46,3 +79,24 @@ notes_only:
     licence: Google documentation; content pages state Creative Commons Attribution 4.0 for text where shown, otherwise Google terms; not pinned (no repository)
     dest: rubrics/vendor/google-cloud-architecture-framework
     why: NOTES.md records the pillars and perspectives as a second risk lens; not copied
+  # Evaluated 2026-10-16 for the project-breakdown extension, not copied
+  mcp_shrimp_task_manager:
+    url: https://github.com/cjo4m06/mcp-shrimp-task-manager
+    licence: MIT
+    dest: rubrics/vendor/planning-tools
+    why: an MCP server (TypeScript) that plans, splits and tracks tasks with dependencies and a React task viewer; a runtime, not knowledge; the fleet already owns task graphs in the Manager loop, so only its ideas (atomic verifiable tasks, dependency-aware ordering, a viewer) are noted in NOTES.md
+  backlog_md:
+    url: https://github.com/MrLesk/Backlog.md
+    licence: MIT
+    dest: rubrics/vendor/planning-tools
+    why: markdown-native task files with dependencies, milestones and a Kanban web UI; a product, not knowledge; the plan-as-markdown-in-the-repo idea is already how the fleet works and is noted in NOTES.md
+  claude_task_master:
+    url: https://github.com/eyaltoledano/claude-task-master
+    licence: MIT with Commons Clause (no selling or hosting of the tool itself)
+    dest: rubrics/vendor/planning-tools
+    why: PRD-to-tasks CLI/MCP with dependency validation; the Commons Clause makes it unsuitable to vendor; the PRD-parse and dependency-validate ideas are noted in NOTES.md
+  cytoscape_dagre:
+    url: https://github.com/cytoscape/cytoscape.js (v3.34.4), https://github.com/dagrejs/dagre (v2.0.0), https://github.com/cytoscape/cytoscape.js-dagre (v4.0.1)
+    licence: MIT
+    dest: rubrics/vendor/planning-tools
+    why: graph libraries considered for the interactive plan view; not vendored because the department's viewer is a dependency-free SVG swimlane renderer (mix_agents/departments/architecture/graph_template.html); they remain the upgrade path for very large graphs, noted in NOTES.md

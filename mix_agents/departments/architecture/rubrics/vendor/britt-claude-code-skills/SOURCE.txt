@@ -1,0 +1,4 @@
+britt_claude_code_skills
+repo: https://github.com/britt/claude-code-skills
+commit: 3ca55a9079f766d4a2bdb73469d20e6c9ffc96ff
+licence: see LICENSE in this directory

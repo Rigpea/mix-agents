@@ -158,8 +158,14 @@ def check_artifacts(root: Path, spec: dict, changed: list[str]) -> list[dict]:
         if not matches:
             findings.append({"rule": "required_file", "file": pat, "message": "required artefact missing", "severity": "material"})
         files_present += matches
-    for pat, headings in (art.get("required_headings") or {}).items():
+    heading_rules = art.get("required_headings") or {}
+    for pat, headings in heading_rules.items():
         for p in [p for p in root.rglob("*") if p.is_file() and fnmatch.fnmatch(str(p.relative_to(root)), pat)]:
+            rel = str(p.relative_to(root))
+            # a file matched by several patterns answers only to the most specific one (longest pattern): architecture's
+            # `docs/architecture/*.md` (C4 views) must not demand Context/Containers of `docs/architecture/plan-*.md` (breakdowns)
+            if any(len(other) > len(pat) and fnmatch.fnmatch(rel, other) for other in heading_rules):
+                continue
             body = p.read_text(encoding="utf-8", errors="replace")
             hs = {h.strip().lower() for h in re.findall(r"^#{1,6}\s+(.+)$", body, flags=re.M)}
             for h in headings:

@@ -1,0 +1,4 @@
+petestewart_claude_skills
+repo: https://github.com/petestewart/claude-skills
+commit: 96f3056527484a7a542bb754b59c6561d884f047
+licence: see LICENSE in this directory

@@ -1,0 +1,4 @@
+github_spec_kit
+repo: https://github.com/github/spec-kit
+commit: c6a4c18f1d01a8bec241c618eb6dfea952508744
+licence: see LICENSE in this directory

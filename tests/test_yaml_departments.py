@@ -242,3 +242,67 @@ def test_compliance_render_manifest_runs_the_project_entry_point(tmp_path):
     out = render_manifest_pages(tmp_path, tmp_path / ".mix-rendered-pages")
     assert [p.name for p in out] == ["home.html"]
     assert render_manifest_pages(tmp_path / "nowhere", tmp_path / "o2") == []
+
+
+def _breakdown(chunks: str, contracts: str = "", milestones: str = "") -> str:
+    head = "# Project plan: x\n\n## Goal\nOne outcome.\n\n## Shape\nMonolith.\n\n## Chunks\n\n| id | chunk | layer | depends on | contracts | size | acceptance |\n|---|---|---|---|---|---|---|\n"
+    body = head + chunks
+    if contracts:
+        body += "\n## Contracts\n\n| id | kind | provider | consumers | shape |\n|---|---|---|---|---|\n" + contracts
+    if milestones:
+        body += "\n## Milestones\n\n| id | milestone | chunks | proves |\n|---|---|---|---|\n" + milestones
+    return body + "\n## Open questions\n- none\n"
+
+
+def test_architecture_plan_checks_find_layers_sizes_acceptance_cycles_contracts_and_graph(tmp_path):
+    from mix_agents.departments.architecture.checks import scan
+    d = tmp_path / "docs" / "architecture"; d.mkdir(parents=True)
+    (d / "plan-x.md").write_text(_breakdown(
+        "| F1 | page | frontend | B1 | K1 | M | the page lists items after a reload |\n"
+        "| B1 | endpoint | backend | F1 | K1 | XL | works |\n"
+        "| D1 | table | database | B9 | K7 | S | TBD |\n"
+        "| Q1 | tests | qa | - | - | S | contract tests pass for every status |\n",
+        "| K1 | endpoint | B1 | F1, Q1 | GET /items returns 200 [{id, name}] |\n"
+        "| K2 | magic | Z9 | F1 | x |\n",
+        "| M1 | first | F1, Z1 | the page renders |\n"))
+    found = scan(tmp_path)
+    rules = sorted({f["rule"] for f in found})
+    assert rules == ["ARCH-PLAN-ACCEPTANCE", "ARCH-PLAN-CONTRACT-DEP", "ARCH-PLAN-CONTRACT-KIND", "ARCH-PLAN-CONTRACT-SHAPE",
+                     "ARCH-PLAN-CONTRACT-UNKNOWN", "ARCH-PLAN-CYCLE", "ARCH-PLAN-DEP-UNKNOWN", "ARCH-PLAN-GRAPH-MISSING", "ARCH-PLAN-LAYER",
+                     "ARCH-PLAN-MILESTONE-UNKNOWN", "ARCH-PLAN-NO-SLICE", "ARCH-PLAN-ORPHAN", "ARCH-PLAN-PLACEHOLDER", "ARCH-PLAN-SIZE"]
+    assert all(not f["material"] for f in found if f["rule"] in ("ARCH-PLAN-NO-SLICE", "ARCH-PLAN-ORPHAN"))
+    assert [f for f in found if f["rule"] == "ARCH-PLAN-CONTRACT-DEP"][0]["message"].startswith("contract K1: consumer Q1")
+
+
+def test_architecture_plan_render_writes_a_self_contained_graph_and_detects_staleness(tmp_path):
+    from mix_agents.departments.architecture.checks import parse_plan, render, scan
+    d = tmp_path / "docs" / "architecture"; d.mkdir(parents=True)
+    plan = d / "plan-x.md"
+    plan.write_text(_breakdown(
+        "| D1 | table | data | - | K2 | S | alembic upgrade head creates the table |\n"
+        "| B1 | endpoint | backend | D1 | K1, K2 | M | the contract test gets 201 with the body of K1 |\n"
+        "| F1 | page | frontend | B1 | K1 | M | the page shows the saved badge without a reload |\n"
+        "| Q1 | e2e | qa | F1 | - | L | the end-to-end test passes against a seeded database |\n",
+        "| K1 | endpoint | B1 | F1 | POST /saved returns 201 {id, name} |\n"
+        "| K2 | schema | D1 | B1 | saved(id uuid pk, name text) |\n",
+        "| M1 | slice | D1, B1, F1 | a user saves and sees it persisted |\n| M2 | verified | Q1 | the e2e test passes |\n"))
+    assert sorted({f["rule"] for f in scan(tmp_path)}) == ["ARCH-PLAN-GRAPH-MISSING"]
+    (written,) = render(tmp_path)
+    assert written == d / "plan-x.graph.html"
+    html = written.read_text()
+    assert "<script src=" not in html and "<link" not in html and "https://" not in html      # opens offline: nothing fetched
+    assert '"critical_path": ["D1", "B1", "F1", "Q1"]' in html.replace('","', '", "').replace('":[', '": [') or '"critical_path":["D1","B1","F1","Q1"]' in html
+    assert '"owner"' in html and "level" in html
+    assert scan(tmp_path) == []
+    model, _ = parse_plan(plan, tmp_path)
+    assert [c["id"] for c in model["chunks"]] == ["D1", "B1", "F1", "Q1"] and model["chunks"][1]["milestones"] == ["M1"]
+    plan.write_text(plan.read_text().replace("| M | the page shows", "| L | the page shows"))
+    assert [f["rule"] for f in scan(tmp_path)] == ["ARCH-PLAN-GRAPH-STALE"]
+    render(tmp_path)
+    assert scan(tmp_path) == []
+
+
+def test_architecture_plan_checks_are_silent_without_a_plan(tmp_path):
+    from mix_agents.departments.architecture.checks import main, scan
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    assert scan(tmp_path) == [] and main(["checks", str(tmp_path)]) == 0

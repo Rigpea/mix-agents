@@ -1,4 +1,4 @@
-## Architecture audit checklist (what the architecture auditor checks in a design document, an ADR or a C4 view; sources as in adr.md, c4.md, nfr.md, tradeoffs.md, review.md)
+## Architecture audit checklist (what the architecture auditor checks in a design document, an ADR, a C4 view or a project breakdown; sources as in adr.md, c4.md, nfr.md, tradeoffs.md, review.md, breakdown.md)
 
 Report each finding as `path:line - <rule> - one line`, grouped by file; `✓ pass` for clean files; no preamble. Then the
 consistency block and the closing verdict.
@@ -17,6 +17,19 @@ MATERIAL (any one fails the verdict)
   no driver from the NFR table (tradeoffs.md).
 - A dependency with no stated failure mode (timeout, retry, fallback, user impact), or a cache with no invalidation rule.
 - Secrets, credentials or customer data inside the documents.
+
+MATERIAL in a project breakdown (`docs/architecture/plan-*.md`, breakdown.md; the mechanical checks ARCH-PLAN-* run first and
+are authoritative)
+- A chunk that straddles layers (a row that changes the schema, the endpoint and the page), or whose layer is not one of
+  frontend, backend, data, shared, infra, qa, docs.
+- A contract without an exact shape (no method and path with fields, no event name and payload, no table and columns, no
+  component props), or a frontend chunk built against an endpoint, event or component that no backend or shared chunk provides.
+- An acceptance sentence that cannot be run or observed ("works", "is implemented", "looks good").
+- A dependency cycle, a dependency on an id that does not exist, or a consumer that does not depend on its provider.
+- A first milestone that is not a usable end-to-end slice when the plan has both frontend and backend chunks.
+- Owners, states, dates or estimates in days inside the breakdown (they belong to the delivery plan), except the optional
+  owner column that names who takes a chunk when two people split the work.
+- A missing or stale generated graph (`plan-<slug>.graph.html` beside the plan).
 
 MINOR (listed, not blocking)
 - Wording, missing legend entries for colours or shapes, acronyms unexplained, ADR longer than a page, missing "More

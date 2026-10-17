@@ -78,3 +78,68 @@ Live run pending tonight; results recorded in `docs/overnight-2026-10-07.md`.
 ## 5. Status
 
 Built 2026-10-07, committed in the wave 1-2 commit. Deliberately not done: no diagram rendering or check that a C4 view matches the code (the auditor judges consistency from text), AWS, Google, Fowler and Patterns of Distributed Systems are notes only, and MADR is referenced from the backend department's vendored copy rather than copied again.
+
+## 6. Project-planning extension (2026-10-16)
+
+Owner's request: an agent that plans projects out, breaks each project into chunks for the frontend and the backend, and shows them
+in an interactive graph; added to this department rather than as a new one ("architect exists already so maybe add to its
+definition"). Second instruction: the graph is a vertical hierarchy, what is above is done before what is below, so that the
+division of work is visible when two people split it.
+
+### What was researched (read 2026-10-16)
+
+| Resource | What it is | Licence | Taken |
+|---|---|---|---|
+| britt/claude-code-skills (`project-planning`, `issue-decomposition`, `dependency-mapping`, `timeline-planning`, `architecture-diagramming`) | An orchestrating skill that turns a description into 5-15 INVEST issues with plan-local ids, a Mermaid dependency graph with the critical path, a Gantt from S/M/L/XL estimates, one confirmation gate | MIT, commit `3ca55a9` | Vendored under `rubrics/vendor/britt-claude-code-skills/`. Plan-local ids, cycles are errors, critical path as the longest chain, size-weighted estimates, ask once |
+| obra/superpowers (`brainstorming`, `writing-plans`) | Questions-then-playback before planning; plans as bite-sized tasks with exact files, an Interfaces block (consumes / produces) per task, a self-review for coverage and type consistency | MIT, commit `bb92a77` | Vendored under `rubrics/vendor/superpowers/`. The contract-before-both-sides rule, task right-sizing (smallest unit a reviewer can accept alone), file structure first |
+| petestewart/claude-skills (`plan`, `project-planner`) | PROBLEM → PRD → specs → PLAN.md pipeline with phased tasks and an orchestrator that dispatches subagents | MIT (README statement; no LICENSE file), commit `96f3056` | Vendored under `rubrics/vendor/petestewart-claude-skills/`. Phases as milestones; the plan as the single source the executors read |
+| github/spec-kit (`plan-template.md`, `tasks-template.md`) | Spec-driven development: a foundational phase, then one phase per user story, `[P]` for parallel tasks, `backend/src/` and `frontend/src/` path conventions | MIT, commit `c6a4c18` | Vendored under `rubrics/vendor/spec-kit/`. Foundational chunks first, one slice per story, parallelism expressed by absent dependencies |
+| Shrimp Task Manager, Backlog.md, Task Master | Runtimes: an MCP task server with a React viewer; markdown tasks with a Kanban web UI; PRD-to-tasks CLI with dependency validation | MIT; MIT; MIT + Commons Clause | Not copied (runtimes, and the Commons Clause); ideas in `rubrics/vendor/planning-tools/NOTES.md` |
+| Cytoscape.js 3.34.4, dagre 2.0.0, cytoscape-dagre 4.0.1 | Graph rendering and layered layout libraries | MIT | Evaluated, not vendored: the viewer is dependency-free so the generated file opens offline; they are the upgrade path for plans with hundreds of chunks |
+
+### What the department does now
+
+A project breakdown is a third artefact beside C4 views and ADRs: `docs/architecture/plan-<slug>.md` with Goal, Shape, a Chunks
+table (`id | chunk | layer | depends on | contracts | size | acceptance`, optional `owner`), a Contracts table (`id | kind |
+provider | consumers | shape`), Milestones, Risks and rabbit holes, Open questions. Layers are frontend, backend, data, shared,
+infra, qa, docs. Rules in `checklists/breakdown.md`; the auditor's material list in `audit.md` gained a breakdown block.
+
+The mechanical checks (`python -m mix_agents.departments.architecture.checks .`, the pack's one tool) parse those tables:
+
+| Rule | Fires when | Severity |
+|---|---|---|
+| ARCH-PLAN-NO-CHUNK-TABLE | a plan has no Chunks table with id and layer columns | material |
+| ARCH-PLAN-LAYER / -SIZE / -ACCEPTANCE | a layer outside the seven, a size not S/M/L, an acceptance cell that is not a testable sentence | material |
+| ARCH-PLAN-DUPLICATE-ID / -DEP-UNKNOWN / -CYCLE | duplicated ids, a dependency on an unknown id, a cycle | material |
+| ARCH-PLAN-CONTRACT-KIND / -UNKNOWN / -SHAPE | a kind outside endpoint, event, schema, component, file, job; a provider, consumer or referenced contract that does not exist; a shape without the concrete interface | material |
+| ARCH-PLAN-CONTRACT-DEP | a consumer that does not depend (directly or transitively) on the contract's provider | material |
+| ARCH-PLAN-NO-CONTRACT | frontend and backend chunks with no contract between them | material |
+| ARCH-PLAN-MILESTONE-UNKNOWN | a milestone naming a chunk that does not exist | material |
+| ARCH-PLAN-GRAPH-MISSING / -STALE | no `plan-<slug>.graph.html` beside the plan, or one generated from an older version (sha256 of the parsed plan in a meta tag) | material |
+| ARCH-PLAN-PLACEHOLDER | TODO, TBD, FIXME, "someone", "???" | material |
+| ARCH-PLAN-NO-SLICE / -ORPHAN / -TOO-BIG | first milestone not spanning frontend and backend; a chunk in no milestone; more than 40 chunks | minor |
+
+The checks also print the critical path (longest chain weighted S=1, M=3, L=5). `... checks render .` writes the graph: one
+self-contained HTML file per plan (`graph_template.html`, no network, no library), with one column per layer so two people can each
+take a column, rows by dependency level from the top (level 0 needs nothing; every chunk sits below everything it depends on),
+edges pointing down, the critical path thick, hover highlighting of what a chunk needs (orange) and what it unblocks (blue), a
+details panel per chunk (acceptance, contracts provided and consumed, milestones, owner), layer toggles, milestone and owner
+filters, search, pan and zoom. A worked example: `docs/architecture-department/example/plan-saved-searches.md` and its graph.
+
+Required headings for `docs/architecture/plan-*.md` are Goal, Shape, Chunks, Contracts, Milestones, Open questions; the shared
+artefact collector now applies only the most specific heading pattern to a file, so the C4 rule (`docs/architecture/*.md`:
+Context, Containers) no longer fires on breakdowns.
+
+### Measurement
+
+Second benchmark task `config/bench_tasks/arch_plan_saved_searches.yaml` (category `architecture`, scoring `artifact`, 12 rounds /
+35 direct turns; required files the plan and its graph): saved searches with email alerts in a FastAPI + HTMX monolith, at least
+ten chunks across frontend, backend, data and qa, three contracts, three milestones with a thin first slice, both commands clean.
+Not yet run live.
+
+### Status
+
+2026-10-16: built, tests added (`tests/test_yaml_departments.py`: rule coverage, render and staleness, silence without a plan;
+`tests/test_common_departments.py`: most-specific heading pattern), suite green. Deliberately not done: no owners, states or dates in
+the breakdown (delivery's plan carries them), no GitHub issue creation (the vendored skills do that; the fleet's tasks live in its
+own state), no Gantt (sizes are weights, not days).

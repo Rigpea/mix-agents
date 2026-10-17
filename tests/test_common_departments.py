@@ -263,3 +263,14 @@ def test_audit_input_puts_documents_before_data_files(tmp_path, tmp_dept):
             return type("X", (), {"content": "ok\nVERDICT: PASS\nmaterial: 0, minor: 0"})(), None
     collect_artifact_evidence(sb, {"id": "t11", "evidence_kind": "artifact:_tmpdept"}, type("F", (), {"router": R})())
     assert captured["user"].index("--- docs/spec.md ---") < captured["user"].index("--- docs/evidence.json ---")
+
+
+def test_required_headings_apply_only_the_most_specific_pattern(tmp_path):
+    (tmp_path / "docs" / "architecture").mkdir(parents=True)
+    (tmp_path / "docs" / "architecture" / "overview.md").write_text("# O\n\n## Context\nx\n\n## Containers\ny\n")
+    (tmp_path / "docs" / "architecture" / "plan-x.md").write_text("# P\n\n## Goal\nx\n\n## Chunks\ny\n")
+    spec = {"artifacts": {"required_headings": {"docs/architecture/*.md": ["Context", "Containers"], "docs/architecture/plan-*.md": ["Goal", "Chunks"]}}}
+    assert check_artifacts(tmp_path, spec, []) == []
+    (tmp_path / "docs" / "architecture" / "plan-y.md").write_text("# P\n\n## Goal\nx\n")
+    findings = check_artifacts(tmp_path, spec, [])
+    assert [(f["file"], f["message"]) for f in findings] == [("docs/architecture/plan-y.md", "missing section 'Chunks'")]

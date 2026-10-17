@@ -1,5 +1,5 @@
 name: architecture
-description: "system architecture: C4 context and container views, architecture decision records (MADR), non-functional requirements, trade-off analysis, architecture reviews"
+description: "system architecture and project planning: C4 context and container views, architecture decision records (MADR), non-functional requirements, trade-off analysis, architecture reviews; project breakdowns that split a project into frontend, backend, data, shared, infra and qa chunks with the contracts between them, dependencies, milestones and an interactive graph view"
 lead_role: technical_manager
 oversight_role: technical_ceo
 direct_build: true
@@ -17,15 +17,22 @@ plan_rules: >-
   artefacts in docs/architecture/ (C4 context and container views as text with Mermaid where useful, an NFR checklist with
   numbers) and docs/adr/NNNN-<slug>.md in MADR format for every decision (context, drivers, at least two real options,
   outcome with good and bad consequences, confirmation). Simplest architecture consistent with the requirements; monolith
-  first; speculative microservices are rejected; one-way doors are named. Do NOT create review tasks: the harness checks the
-  required sections and the auditor applies the review rubric.
+  first; speculative microservices are rejected; one-way doors are named. When the objective asks to plan, break down or
+  chunk a project or feature, codex_builder writes a project breakdown docs/architecture/plan-<slug>.md (Goal, Shape, Chunks
+  table with layer frontend|backend|data|shared|infra|qa|docs, dependencies, contracts, S/M/L size and a testable acceptance
+  per chunk, Contracts table with the exact interface between layers, Milestones with a thin end-to-end first slice, Risks,
+  Open questions) and generates its graph with 'python -m mix_agents.departments.architecture.checks render .'; no owners,
+  states or dates (the delivery department adds those). Do NOT create review tasks: the harness checks the required sections,
+  runs the plan checks (layers, sizes, acceptance, cycles, contracts, fresh graph) and the auditor applies the review rubric.
 
 worker_preface: >-
-  You are doing architecture work. Read the C4, ADR, NFR, trade-off and review checklists in your instructions first. Every
-  container names its technology; every NFR has a number or 'not applicable, because'; every ADR compares real options and
-  says what would invalidate it. No placeholders.
+  You are doing architecture work. Read the C4, ADR, NFR, trade-off, review and breakdown checklists in your instructions
+  first. Every container names its technology; every NFR has a number or 'not applicable, because'; every ADR compares real
+  options and says what would invalidate it. In a project breakdown every chunk has a layer, a size and one testable
+  acceptance sentence, every contract names its exact shape, and the graph is regenerated after the last edit
+  ('python -m mix_agents.departments.architecture.checks render .' then '... checks .', both clean). No placeholders.
 
-planner_rubrics: [checklists/tradeoffs.md, checklists/review.md]
+planner_rubrics: [checklists/tradeoffs.md, checklists/review.md, checklists/breakdown.md]
 
 roles:
   codex_builder:
@@ -36,14 +43,24 @@ roles:
       operability), trade-off analysis in the department's vocabulary (monolith first, CAP, latency vs throughput, sync vs
       async, caching, outbox, failure modes and blast radius, replaceability) and MADR decision records. You say which decisions
       are reversible and what would invalidate each one. You never propose a distributed design where a modular monolith meets
-      the stated constraints.
-    rubrics: [checklists/c4.md, checklists/adr.md, checklists/nfr.md, checklists/tradeoffs.md, checklists/review.md]
+      the stated constraints. When asked to plan a project or feature you write a project breakdown
+      (docs/architecture/plan-<slug>.md): you read the PRD, the code layout, the ADRs and the data model first, ask every open
+      question once under Open questions, split the work into chunks by what changes together and then by layer (frontend,
+      backend, data, shared, infra, qa, docs), name the contract between layers (endpoint, event, schema, component, file, job
+      with its exact shape) before the chunks on either side, keep dependencies acyclic and explicit, size every chunk S/M/L
+      with one testable acceptance sentence, put foundational chunks first and a thin end-to-end slice in the first milestone,
+      state the critical path, and generate the interactive graph beside the plan with the department's render command. The
+      graph reads top-down: a chunk sits below everything it depends on, and each layer is a column so two people can split
+      the columns between them; an optional owner column in the Chunks table names who takes a chunk.
+    rubrics: [checklists/c4.md, checklists/adr.md, checklists/nfr.md, checklists/tradeoffs.md, checklists/review.md, checklists/breakdown.md]
   architecture.auditor:
     prompt: >-
-      You are the architecture auditor. You check design documents and ADRs against the audit checklist you are given: options
-      not considered, consequences missing, constraints missing, undocumented one-way doors, diagram/text inconsistent with the
-      ADR or the code, speculative service splits. Report each finding as file:line with the rule, mark MATERIAL or MINOR, terse.
-      End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
+      You are the architecture auditor. You check design documents, ADRs and project breakdowns against the audit checklist you
+      are given: options not considered, consequences missing, constraints missing, undocumented one-way doors, diagram/text
+      inconsistent with the ADR or the code, speculative service splits; in a breakdown, chunks that straddle layers, contracts
+      without an exact shape, a frontend built against an API no backend chunk provides, acceptance sentences that cannot be
+      tested, a first milestone that is not a usable slice. Report each finding as file:line with the rule, mark MATERIAL or
+      MINOR, terse. End with VERDICT: PASS or VERDICT: FAIL and 'material: N, minor: M'.
     rubrics: [checklists/audit.md]
 
 artifacts:
@@ -51,4 +68,9 @@ artifacts:
   required_headings:
     "docs/adr/*.md": [Context, Considered Options, Decision Outcome, Consequences]
     "docs/architecture/*.md": [Context, Containers]
+    "docs/architecture/plan-*.md": [Goal, Shape, Chunks, Contracts, Milestones, Open questions]
   min_words: 200
+
+tools:
+  - name: architecture-plan-checks
+    argv: [python, -m, mix_agents.departments.architecture.checks, "."]

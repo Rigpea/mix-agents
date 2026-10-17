@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="plan-hash" content="__PLAN_HASH__">
+<meta name="generator" content="mix_agents.departments.architecture.checks render">
+<title>Project plan graph</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #6b6b6b; --line: #d9d9d9; --paper: #fdfdfc; --panel: #ffffff; --dim: 0.18;
+          --frontend: #2f6fb3; --shared: #7b61a8; --backend: #2a8a5c; --data: #b8762b; --infra: #6b6b6b; --qa: #b23a48; --docs: #4a8b9c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink);
+               font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; font-weight: 600; margin: 0; }
+  header .goal { color: var(--muted); max-width: 70ch; flex: 1 1 320px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .bar input[type=search], .bar select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+  .bar button { font: inherit; padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); cursor: pointer; }
+  .bar button:hover { border-color: var(--ink); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+  main { display: grid; grid-template-columns: 1fr 320px; height: calc(100% - 96px); }
+  #canvas { overflow: hidden; cursor: grab; background: var(--paper); }
+  #canvas.dragging { cursor: grabbing; }
+  svg { width: 100%; height: 100%; display: block; }
+  .col-bg { fill: #f3f3f1; }
+  .col-bg.alt { fill: #fafaf8; }
+  .col-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; fill: var(--muted); }
+  .col-sub { font-size: 11px; fill: var(--muted); }
+  .level-label { font-size: 10px; fill: #a0a0a0; letter-spacing: 0.04em; text-transform: uppercase; }
+  .level-line { stroke: #e6e6e2; stroke-dasharray: 3 4; }
+  .node rect { fill: var(--panel); stroke-width: 1.2; rx: 4; }
+  .node text { font-size: 12px; pointer-events: none; }
+  .node .id { font-weight: 600; }
+  .node .meta { fill: var(--muted); font-size: 11px; }
+  .node .owner { fill: var(--muted); font-size: 10px; }
+  .node { cursor: pointer; }
+  .node.selected rect { stroke-width: 2.5; }
+  .edge { fill: none; stroke: #9a9a9a; stroke-width: 1.2; }
+  .edge.crit { stroke: var(--ink); stroke-width: 2.2; }
+  .edge.up { stroke: #d4731c; stroke-width: 2; }
+  .edge.down { stroke: #2a7fc1; stroke-width: 2; }
+  .dim { opacity: var(--dim); }
+  .hide-crit .edge.crit { stroke: #9a9a9a; stroke-width: 1.2; }
+  aside { border-left: 1px solid var(--line); padding: 14px 16px; overflow: auto; background: var(--panel); font-size: 13px; }
+  aside h2 { font-size: 14px; margin: 0 0 6px; }
+  aside dl { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; }
+  aside dt { color: var(--muted); }
+  aside dd { margin: 0; overflow-wrap: anywhere; }
+  aside .chip { display: inline-block; padding: 1px 6px; border: 1px solid var(--line); border-radius: 10px; margin: 0 4px 4px 0; cursor: pointer; }
+  aside .chip:hover { border-color: var(--ink); }
+  aside .caption { color: var(--muted); font-size: 12px; }
+  aside .stats { color: var(--muted); font-size: 12px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 240px; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Project plan</h1>
+  <div class="goal" id="goal"></div>
+</header>
+<div class="bar">
+  <span id="layer-toggles"></span>
+  <label>Milestone <select id="milestone"><option value="">all</option></select></label>
+  <label id="owner-wrap" hidden>Owner <select id="owner"><option value="">all</option></select></label>
+  <input id="search" type="search" placeholder="find a chunk" aria-label="find a chunk">
+  <label><input type="checkbox" id="crit" checked> critical path</label>
+  <button id="fit" type="button">Fit</button>
+  <span class="caption" id="hint">Columns are layers; a chunk sits below everything it depends on, so work runs top-down. Hover: what it needs in orange, what it unblocks in blue. Click for details. Drag to pan, wheel to zoom.</span>
+</div>
+<main>
+  <div id="canvas"><svg xmlns="http://www.w3.org/2000/svg" aria-label="dependency graph of the plan"><defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a9a9a"/></marker>
+    <marker id="arrow-crit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker>
+    <marker id="arrow-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d4731c"/></marker>
+    <marker id="arrow-down" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2a7fc1"/></marker>
+  </defs><g id="view"></g></svg></div>
+  <aside id="panel"><h2>Select a chunk</h2><p class="caption">Each column is a layer of the system, so two people can each take a column. Rows are dependency levels counted from the top: level 0 chunks need nothing, and every chunk sits below all the chunks it depends on, so what is above is done first. Thick edges mark the longest weighted chain (S=1, M=3, L=5).</p><div class="stats" id="stats"></div></aside>
+</main>
+<script>
+const PLAN = /*__PLAN_JSON__*/null;
+(function () {
+  if (!PLAN) { document.getElementById('title').textContent = 'No plan data'; return; }
+  const SVG = 'http://www.w3.org/2000/svg';
+  const NODE_W = 188, NODE_H = 56, COL_PAD = 22, NODE_GAP = 12, LEVEL_GAP = 64, HEADER_H = 48, LEVEL_LABEL_W = 70, BOTTOM_PAD = 24;
+  const byId = Object.fromEntries(PLAN.chunks.map(c => [c.id, c]));
+  const critical = new Set(PLAN.critical_path || []);
+  const critEdges = new Set();
+  (PLAN.critical_path || []).forEach((id, i, arr) => { if (i > 0) critEdges.add(arr[i - 1] + '>' + id); });
+  const state = { hidden: new Set(), milestone: '', owner: '', query: '', selected: null, crit: true, k: 1, tx: 0, ty: 0 };
+
+  document.getElementById('title').textContent = PLAN.title || 'Project plan';
+  document.getElementById('goal').textContent = PLAN.goal || '';
+  document.title = (PLAN.title || 'Project plan') + ' · graph';
+
+  const layersPresent = PLAN.layers.filter(l => PLAN.chunks.some(c => c.layer === l));
+  const toggles = document.getElementById('layer-toggles');
+  layersPresent.forEach(l => {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', () => { cb.checked ? state.hidden.delete(l) : state.hidden.add(l); draw(); fit(); });
+    const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = `var(--${l})`;
+    lab.append(cb, sw, document.createTextNode(l + ' · ' + PLAN.chunks.filter(c => c.layer === l).length));
+    toggles.append(lab);
+  });
+  const msel = document.getElementById('milestone');
+  (PLAN.milestones || []).forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.id} · ${m.title}`; msel.append(o); });
+  msel.addEventListener('change', () => { state.milestone = msel.value; applyEmphasis(); });
+  const owners = [...new Set(PLAN.chunks.map(c => c.owner).filter(Boolean))].sort();
+  if (owners.length) {
+    const osel = document.getElementById('owner'); document.getElementById('owner-wrap').hidden = false;
+    owners.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = `${o} · ${PLAN.chunks.filter(c => c.owner === o).length}`; osel.append(opt); });
+    osel.addEventListener('change', () => { state.owner = osel.value; applyEmphasis(); });
+  }
+  document.getElementById('search').addEventListener('input', e => { state.query = e.target.value.trim().toLowerCase(); applyEmphasis(); });
+  document.getElementById('crit').addEventListener('change', e => { state.crit = e.target.checked; document.getElementById('canvas').classList.toggle('hide-crit', !state.crit); });
+  document.getElementById('fit').addEventListener('click', fit);
+
+  const view = document.getElementById('view');
+  const svg = view.ownerSVGElement;
+  let layout = { nodes: {}, width: 0, height: 0, columns: [], levels: 0 };
+
+  // level = longest chain of visible dependencies above the chunk (0 = needs nothing, drawn at the top)
+  function levelOf() {
+    const memo = {};
+    const visit = (id, trail) => {
+      if (memo[id] !== undefined) return memo[id];
+      if (trail.has(id)) return 0;
+      trail.add(id);
+      let r = 0;
+      (byId[id].deps || []).forEach(d => { if (byId[d] && !state.hidden.has(byId[d].layer)) r = Math.max(r, visit(d, trail) + 1); });
+      trail.delete(id);
+      memo[id] = r; return r;
+    };
+    PLAN.chunks.forEach(c => visit(c.id, new Set()));
+    return memo;
+  }
+
+  function computeLayout() {
+    const levels = levelOf();
+    const visible = PLAN.chunks.filter(c => !state.hidden.has(c.layer));
+    const cols = layersPresent.filter(l => !state.hidden.has(l));
+    const maxLevel = Math.max(0, ...visible.map(c => levels[c.id]));
+    const rowH = NODE_H + LEVEL_GAP;
+    const height = HEADER_H + (maxLevel + 1) * rowH + BOTTOM_PAD;
+    const nodes = {}, columns = [];
+    let x = LEVEL_LABEL_W;
+    cols.forEach((l, ci) => {
+      const members = visible.filter(c => c.layer === l);
+      const slots = {};                                   // chunks of one layer at one level sit side by side
+      members.forEach(c => { slots[levels[c.id]] = slots[levels[c.id]] || []; slots[levels[c.id]].push(c); });
+      const width = COL_PAD * 2 + Math.max(1, ...Object.values(slots).map(s => s.length)) * (NODE_W + NODE_GAP) - NODE_GAP;
+      Object.entries(slots).forEach(([lv, list]) => list.forEach((c, i) => {
+        nodes[c.id] = { x: x + COL_PAD + i * (NODE_W + NODE_GAP), y: HEADER_H + Number(lv) * rowH + LEVEL_GAP / 2, chunk: c, level: Number(lv) };
+      }));
+      columns.push({ layer: l, x, width, alt: ci % 2 === 1, count: members.length });
+      x += width;
+    });
+    layout = { nodes, columns, width: x, height, levels: maxLevel + 1, rowH };
+  }
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(SVG, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+    if (parent) parent.append(e);
+    return e;
+  }
+
+  // dependency (above) -> dependent (below): leave the bottom of the upper chunk, enter the top of the lower one
+  function edgePath(a, b) {
+    const x1 = a.x + NODE_W / 2, y1 = a.y + NODE_H, x2 = b.x + NODE_W / 2, y2 = b.y;
+    const dy = Math.max(24, (y2 - y1) / 2);
+    return `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`;
+  }
+
+  function draw() {
+    computeLayout();
+    view.innerHTML = '';
+    const bg = el('g', { class: 'columns' }, view);
+    layout.columns.forEach(c => {
+      el('rect', { class: 'col-bg' + (c.alt ? ' alt' : ''), x: c.x, y: 0, width: c.width, height: layout.height }, bg);
+      el('rect', { x: c.x, y: 0, width: c.width, height: 4, fill: `var(--${c.layer})` }, bg);
+      const t = el('text', { class: 'col-label', x: c.x + COL_PAD, y: 24 }, bg); t.textContent = c.layer;
+      const s = el('text', { class: 'col-sub', x: c.x + COL_PAD, y: 40 }, bg); s.textContent = `${c.count} chunk${c.count === 1 ? '' : 's'}`;
+    });
+    for (let lv = 0; lv < layout.levels; lv++) {
+      const y = HEADER_H + lv * layout.rowH + LEVEL_GAP / 2 + NODE_H / 2;
+      el('line', { class: 'level-line', x1: LEVEL_LABEL_W - 8, y1: y, x2: layout.width, y2: y }, bg);
+      const t = el('text', { class: 'level-label', x: 10, y: y + 3 }, bg); t.textContent = lv === 0 ? 'start' : 'level ' + lv;
+    }
+    const edgesG = el('g', { class: 'edges' }, view);
+    const nodesG = el('g', { class: 'nodes' }, view);
+    Object.values(layout.nodes).forEach(n => {
+      (n.chunk.deps || []).forEach(d => {
+        const a = layout.nodes[d]; if (!a) return;
+        const key = d + '>' + n.chunk.id;
+        el('path', { class: 'edge' + (critEdges.has(key) ? ' crit' : ''), d: edgePath(a, n), 'marker-end': critEdges.has(key) ? 'url(#arrow-crit)' : 'url(#arrow)', 'data-from': d, 'data-to': n.chunk.id }, edgesG);
+      });
+    });
+    Object.values(layout.nodes).forEach(n => {
+      const c = n.chunk;
+      const g = el('g', { class: 'node' + (state.selected === c.id ? ' selected' : ''), transform: `translate(${n.x},${n.y})`, 'data-id': c.id, tabindex: 0, role: 'button' }, nodesG);
+      el('rect', { width: NODE_W, height: NODE_H, stroke: `var(--${c.layer})` }, g);
+      el('rect', { width: 5, height: NODE_H, fill: `var(--${c.layer})`, rx: 0 }, g);
+      const t1 = el('text', { x: 12, y: 18 }, g);
+      const id = el('tspan', { class: 'id' }, t1); id.textContent = c.id;
+      const sz = el('tspan', { class: 'meta', dx: 6 }, t1); sz.textContent = c.size + (critical.has(c.id) ? ' · critical' : '');
+      const t2 = el('text', { x: 12, y: 35 }, g); t2.textContent = clip(c.title, 28);
+      if (c.owner) { const t3 = el('text', { class: 'owner', x: 12, y: 49 }, g); t3.textContent = clip(c.owner, 30); }
+      const title = el('title', {}, g); title.textContent = `${c.id} ${c.title}\n${c.acceptance || ''}`;
+      g.addEventListener('mouseenter', () => highlight(c.id));
+      g.addEventListener('mouseleave', () => highlight(null));
+      g.addEventListener('click', e => { e.stopPropagation(); select(c.id); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(c.id); } });
+    });
+    applyEmphasis();
+    applyTransform();
+  }
+
+  function clip(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  function related(id, dir) {
+    const out = new Set(); const todo = [id];
+    while (todo.length) {
+      const cur = todo.pop();
+      PLAN.chunks.forEach(c => {
+        if (dir === 'up' && cur === c.id) (c.deps || []).forEach(d => { if (!out.has(d)) { out.add(d); todo.push(d); } });
+        if (dir === 'down' && (c.deps || []).includes(cur) && !out.has(c.id)) { out.add(c.id); todo.push(c.id); }
+      });
+    }
+    return out;
+  }
+
+  function highlight(id) {
+    const needs = id ? related(id, 'up') : new Set(), unblocks = id ? related(id, 'down') : new Set();
+    view.querySelectorAll('.edge').forEach(e => {
+      const f = e.dataset.from, t = e.dataset.to;
+      e.classList.remove('up', 'down');
+      if (!id) { e.setAttribute('marker-end', e.classList.contains('crit') ? 'url(#arrow-crit)' : 'url(#arrow)'); return; }
+      if ((f === id || unblocks.has(f)) && unblocks.has(t)) { e.classList.add('down'); e.setAttribute('marker-end', 'url(#arrow-down)'); }
+      if (needs.has(f) && (t === id || needs.has(t))) { e.classList.add('up'); e.setAttribute('marker-end', 'url(#arrow-up)'); }
+    });
+    applyEmphasis(id ? new Set([id, ...needs, ...unblocks]) : null);
+  }
+
+  function applyEmphasis(focus) {
+    const q = state.query, ms = state.milestone, ow = state.owner;
+    const mset = ms ? new Set(((PLAN.milestones || []).find(m => m.id === ms) || {}).chunks || []) : null;
+    view.querySelectorAll('.node').forEach(g => {
+      const c = byId[g.dataset.id];
+      let on = true;
+      if (mset && !mset.has(c.id)) on = false;
+      if (ow && c.owner !== ow) on = false;
+      if (q && !(`${c.id} ${c.title} ${c.acceptance} ${c.owner || ''} ${(c.contracts || []).join(' ')}`.toLowerCase().includes(q))) on = false;
+      if (focus && !focus.has(c.id)) on = false;
+      g.classList.toggle('dim', !on);
+    });
+    view.querySelectorAll('.edge').forEach(e => {
+      const a = view.querySelector(`.node[data-id="${CSS.escape(e.dataset.from)}"]`), b = view.querySelector(`.node[data-id="${CSS.escape(e.dataset.to)}"]`);
+      e.classList.toggle('dim', !!(a && b && (a.classList.contains('dim') || b.classList.contains('dim'))));
+    });
+  }
+
+  function select(id) {
+    state.selected = id;
+    view.querySelectorAll('.node').forEach(g => g.classList.toggle('selected', g.dataset.id === id));
+    const c = byId[id]; if (!c) return;
+    const panel = document.getElementById('panel');
+    const provides = (PLAN.contracts || []).filter(k => k.provider === id), consumes = (PLAN.contracts || []).filter(k => (k.consumers || []).includes(id));
+    const dependants = PLAN.chunks.filter(x => (x.deps || []).includes(id)).map(x => x.id);
+    const chips = ids => ids.length ? ids.map(i => `<span class="chip" data-go="${esc(i)}">${esc(i)}</span>`).join('') : '<span class="caption">none</span>';
+    const lvl = layout.nodes[id] ? layout.nodes[id].level : null;
+    panel.innerHTML = `<h2>${esc(c.id)} · ${esc(c.title)}</h2>
+      <dl>
+        <dt>Layer</dt><dd><span class="swatch" style="background:var(--${esc(c.layer)})"></span> ${esc(c.layer)}${lvl === null ? '' : ' · level ' + lvl}</dd>
+        ${c.owner ? `<dt>Owner</dt><dd>${esc(c.owner)}</dd>` : ''}
+        <dt>Size</dt><dd>${esc(c.size)}${critical.has(c.id) ? ' · on the critical path' : ''}</dd>
+        <dt>Acceptance</dt><dd>${esc(c.acceptance || '')}</dd>
+        <dt>Needs first</dt><dd>${chips(c.deps || [])}</dd>
+        <dt>Unblocks</dt><dd>${chips(dependants)}</dd>
+        <dt>Provides</dt><dd>${provides.length ? provides.map(k => `<div><b>${esc(k.id)}</b> ${esc(k.kind)} · ${esc(k.shape)}</div>`).join('') : '<span class="caption">no contract</span>'}</dd>
+        <dt>Consumes</dt><dd>${consumes.length ? consumes.map(k => `<div><b>${esc(k.id)}</b> ${esc(k.kind)} from ${esc(k.provider)} · ${esc(k.shape)}</div>`).join('') : '<span class="caption">no contract</span>'}</dd>
+        <dt>Milestones</dt><dd>${(c.milestones || []).length ? c.milestones.map(esc).join(', ') : '<span class="caption">none</span>'}</dd>
+      </dl><div class="stats" id="stats"></div>`;
+    panel.querySelectorAll('[data-go]').forEach(ch => ch.addEventListener('click', () => { select(ch.dataset.go); highlight(ch.dataset.go); }));
+    stats();
+  }
+
+  function stats() {
+    const s = document.getElementById('stats'); if (!s) return;
+    const counts = layersPresent.map(l => `${l} ${PLAN.chunks.filter(c => c.layer === l).length}`).join(' · ');
+    const w = (PLAN.critical_path || []).reduce((a, id) => a + (PLAN.weights[byId[id].size] || 3), 0);
+    const ownerLine = owners.length ? `<br>owners: ${owners.map(o => `${esc(o)} ${PLAN.chunks.filter(c => c.owner === o).length}`).join(' · ')}` : '';
+    s.innerHTML = `${PLAN.chunks.length} chunks (${counts}) · ${(PLAN.contracts || []).length} contracts · ${(PLAN.milestones || []).length} milestones · ${layout.levels} levels${ownerLine}<br>critical path: ${(PLAN.critical_path || []).map(esc).join(' → ') || 'none'} (weight ${w})`;
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+
+  function applyTransform() { view.setAttribute('transform', `translate(${state.tx},${state.ty}) scale(${state.k})`); }
+  function fit() {
+    const box = svg.getBoundingClientRect();
+    const k = Math.min(1, (box.width - 20) / layout.width, (box.height - 20) / layout.height);
+    state.k = Math.max(0.2, k); state.tx = 10; state.ty = 10; applyTransform();
+  }
+  const canvas = document.getElementById('canvas');
+  let drag = null;
+  canvas.addEventListener('mousedown', e => { if (e.target.closest('.node')) return; drag = { x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty }; canvas.classList.add('dragging'); });
+  window.addEventListener('mousemove', e => { if (!drag) return; state.tx = drag.tx + e.clientX - drag.x; state.ty = drag.ty + e.clientY - drag.y; applyTransform(); });
+  window.addEventListener('mouseup', () => { drag = null; canvas.classList.remove('dragging'); });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const box = svg.getBoundingClientRect(), mx = e.clientX - box.left, my = e.clientY - box.top;
+    const factor = Math.exp(-e.deltaY * 0.0015), k = Math.min(3, Math.max(0.2, state.k * factor));
+    state.tx = mx - (mx - state.tx) * (k / state.k); state.ty = my - (my - state.ty) * (k / state.k); state.k = k; applyTransform();
+  }, { passive: false });
+  canvas.addEventListener('click', e => { if (!e.target.closest('.node')) { state.selected = null; view.querySelectorAll('.node.selected').forEach(g => g.classList.remove('selected')); } });
+  window.addEventListener('resize', fit);
+
+  draw(); fit(); stats();
+})();
+</script>
+</body>
+</html>
