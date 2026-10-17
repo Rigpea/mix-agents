@@ -77,12 +77,17 @@ class StubTLPP:
                     return self._json(400, {"detail": "X-CSRF-Token is required"})
                 if p == "/api/v1/scans":
                     sid = f"scan-{len(stub.scans) + 1}"
-                    stub.scans[sid] = {"id": sid, "seed": body.get("seed"), "platforms": body["platforms"], "status": "DRAFT", "phase": "draft",
+                    stub.scans[sid] = {"id": sid, "seed": body.get("seed"), "platforms": body["platforms"], "status": "DRAFT", "phase": "draft", "revision": 1,
                                        "limits": {k: body[k] for k in ("people_target", "posts_cap", "cost_cap_usd", "time_cap_seconds", "api_call_cap")},
                                        "plan": {}, "cost_usd": "0", "api_calls": 0, "elapsed_ms": 0, "created_at": "2026-10-16T00:00:00Z", "weekly_window": "2026-W42"}
                     return self._json(201, stub.scans[sid])
                 parts = p.strip("/").split("/")
                 sid = parts[3]
+                if sid not in stub.scans:
+                    return self._json(404, {"detail": "no scan"})
+                if self.headers.get("If-Match") != str(stub.scans[sid].get("revision", 1)):
+                    return self._json(400, {"detail": "If-Match is required.", "rule": "missing_header"})
+                stub.scans[sid]["revision"] = stub.scans[sid].get("revision", 1) + 1
                 if parts[4] == "plans":
                     stub.scans[sid]["plan"] = {"queries": [{"platform": "hackernews", "query": "flaky tests", "reason": "broad"}]}; stub.scans[sid]["status"] = "PLANNED"
                     return self._json(200, stub.scans[sid])
@@ -138,6 +143,22 @@ def test_scanner_runs_one_scan_under_the_caps_and_exports_it(tmp_path, stub):
     path = scanner.export_existing(tmp_path, out["scan_id"], "again", client=scanner.Client(stub.base), caps=CAPS, ledger=ledger, now=now)
     assert path.parent.name == "again" and path.name == "export.json" and json.loads(path.read_text())["counts"]["people"] == 2
     assert scanner.render(tmp_path) and (tmp_path / "docs" / "tlpp" / "scans" / "again" / "market.html").exists()
+
+
+def test_scanner_continues_a_draft_it_created_earlier(tmp_path, stub):
+    ledger = tmp_path / "ledger.jsonl"
+    now = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
+    c = scanner.Client(stub.base)
+    draft = c.create("flaky", ["hackernews"], {"people_target": 10, "posts_cap": 30, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100})
+    scanner.append_ledger({"event": "created", "scan_id": draft["id"], "slug": "20261016T000000Z-flaky", "week": "2026-W42"}, ledger)
+    out = scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=30, client=c, caps=CAPS, ledger=ledger, now=now,
+                      poll_seconds=0.01, log=lambda *_: None, scan_id=draft["id"])
+    assert out["status"] == "COMPLETED" and out["export"].parent.name == "20261016T000000Z-flaky"
+    assert [r["event"] for r in scanner.read_ledger(ledger)] == ["created", "started", "exported"]
+    assert sum(1 for m, p, _ in stub.calls if m == "POST" and p == "/api/v1/scans") == 1
+    big = c.create("big", ["hackernews"], {"people_target": 9999, "posts_cap": 30, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100})
+    with pytest.raises(RuntimeError, match="above the department cap"):
+        scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=1, client=c, caps=CAPS, ledger=tmp_path / "l2.jsonl", now=now, scan_id=big["id"])
 
 
 def test_scanner_refuses_a_running_scan_and_unreachable_app(tmp_path, stub):

@@ -7,7 +7,7 @@ harness runs this tool; the builder then writes docs/tlpp/scan-<slug>.md from th
 
     python -m mix_agents.departments.tlpp.scanner status [root]                      # caps, ledger, admission window
     python -m mix_agents.departments.tlpp.scanner run [root] --seed="..." [--platforms=hackernews,stackexchange]
-                                                     [--people=N] [--slug=...] [--wait-seconds=N]
+                                                     [--people=N] [--slug=...] [--wait-seconds=N] [--scan-id=<id to continue>]
     python -m mix_agents.departments.tlpp.scanner export [root] <scan-id> [--slug=...]   # an existing finished scan
     python -m mix_agents.departments.tlpp.scanner ledger [root]                      # the scans this fleet has run
     python -m mix_agents.departments.tlpp.scanner render [root] [<slug>]            # rebuild the split files and market view from export.json
@@ -103,8 +103,10 @@ class Client:
         self._csrf: str | None = None
         self._cookie: str | None = None
 
-    def _request(self, method: str, path: str, body: dict | None = None, *, mutate: bool = False) -> dict:
+    def _request(self, method: str, path: str, body: dict | None = None, *, mutate: bool = False, if_match: int | None = None) -> dict:
         headers = {"Accept": "application/json"}
+        if if_match is not None:
+            headers["If-Match"] = str(if_match)      # commands on a versioned resource carry its current integer revision
         data = None
         if body is not None:
             data = json.dumps(body).encode("utf-8"); headers["Content-Type"] = "application/json"
@@ -140,11 +142,17 @@ class Client:
         body = {"seed": seed, "seedless": seedless, "platforms": platforms, **request}
         return self._request("POST", "/api/v1/scans", body, mutate=True)
 
+    def _revision(self, scan_id: str) -> int:
+        return int(self.get(scan_id).get("revision") or 1)
+
     def plan(self, scan_id: str) -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/plans", {}, mutate=True)
+        return self._request("POST", f"/api/v1/scans/{scan_id}/plans", {}, mutate=True, if_match=self._revision(scan_id))
 
     def start(self, scan_id: str) -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True)
+        return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True, if_match=self._revision(scan_id))
+
+    def cancel(self, scan_id: str, reason: str = "cancelled by the fleet's scanner tool") -> dict:
+        return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {"reason": reason}, mutate=True, if_match=self._revision(scan_id))
 
     def get(self, scan_id: str) -> dict:
         return self._request("GET", f"/api/v1/scans/{scan_id}")
@@ -297,8 +305,10 @@ def slugify(seed: str | None, when: dt.datetime, scan: dict | None = None) -> st
 
 def run(root: Path, *, seed: str | None, platforms: list[str], people: int | None, slug: str | None, wait_seconds: int,
         client: Client | None = None, caps: dict | None = None, ledger: Path | None = None, now: dt.datetime | None = None,
-        poll_seconds: float = 5.0, log=print) -> dict:
-    """Create, plan, start and wait for one scan under the caps; export it; record it. Returns {"export": path, "scan_id": ...}."""
+        poll_seconds: float = 5.0, log=print, scan_id: str | None = None) -> dict:
+    """Create, plan, start and wait for one scan under the caps; export it; record it. Returns {"export": path, "scan_id": ...}.
+    With scan_id, continue a scan this tool already created (a DRAFT is planned and started, a PLANNED one started, a running one
+    waited for) instead of creating a new one; the caps are checked the same way."""
     caps = caps if caps is not None else limits()
     now = now or dt.datetime.now(dt.timezone.utc)
     refusals, request = cap_check(caps, read_ledger(ledger), now=now, people=people, platforms=platforms)
@@ -306,19 +316,35 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
         raise RuntimeError("refused by the department caps: " + "; ".join(refusals))
     c = client or Client()
     adm = c.admission()
-    if adm.get("active_scan_id"):
+    if adm.get("active_scan_id") and adm.get("active_scan_id") != scan_id:
         raise RuntimeError(f"TLPP already has an active scan {adm['active_scan_id']}; wait for it or cancel it in the app")
-    log(f"caps ok: {request['people_target']} people, {request['posts_cap']} posts, ${request['cost_cap_usd']}, {request['time_cap_seconds']}s, platforms {', '.join(platforms)}")
-    scan = c.create(seed, platforms, request, seedless=seed is None)
-    scan_id = scan["id"]
-    slug = slug or slugify(seed, now, scan)
-    append_ledger({"event": "created", "scan_id": scan_id, "slug": slug, "seed": seed, "platforms": platforms, "request": request,
-                   "created_at": now.isoformat(), "week": iso_week(now)}, ledger)
-    log(f"created scan {scan_id}; planning")
-    c.plan(scan_id)
-    c.start(scan_id)
-    append_ledger({"event": "started", "scan_id": scan_id, "slug": slug, "started_at": now.isoformat(), "week": iso_week(now)}, ledger)
-    log("started; waiting")
+    if scan_id:
+        scan = c.get(scan_id)
+        for key, cap_key in (("people_target", "max_people_per_scan"), ("posts_cap", "max_posts_per_scan"), ("time_cap_seconds", "max_time_seconds_per_scan"), ("api_call_cap", "max_api_calls_per_scan")):
+            if (scan.get("limits") or {}).get(key) is not None and float(scan["limits"][key]) > float(caps.get(cap_key, scan["limits"][key])):
+                raise RuntimeError(f"scan {scan_id} has {key}={scan['limits'][key]}, above the department cap {cap_key}={caps[cap_key]}")
+        seed, platforms = scan.get("seed"), list(scan.get("platforms") or platforms)
+        slug = slug or next((r.get("slug") for r in reversed(read_ledger(ledger)) if r.get("scan_id") == scan_id and r.get("slug")), None) or slugify(seed, now, scan)
+        log(f"continuing scan {scan_id}: {scan.get('status')}/{scan.get('phase')}")
+    else:
+        log(f"caps ok: {request['people_target']} people, {request['posts_cap']} posts, ${request['cost_cap_usd']}, {request['time_cap_seconds']}s, platforms {', '.join(platforms)}")
+        scan = c.create(seed, platforms, request, seedless=seed is None)
+        scan_id = scan["id"]
+        slug = slug or slugify(seed, now, scan)
+        append_ledger({"event": "created", "scan_id": scan_id, "slug": slug, "seed": seed, "platforms": platforms, "request": request,
+                       "created_at": now.isoformat(), "week": iso_week(now)}, ledger)
+        log(f"created scan {scan_id}; planning")
+    if scan.get("status") == "DRAFT":
+        c.plan(scan_id)
+        scan = c.get(scan_id)
+    if scan.get("status") in ("PLANNED", "DRAFT"):
+        c.start(scan_id)
+        append_ledger({"event": "started", "scan_id": scan_id, "slug": slug, "started_at": now.isoformat(), "week": iso_week(now)}, ledger)
+        log("started; waiting")
+    elif scan.get("status") in TERMINAL:
+        log(f"already {scan.get('status')}; exporting")
+    else:
+        log(f"already {scan.get('status')}/{scan.get('phase')}; waiting")
     deadline = time.monotonic() + wait_seconds
     while True:
         scan = c.get(scan_id)
@@ -390,7 +416,8 @@ def main(argv: list[str]) -> int:
             seed = flags.get("--seed") or None
             platforms = [p for p in (flags.get("--platforms") or ",".join(limits().get("platforms") or [])).split(",") if p]
             people = int(flags["--people"]) if flags.get("--people") else None
-            out = run(root, seed=seed, platforms=platforms, people=people, slug=flags.get("--slug"), wait_seconds=int(flags.get("--wait-seconds") or 2400), client=Client(base))
+            out = run(root, seed=seed, platforms=platforms, people=people, slug=flags.get("--slug"), wait_seconds=int(flags.get("--wait-seconds") or 2400), client=Client(base),
+                      scan_id=flags.get("--scan-id") or None)
             return 0 if out["export"] else 3
         if mode == "render":
             for d in render(root, rest[0] if rest else None):
