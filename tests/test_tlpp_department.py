@@ -304,3 +304,30 @@ def test_department_pack_loads_with_caps_and_the_checks_tool():
     assert spec["limits"]["max_time_seconds_per_scan"] <= 7200 and spec["limits"]["max_people_per_scan"] >= spec["limits"]["max_posts_per_scan"] // 3
     assert spec["tools"][0]["argv"][-2].endswith("tlpp.checks") and "pyramid" in d.prompt("codex_builder").lower()
     assert scanner.limits() == spec["limits"]
+
+
+def test_scanner_resumes_a_quarantined_cluster_and_stops_on_a_judge_quarantine(tmp_path, stub):
+    ledger = tmp_path / "ledger.jsonl"
+    now = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
+    c = scanner.Client(stub.base)
+    req = {"people_target": 10, "posts_cap": 30, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100}
+    # a cluster output that failed validation is resumable once the engine tolerates it (objective 33)
+    sc = c.create("flaky", ["hackernews"], req)
+    stub.scans[sc["id"]].update(status="QUARANTINED", phase="cluster", failure_code="invalid_cluster")
+    scanner.append_ledger({"event": "started", "scan_id": sc["id"], "slug": "q", "started_at": now.isoformat(), "week": "2026-W42"}, ledger)
+    out = scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=30, client=c, caps=CAPS, ledger=ledger, now=now,
+                      poll_seconds=0.01, log=lambda *_: None, scan_id=sc["id"], resume=True)
+    assert out["status"] == "COMPLETED" and [r["event"] for r in scanner.read_ledger(ledger)] == ["started", "resumed", "exported"]
+    # a quarantine for a rejected judge batch is the owner's: the tool stops at once instead of waiting out the deadline
+    sc2 = c.create("flaky again", ["hackernews"], req)
+    stub.scans[sc2["id"]].update(status="QUARANTINED", phase="judge", failure_code="judge_rejected")
+    ledger2 = tmp_path / "ledger2.jsonl"   # its own week's ledger: the weekly cap is not under test here
+    scanner.append_ledger({"event": "started", "scan_id": sc2["id"], "slug": "q2", "started_at": now.isoformat(), "week": "2026-W42"}, ledger2)
+    before = len(stub.calls)
+    log: list[str] = []
+    out2 = scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=600, client=c, caps=CAPS, ledger=ledger2, now=now,
+                       poll_seconds=0.01, log=log.append, scan_id=sc2["id"], resume=True)
+    assert out2 == {"scan_id": sc2["id"], "export": None, "status": "QUARANTINED"}
+    assert not any(m == "POST" and p.endswith("/resumptions") for m, p, _ in stub.calls[before:])
+    assert any("owner reviews" in line for line in log) and scanner.read_ledger(ledger2)[-1]["event"] == "quarantined"
+    assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap"}) and scanner.resumable({"status": "PARTIAL", "failure_code": "scan_state"})

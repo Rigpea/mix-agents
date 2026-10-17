@@ -8,50 +8,58 @@ profile: small
 max_rounds: 12
 direct_max_turns: 30
 required_files:
-- docs/tlpp/scan-flaky-tests-bench.md
-- docs/tlpp/ci-trust/2-underserved-needs.md
+- docs/tlpp/scans/20261016T000000Z-flaky-tests-in-ci/report.md
+- docs/tlpp/products/ci-trust/2-underserved-needs.md
 setup_files:
-  docs/tlpp/scan-flaky-tests-bench.json: "{\n \"exported_at\": \"2026-10-16T00:00:00+00:00\",\n \"scan\": {\n  \"id\": \"bench-1\",\n  \"seed\": \"flaky tests in\
-    \ CI\",\n  \"platforms\": [\n   \"hackernews\",\n   \"stackexchange\"\n  ],\n  \"limits\": {\n   \"people_target\": 100,\n   \"posts_cap\": 300,\n   \"cost_cap_usd\"\
-    : \"3\",\n   \"time_cap_seconds\": 1200,\n   \"api_call_cap\": 240\n  },\n  \"plan\": {\n   \"queries\": [\n    {\n     \"platform\": \"hackernews\",\n     \"\
-    community\": \"news.ycombinator.com\",\n     \"query\": \"flaky tests\",\n     \"reason\": \"broad firsthand accounts\"\n    },\n    {\n     \"platform\": \"\
-    stackexchange\",\n     \"community\": \"stackoverflow.com\",\n     \"query\": \"tests pass locally fail CI\",\n     \"reason\": \"environment-dependent failures\"\
-    \n    }\n   ],\n   \"stop_rules\": {\n    \"consecutive_pages\": 2,\n    \"new_people_per_page\": 3\n   }\n  },\n  \"phase\": \"report\",\n  \"status\": \"COMPLETED\"\
-    ,\n  \"elapsed_ms\": 420000,\n  \"cost_usd\": \"0.12\",\n  \"api_calls\": 14,\n  \"created_at\": \"2026-10-16T00:00:00Z\"\n },\n \"caps\": {\n  \"max_scans_per_week\"\
-    : 1,\n  \"max_scans_per_month\": 4,\n  \"max_people_per_scan\": 300,\n  \"posts_multiplier\": 3,\n  \"max_posts_per_scan\": 900,\n  \"max_cost_usd_per_scan\"\
-    : \"3\",\n  \"max_time_seconds_per_scan\": 1200,\n  \"max_api_calls_per_scan\": 240,\n  \"platforms\": [\n   \"hackernews\",\n   \"stackexchange\"\n  ]\n },\n\
-    \ \"report\": {\n  \"source_counts\": {\n   \"hackernews\": 2,\n   \"stackexchange\": 2\n  },\n  \"distinct_people\": 4,\n  \"omissions\": [\n   \"query 0 allocation\
-    \ spent: 30/30 records\",\n   \"extraction rules dropped 2 of 25 entries in chunk 1: invalid_extraction x2\"\n  ],\n  \"routes\": {\n   \"reasoning\": {\n   \
-    \ \"provider\": \"codex\",\n    \"model\": \"gpt-6-astra\"\n   },\n   \"extraction\": {\n    \"provider\": \"codex\",\n    \"model\": \"gpt-6.1-sol\"\n   }\n\
-    \  },\n  \"judge\": {\n   \"batches\": 1,\n   \"accepted\": 1\n  },\n  \"costs\": [],\n  \"applied\": false\n },\n \"counts\": {\n  \"people\": 4,\n  \"personas\"\
-    : 2,\n  \"needs\": 3,\n  \"needs_by_kano\": {\n   \"MUST_HAVE\": 1,\n   \"PERFORMANCE\": 2\n  }\n },\n \"people\": [\n  {\n   \"id\": \"p1\",\n   \"handle\":\
-    \ \"hackernews:news.ycombinator.com:u101\",\n   \"platform\": \"hackernews\",\n   \"quotes\": [\n    \"our CI reruns the same test three times before it passes\
-    \ and nobody looks at why\"\n   ],\n   \"attributes\": [\n    {\n     \"dimension\": \"behavioral\",\n     \"key\": \"ci\",\n     \"value\": \"GitHub Actions\"\
-    \n    }\n   ],\n   \"needs\": [\n    \"see why a test failed without rerunning it\"\n   ],\n   \"item_ids\": [\n    \"i1\"\n   ]\n  },\n  {\n   \"id\": \"p2\"\
-    ,\n   \"handle\": \"stackexchange:stackoverflow:2020\",\n   \"platform\": \"stackexchange\",\n   \"quotes\": [\n    \"tests pass locally and fail on the build\
-    \ server every other day\"\n   ],\n   \"attributes\": [],\n   \"needs\": [\n    \"trust that a red build means a real defect\"\n   ],\n   \"item_ids\": [\n  \
-    \  \"i2\"\n   ]\n  },\n  {\n   \"id\": \"p3\",\n   \"handle\": \"hackernews:news.ycombinator.com:u202\",\n   \"platform\": \"hackernews\",\n   \"quotes\": [\n\
-    \    \"we quarantine flaky tests but the quarantine list only grows\"\n   ],\n   \"attributes\": [],\n   \"needs\": [\n    \"keep flaky tests from piling up\"\
-    \n   ],\n   \"item_ids\": [\n    \"i3\"\n   ]\n  },\n  {\n   \"id\": \"p4\",\n   \"handle\": \"stackexchange:stackoverflow:3030\",\n   \"platform\": \"stackexchange\"\
-    ,\n   \"quotes\": [\n    \"the retry plugin hides the problem until the release day\"\n   ],\n   \"attributes\": [],\n   \"needs\": [\n    \"trust that a red\
-    \ build means a real defect\"\n   ],\n   \"item_ids\": [\n    \"i4\"\n   ]\n  }\n ],\n \"personas\": [\n  {\n   \"label\": \"trust a red build\",\n   \"cluster_id\"\
-    : \"c1\",\n   \"person_ids\": [\n    \"p2\",\n    \"p4\"\n   ],\n   \"needs\": [\n    {\n     \"statement\": \"trust that a red build means a real defect\",\n\
-    \     \"population\": 2\n    }\n   ],\n   \"attributes\": [],\n   \"reason\": \"shared need statement\"\n  },\n  {\n   \"label\": \"see the cause, not the symptom\"\
-    ,\n   \"cluster_id\": \"c2\",\n   \"person_ids\": [\n    \"p1\",\n    \"p3\"\n   ],\n   \"needs\": [\n    {\n     \"statement\": \"see why a test failed without\
-    \ rerunning it\",\n     \"population\": 1\n    },\n    {\n     \"statement\": \"keep flaky tests from piling up\",\n     \"population\": 1\n    }\n   ],\n   \"\
-    attributes\": [],\n   \"reason\": \"shared vocabulary\"\n  }\n ],\n \"needs\": [\n  {\n   \"statement\": \"trust that a red build means a real defect\",\n   \"\
-    kano\": \"MUST_HAVE\",\n   \"kano_reason\": \"inferred: without it CI is ignored\",\n   \"person_ids\": [\n    \"p2\",\n    \"p4\"\n   ],\n   \"signals\": []\n\
-    \  },\n  {\n   \"statement\": \"see why a test failed without rerunning it\",\n   \"kano\": \"PERFORMANCE\",\n   \"kano_reason\": \"inferred: faster diagnosis\"\
-    ,\n   \"person_ids\": [\n    \"p1\"\n   ],\n   \"signals\": []\n  },\n  {\n   \"statement\": \"keep flaky tests from piling up\",\n   \"kano\": \"PERFORMANCE\"\
-    ,\n   \"kano_reason\": \"inferred\",\n   \"person_ids\": [\n    \"p3\"\n   ],\n   \"signals\": []\n  }\n ]\n}"
-prompt: The scanner tool has exported a scan to docs/tlpp/scan-flaky-tests-bench.json (seed 'flaky tests in CI', Hacker News and Stack Overflow). Write (1) docs/tlpp/scan-flaky-tests-bench.md,
-  the department's scan report, with the sections Seed and sources, Limits (table cap | department | this scan from the export's caps and scan.limits), Numbers (table
-  metric | value with people, distinct people, personas, needs, source counts, elapsed time, cost, API calls, judge batches; every value from the export), Personas,
-  Needs (with Kano proposal), Underserved needs (table need | population | importance | satisfaction | why underserved; need statements verbatim from the export;
-  importance and satisfaction labelled 'estimated from online text'), Evidence (quotes verbatim from the export in quotation marks, each with its handle and platform),
-  Omissions (one per line), Open questions; and (2) docs/tlpp/ci-trust/2-underserved-needs.md, the underserved-needs step for a candidate product 'ci-trust' built
-  on this scan, with the sections Needs (table need | population | source; benefits in the customer's words, never features), Importance and satisfaction (estimates
-  with the 'estimated' label and sample size zero stated), Hierarchy, Kano (class per need with a reason and today's date), Rankings (gap, opportunity score, value
-  delivered, opportunity to add value, formulas stated), Underserved needs (the shortlist), Open questions with owners. Never invent people, quotes or needs; nothing
-  from The Lean Product Playbook is copied, the method is followed in your own words. Run 'python -m mix_agents.departments.tlpp.checks .' before finishing; it must
-  be clean.
+  docs/tlpp/scans/20261016T000000Z-flaky-tests-in-ci/export.json: "{\n \"exported_at\": \"2026-10-16T00:00:00+00:00\",\n \"scan\": {\n  \"id\": \"bench-1\",\n  \"\
+    seed\": \"flaky tests in CI\",\n  \"platforms\": [\n   \"hackernews\",\n   \"stackexchange\"\n  ],\n  \"limits\": {\n   \"people_target\": 100,\n   \"posts_cap\"\
+    : 300,\n   \"cost_cap_usd\": \"3\",\n   \"time_cap_seconds\": 1200,\n   \"api_call_cap\": 240\n  },\n  \"plan\": {\n   \"queries\": [\n    {\n     \"platform\"\
+    : \"hackernews\",\n     \"community\": \"news.ycombinator.com\",\n     \"query\": \"flaky tests\",\n     \"reason\": \"broad firsthand accounts\"\n    },\n  \
+    \  {\n     \"platform\": \"stackexchange\",\n     \"community\": \"stackoverflow.com\",\n     \"query\": \"tests pass locally fail CI\",\n     \"reason\": \"\
+    environment-dependent failures\"\n    }\n   ],\n   \"stop_rules\": {\n    \"consecutive_pages\": 2,\n    \"new_people_per_page\": 3\n   }\n  },\n  \"phase\":\
+    \ \"report\",\n  \"status\": \"COMPLETED\",\n  \"elapsed_ms\": 420000,\n  \"cost_usd\": \"0.12\",\n  \"api_calls\": 14,\n  \"created_at\": \"2026-10-16T00:00:00Z\"\
+    \n },\n \"caps\": {\n  \"max_scans_per_week\": 1,\n  \"max_scans_per_month\": 4,\n  \"max_people_per_scan\": 300,\n  \"posts_multiplier\": 3,\n  \"max_posts_per_scan\"\
+    : 900,\n  \"max_cost_usd_per_scan\": \"3\",\n  \"max_time_seconds_per_scan\": 1200,\n  \"max_api_calls_per_scan\": 240,\n  \"platforms\": [\n   \"hackernews\"\
+    ,\n   \"stackexchange\"\n  ]\n },\n \"report\": {\n  \"source_counts\": {\n   \"hackernews\": 2,\n   \"stackexchange\": 2\n  },\n  \"distinct_people\": 4,\n \
+    \ \"omissions\": [\n   \"query 0 allocation spent: 30/30 records\",\n   \"extraction rules dropped 2 of 25 entries in chunk 1: invalid_extraction x2\"\n  ],\n\
+    \  \"routes\": {\n   \"reasoning\": {\n    \"provider\": \"codex\",\n    \"model\": \"gpt-6-astra\"\n   },\n   \"extraction\": {\n    \"provider\": \"codex\"\
+    ,\n    \"model\": \"gpt-6.1-sol\"\n   }\n  },\n  \"judge\": {\n   \"batches\": 1,\n   \"accepted\": 1\n  },\n  \"costs\": [],\n  \"applied\": false\n },\n \"\
+    counts\": {\n  \"people\": 4,\n  \"personas\": 2,\n  \"needs\": 3,\n  \"needs_by_kano\": {\n   \"MUST_HAVE\": 1,\n   \"PERFORMANCE\": 2\n  }\n },\n \"people\"\
+    : [\n  {\n   \"id\": \"p1\",\n   \"handle\": \"hackernews:news.ycombinator.com:u101\",\n   \"platform\": \"hackernews\",\n   \"quotes\": [\n    \"our CI reruns\
+    \ the same test three times before it passes and nobody looks at why\"\n   ],\n   \"attributes\": [\n    {\n     \"dimension\": \"behavioral\",\n     \"key\"\
+    : \"ci\",\n     \"value\": \"GitHub Actions\"\n    }\n   ],\n   \"needs\": [\n    \"see why a test failed without rerunning it\"\n   ],\n   \"item_ids\": [\n\
+    \    \"i1\"\n   ]\n  },\n  {\n   \"id\": \"p2\",\n   \"handle\": \"stackexchange:stackoverflow:2020\",\n   \"platform\": \"stackexchange\",\n   \"quotes\": [\n\
+    \    \"tests pass locally and fail on the build server every other day\"\n   ],\n   \"attributes\": [],\n   \"needs\": [\n    \"trust that a red build means a\
+    \ real defect\"\n   ],\n   \"item_ids\": [\n    \"i2\"\n   ]\n  },\n  {\n   \"id\": \"p3\",\n   \"handle\": \"hackernews:news.ycombinator.com:u202\",\n   \"platform\"\
+    : \"hackernews\",\n   \"quotes\": [\n    \"we quarantine flaky tests but the quarantine list only grows\"\n   ],\n   \"attributes\": [],\n   \"needs\": [\n  \
+    \  \"keep flaky tests from piling up\"\n   ],\n   \"item_ids\": [\n    \"i3\"\n   ]\n  },\n  {\n   \"id\": \"p4\",\n   \"handle\": \"stackexchange:stackoverflow:3030\"\
+    ,\n   \"platform\": \"stackexchange\",\n   \"quotes\": [\n    \"the retry plugin hides the problem until the release day\"\n   ],\n   \"attributes\": [],\n  \
+    \ \"needs\": [\n    \"trust that a red build means a real defect\"\n   ],\n   \"item_ids\": [\n    \"i4\"\n   ]\n  }\n ],\n \"personas\": [\n  {\n   \"label\"\
+    : \"trust a red build\",\n   \"cluster_id\": \"c1\",\n   \"person_ids\": [\n    \"p2\",\n    \"p4\"\n   ],\n   \"needs\": [\n    {\n     \"statement\": \"trust\
+    \ that a red build means a real defect\",\n     \"population\": 2\n    }\n   ],\n   \"attributes\": [],\n   \"reason\": \"shared need statement\"\n  },\n  {\n\
+    \   \"label\": \"see the cause, not the symptom\",\n   \"cluster_id\": \"c2\",\n   \"person_ids\": [\n    \"p1\",\n    \"p3\"\n   ],\n   \"needs\": [\n    {\n\
+    \     \"statement\": \"see why a test failed without rerunning it\",\n     \"population\": 1\n    },\n    {\n     \"statement\": \"keep flaky tests from piling\
+    \ up\",\n     \"population\": 1\n    }\n   ],\n   \"attributes\": [],\n   \"reason\": \"shared vocabulary\"\n  }\n ],\n \"needs\": [\n  {\n   \"statement\": \"\
+    trust that a red build means a real defect\",\n   \"kano\": \"MUST_HAVE\",\n   \"kano_reason\": \"inferred: without it CI is ignored\",\n   \"person_ids\": [\n\
+    \    \"p2\",\n    \"p4\"\n   ],\n   \"signals\": []\n  },\n  {\n   \"statement\": \"see why a test failed without rerunning it\",\n   \"kano\": \"PERFORMANCE\"\
+    ,\n   \"kano_reason\": \"inferred: faster diagnosis\",\n   \"person_ids\": [\n    \"p1\"\n   ],\n   \"signals\": []\n  },\n  {\n   \"statement\": \"keep flaky\
+    \ tests from piling up\",\n   \"kano\": \"PERFORMANCE\",\n   \"kano_reason\": \"inferred\",\n   \"person_ids\": [\n    \"p3\"\n   ],\n   \"signals\": []\n  }\n\
+    \ ],\n \"key\": \"20261016T000000Z\"\n}"
+prompt: 'The scanner tool has exported a scan into docs/tlpp/scans/20261016T000000Z-flaky-tests-in-ci/ (seed ''flaky tests in CI'', Hacker News and Stack Overflow);
+  export.json there is the only source of people, quotes, personas and needs, and the department checks verify your writing against it. Do not edit export.json. First
+  run ''python -m mix_agents.departments.tlpp.scanner render .'' so the split files and market.html exist. Write (1) docs/tlpp/scans/20261016T000000Z-flaky-tests-in-ci/report.md,
+  the department''s findings report, market first, with exactly these ## sections in this order: Summary (plain sentences a partner reads in a minute: who the people
+  are, the largest need clusters with their population, the opportunities, how much to trust it); Market map (table need | population | kano | importance | satisfaction,
+  statements verbatim, scores only where the export has them else ''no score''; then persona | people | binding need; then a few sentences on the shape of the market,
+  saying once that importance and satisfaction are estimated from online text); Underserved needs (table need | population | importance | satisfaction | why underserved
+  with statements verbatim and low / medium / high ''(estimated)'' scores, then one paragraph recommending the first need, ending with the line ''Decision: owner'');
+  Personas (each composite: label, people, needs with population, clustering reason, grounding ''not yet scored''); Evidence (bullet lines: handle exactly as exported,
+  platform, one quote verbatim in double quotation marks); Scan record (seed, platforms, every planned query with community and reason, the stop rule, the models
+  per stage; a ### Limits table cap | department | this scan for people, posts, cost, time, API calls, platforms; a ### Numbers table metric | value with rows named
+  exactly people, distinct people, personas, needs, then source counts per platform, elapsed time, cost, API calls, judge batches accepted / total, needs by Kano
+  class, every value from the export; a ### Omissions list, one entry per line); Open questions (each with an owner). (2) docs/tlpp/products/ci-trust/2-underserved-needs.md,
+  the underserved-needs step for a candidate product ''ci-trust'' built on this scan, with the sections Needs (table need | population | source; benefits in the customer''s
+  words, never features), Importance and satisfaction (estimates with the ''estimated'' label and sample size zero stated), Hierarchy, Kano (class per need with a
+  reason and today''s date), Rankings (gap, opportunity score, value delivered, opportunity to add value, formulas stated), Underserved needs (the shortlist), Open
+  questions with owners. Never invent people, quotes or needs; nothing from The Lean Product Playbook is copied, the method is followed in your own words. Run ''python
+  -m mix_agents.departments.tlpp.checks .'' before finishing; it must report 0 material.'

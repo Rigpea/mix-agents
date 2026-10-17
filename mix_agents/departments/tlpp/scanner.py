@@ -8,7 +8,8 @@ harness runs this tool; the builder then writes docs/tlpp/scan-<slug>.md from th
     python -m mix_agents.departments.tlpp.scanner status [root]                      # caps, ledger, admission window
     python -m mix_agents.departments.tlpp.scanner run [root] --seed="..." [--platforms=hackernews,stackexchange]
                                                      [--people=N] [--slug=...] [--wait-seconds=N] [--scan-id=<id to continue>] [--resume]
-                                                     # --resume: a PARTIAL job (interrupted attempt, state check) is resumed, up to three times
+                                                     # --resume: a PARTIAL job (interrupted attempt, state check) or a QUARANTINED job whose
+                                                     # cluster or needs output failed validation is resumed, up to three times per run
     python -m mix_agents.departments.tlpp.scanner export [root] <scan-id> [--slug=...]   # an existing finished scan
     python -m mix_agents.departments.tlpp.scanner ledger [root]                      # the scans this fleet has run
     python -m mix_agents.departments.tlpp.scanner render [root] [<slug>]            # rebuild the split files and market view from export.json
@@ -39,6 +40,20 @@ import yaml
 HERE = Path(__file__).resolve().parent
 DEFAULT_BASE = "http://127.0.0.1:8000"
 TERMINAL = {"COMPLETED", "PARTIAL", "FAILED", "CANCELLED", "APPLIED"}
+# the application resumes a PARTIAL job unless a cap ended it, and (since objective 33, 2026-10-17) a QUARANTINED job whose
+# cluster or needs output failed validation: nothing was dispatched to a paid provider for those phases, so a resume after a
+# code fix replays the stored attempt. A quarantine for a rejected judge batch or malformed gateway output stays for the owner.
+NOT_RESUMABLE_PARTIAL = ("scan_time_cap", "scan_fetch_cap")
+RESUMABLE_QUARANTINE = ("invalid_cluster", "invalid_synthesis")
+
+
+def resumable(scan: dict) -> bool:
+    status, code = scan.get("status"), scan.get("failure_code")
+    if status == "PARTIAL":
+        return code not in NOT_RESUMABLE_PARTIAL
+    if status == "QUARANTINED":
+        return code in RESUMABLE_QUARANTINE
+    return False
 
 
 def limits() -> dict:
@@ -352,9 +367,9 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
         c.start(scan_id)
         append_ledger({"event": "started", "scan_id": scan_id, "slug": slug, "started_at": now.isoformat(), "week": iso_week(now)}, ledger)
         log("started; waiting")
-    elif scan.get("status") == "PARTIAL" and scan_id and resume:
-        # a PARTIAL job keeps its checkpointed work; the application's resume continues it (completed attempts replay from cache)
-        log(f"PARTIAL at {scan.get('phase')} ({scan.get('failure_code')}); resuming")
+    elif scan_id and resume and resumable(scan):
+        # a PARTIAL or quarantined job keeps its checkpointed work; the application's resume continues it (completed attempts replay from cache)
+        log(f"{scan.get('status')} at {scan.get('phase')} ({scan.get('failure_code')}); resuming")
         c.resume(scan_id)
         append_ledger({"event": "resumed", "scan_id": scan_id, "slug": slug, "phase": scan.get("phase"), "failure_code": scan.get("failure_code"), "at": now.isoformat()}, ledger)
     elif scan.get("status") in TERMINAL:
@@ -365,10 +380,11 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
     resumed = 0
     while True:
         scan = c.get(scan_id)
-        if scan.get("status") == "PARTIAL" and resume and resumed < 3 and scan.get("failure_code") not in ("scan_time_cap", "scan_fetch_cap"):
-            # an interrupted or state-checked attempt leaves the job PARTIAL and resumable; try up to three times per run
+        if resume and resumed < 3 and resumable(scan):
+            # an interrupted or state-checked attempt leaves the job PARTIAL, a rejected cluster or needs output leaves it
+            # QUARANTINED; both are resumable: try up to three times per run
             resumed += 1
-            log(f"PARTIAL at {scan.get('phase')} ({scan.get('failure_code')}); resuming ({resumed}/3)")
+            log(f"{scan.get('status')} at {scan.get('phase')} ({scan.get('failure_code')}); resuming ({resumed}/3)")
             try:
                 c.resume(scan_id)
                 append_ledger({"event": "resumed", "scan_id": scan_id, "slug": slug, "phase": scan.get("phase"), "failure_code": scan.get("failure_code"), "n": resumed}, ledger)
@@ -378,6 +394,13 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
             continue
         if scan.get("status") in TERMINAL:
             break
+        if scan.get("status") == "QUARANTINED":
+            # the application holds the job for the owner: a rejected judge batch, malformed gateway output, or a resumable
+            # quarantine when --resume was not given or its three tries are spent; there is nothing to export yet
+            hint = "resume it with --resume" if resumable(scan) else "the owner reviews it in the application"
+            log(f"QUARANTINED at {scan.get('phase')} ({scan.get('failure_code')}); {hint}")
+            append_ledger({"event": "quarantined", "scan_id": scan_id, "slug": slug, "phase": scan.get("phase"), "failure_code": scan.get("failure_code")}, ledger)
+            return {"scan_id": scan_id, "export": None, "status": "QUARANTINED"}
         if time.monotonic() > deadline:
             log(f"still {scan.get('status')}/{scan.get('phase')} after {wait_seconds}s; export it later with: scanner export . {scan_id}")
             append_ledger({"event": "waiting", "scan_id": scan_id, "slug": slug, "status": scan.get("status"), "phase": scan.get("phase")}, ledger)
