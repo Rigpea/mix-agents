@@ -1,0 +1,19 @@
+# The TLPP department vendors no third-party text. Its knowledge is the owner's own reading notes of The Lean Product Playbook,
+# already restated in the owner's words in the TLPP repository's plans (docs/plan/01-04 in ~/Desktop/TLPP, mirrored in
+# mix-agents/tlpp-build/), and the TLPP application itself, which the department uses as a tool over its local API.
+sources: {}
+notes_only:
+  lean_product_playbook:
+    url: https://leanproductplaybook.com/
+    licence: 'copyright Dan Olsen (book, Wiley 2015); the owner holds a copy'
+    dest: rubrics/vendor/lean-product-playbook
+    why: nothing from the book is copied into the fleet; NOTES.md records the publicly listed step names and points to the owner's notes as the only knowledge source; the checklists restate the method in our own words
+  tlpp_application:
+    url: https://github.com/Rigpea/TLPP (private; local checkout ~/Desktop/TLPP)
+    licence: 'owner''s own code'
+    dest: rubrics/vendor/lean-product-playbook
+    why: the scan engine (official platform APIs, public posts only, quotes with handle and source, judged extraction, clustering, needs synthesis) is driven over its loopback API by mix_agents/departments/tlpp/scanner.py; the application keeps its own .env, the fleet holds no keys
+pointers:
+  product_department_notes:
+    see: mix_agents/departments/product/rubrics/vendor/lean-product-playbook/NOTES.md
+    why: the seven step names as publicly listed; the product department's lean_product.md checklist asks the same questions of a PRD-lite

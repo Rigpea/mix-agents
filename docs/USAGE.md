@@ -214,7 +214,7 @@ cheap `dept.auditor` capability that applies the department's audit checklist. T
 | Kind | Departments | What the harness collects after every attempt |
 |---|---|---|
 | `checks` | qa, security, database, api, devops, docs, sre, performance, aiops, analytics | pytest, then the pack's tools (each optional and recorded when absent; a non-zero exit is MATERIAL unless the tool is advisory), then the auditor. A mechanical MATERIAL finding overrides a PASS from the auditor. |
-| `artifact` | product, architecture, research, delivery | required files and headings, a minimum length, placeholder text, the pack's tools where listed, then the auditor. |
+| `artifact` | product, architecture, research, delivery, tlpp | required files and headings, a minimum length, placeholder text, the pack's tools where listed, then the auditor. |
 
 Each department's own rules are a small Python module you can run yourself before handing work in, e.g.
 `python -m mix_agents.departments.qa.checks .` (sleeps, skips, assertion-free tests), `...security...` (bandit, gitleaks,

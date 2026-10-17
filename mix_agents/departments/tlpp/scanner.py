@@ -1,0 +1,302 @@
+"""The TLPP department's scanner tool: drives the TLPP application's scan engine over its local API, under the department's global
+caps, and writes the scan's results into the project as a JSON export the report and the checks are built from.
+
+The fleet never holds TLPP's keys: the application runs on the owner's machine with its own .env, and this tool talks to it on
+the loopback interface only (TLPP_BASE_URL, default http://127.0.0.1:8000). Builders have no network, so the operator or the
+harness runs this tool; the builder then writes docs/tlpp/scan-<slug>.md from the export.
+
+    python -m mix_agents.departments.tlpp.scanner status [root]                      # caps, ledger, admission window
+    python -m mix_agents.departments.tlpp.scanner run [root] --seed="..." [--platforms=hackernews,stackexchange]
+                                                     [--people=N] [--slug=...] [--wait-seconds=N]
+    python -m mix_agents.departments.tlpp.scanner export [root] <scan-id> [--slug=...]   # an existing finished scan
+    python -m mix_agents.departments.tlpp.scanner ledger [root]                      # the scans this fleet has run
+
+Caps come from department.yaml `limits` (max scans per week and per month, people per scan, posts, cost, time, API calls,
+platforms). The ledger (state/local/tlpp_scans.jsonl) counts every scan this tool started; a run that would exceed a cap is
+refused before anything is created, and the request's own caps are clamped to the department's.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_BASE = "http://127.0.0.1:8000"
+TERMINAL = {"COMPLETED", "PARTIAL", "FAILED", "CANCELLED", "APPLIED"}
+
+
+def limits() -> dict:
+    spec = yaml.safe_load((HERE / "department.yaml").read_text(encoding="utf-8")) or {}
+    return dict(spec.get("limits") or {})
+
+
+def ledger_path() -> Path:
+    try:
+        from mix_agents import settings
+        return settings.STATE_DIR / "tlpp_scans.jsonl"
+    except Exception:  # pragma: no cover
+        return Path("state/local/tlpp_scans.jsonl")
+
+
+def read_ledger(path: Path | None = None) -> list[dict]:
+    p = path or ledger_path()
+    if not p.exists():
+        return []
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def append_ledger(row: dict, path: Path | None = None) -> None:
+    p = path or ledger_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def iso_week(when: dt.datetime) -> str:
+    y, w, _ = when.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def cap_check(caps: dict, rows: list[dict], *, now: dt.datetime, people: int | None, platforms: list[str]) -> tuple[list[str], dict]:
+    """(refusals, clamped request) for a scan request against the department caps and the ledger."""
+    refusals: list[str] = []
+    week, month = iso_week(now), now.strftime("%Y-%m")
+    started = [r for r in rows if r.get("event") == "started"]
+    this_week = [r for r in started if r.get("week") == week]
+    this_month = [r for r in started if str(r.get("started_at", ""))[:7] == month]
+    if len(this_week) >= int(caps.get("max_scans_per_week", 1)):
+        refusals.append(f"{len(this_week)} scan(s) already started in {week}; the cap is {caps.get('max_scans_per_week', 1)} per week")
+    if len(this_month) >= int(caps.get("max_scans_per_month", 4)):
+        refusals.append(f"{len(this_month)} scan(s) already started in {month}; the cap is {caps.get('max_scans_per_month', 4)} per month")
+    allowed = [p.lower() for p in caps.get("platforms") or []]
+    bad = [p for p in platforms if allowed and p.lower() not in allowed]
+    if bad:
+        refusals.append(f"platform(s) {', '.join(bad)} are not in the department's allowed list ({', '.join(allowed)})")
+    people_cap = int(caps.get("max_people_per_scan", 300))
+    want = people_cap if people is None else min(int(people), people_cap)
+    posts_cap = min(int(caps.get("max_posts_per_scan", people_cap * 3)), want * int(caps.get("posts_multiplier", 3)))
+    request = {"people_target": want, "posts_cap": posts_cap, "cost_cap_usd": str(caps.get("max_cost_usd_per_scan", "3")),
+               "time_cap_seconds": int(caps.get("max_time_seconds_per_scan", 1200)), "api_call_cap": int(caps.get("max_api_calls_per_scan", 240))}
+    return refusals, request
+
+
+class Client:
+    """Minimal loopback client for the TLPP API (stdlib only). Mutations carry the CSRF token the session endpoint issues."""
+
+    def __init__(self, base: str = DEFAULT_BASE):
+        self.base = base.rstrip("/")
+        self._csrf: str | None = None
+        self._cookie: str | None = None
+
+    def _request(self, method: str, path: str, body: dict | None = None, *, mutate: bool = False) -> dict:
+        headers = {"Accept": "application/json"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8"); headers["Content-Type"] = "application/json"
+        if mutate:
+            if not self._csrf:
+                self.session()
+            headers["X-CSRF-Token"] = self._csrf or ""
+            headers["Idempotency-Key"] = f"tlpp-dept-{int(time.time() * 1000)}"
+        if self._cookie:
+            headers["Cookie"] = self._cookie
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                cookie = r.headers.get("Set-Cookie")
+                if cookie:
+                    self._cookie = cookie.split(";", 1)[0]
+                return json.loads(r.read().decode("utf-8") or "{}")
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="replace")[:600]
+            raise RuntimeError(f"{method} {path} -> {e.code}: {detail}") from None
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"{method} {path}: TLPP is not reachable at {self.base} ({e.reason}); start it with the owner's .env") from None
+
+    def session(self) -> dict:
+        d = self._request("GET", "/api/v1/session")
+        self._csrf = d.get("csrf_token")
+        return d
+
+    def admission(self) -> dict:
+        return self._request("GET", "/api/v1/scans/admission")
+
+    def create(self, seed: str | None, platforms: list[str], request: dict, seedless: bool = False) -> dict:
+        body = {"seed": seed, "seedless": seedless, "platforms": platforms, **request}
+        return self._request("POST", "/api/v1/scans", body, mutate=True)
+
+    def plan(self, scan_id: str) -> dict:
+        return self._request("POST", f"/api/v1/scans/{scan_id}/plans", {}, mutate=True)
+
+    def start(self, scan_id: str) -> dict:
+        return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True)
+
+    def get(self, scan_id: str) -> dict:
+        return self._request("GET", f"/api/v1/scans/{scan_id}")
+
+    def report(self, scan_id: str) -> dict:
+        return self._request("GET", f"/api/v1/scans/{scan_id}/report")
+
+    def proposals(self, scan_id: str) -> list[dict]:
+        items, cursor = [], None
+        while True:
+            page = self._request("GET", f"/api/v1/scans/{scan_id}/proposals?limit=100" + (f"&cursor={cursor}" if cursor else ""))
+            items += page.get("items", [])
+            cursor = page.get("next")
+            if not cursor:
+                return items
+
+
+def build_export(scan: dict, report: dict, proposals: list[dict], caps: dict, *, exported_at: str) -> dict:
+    """The department's export: everything the report writer and the checks need, in one JSON file beside the report."""
+    people = [p["data"] for p in proposals if p.get("kind") == "PERSON"]
+    personas = [p["data"] for p in proposals if p.get("kind") == "PERSONA"]
+    needs = [p["data"] for p in proposals if p.get("kind") == "NEED"]
+    judge = report.get("judge_decisions") or []
+    return {
+        "exported_at": exported_at,
+        "scan": {k: scan.get(k) for k in ("id", "seed", "platforms", "limits", "plan", "phase", "status", "weekly_window", "owner_override",
+                                            "override_reason", "elapsed_ms", "cost_usd", "api_calls", "failure_code", "created_at")},
+        "caps": caps,
+        "report": {"source_counts": report.get("source_counts", {}), "distinct_people": report.get("distinct_people", len(people)),
+                   "omissions": report.get("omissions", []), "routes": report.get("routes", {}), "shortfall": report.get("shortfall"),
+                   "judge": {"batches": len(judge), "accepted": sum(1 for d in judge if d.get("accepted"))},
+                   "costs": report.get("costs", []), "fetch_progress": report.get("fetch_progress", {}), "applied": report.get("applied", False)},
+        "counts": {"people": len(people), "personas": len(personas), "needs": len(needs),
+                   "needs_by_kano": {k: sum(1 for n in needs if n.get("kano") == k) for k in sorted({n.get("kano") or "UNSET" for n in needs})}},
+        "people": people, "personas": personas, "needs": needs,
+    }
+
+
+def write_export(root: Path, slug: str, export: dict) -> Path:
+    slug = slug if slug.startswith("scan-") else f"scan-{slug}"
+    if not re.fullmatch(r"scan-[A-Za-z0-9_.-]+", slug):
+        raise ValueError(f"bad slug {slug!r}")
+    out = root / "docs" / "tlpp" / f"{slug}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(export, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return out
+
+
+def slugify(seed: str | None, when: dt.datetime) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", (seed or "seedless").lower()).strip("-")[:40] or "seedless"
+    return f"{base}-{when.strftime('%Y-%m-%d')}"
+
+
+def run(root: Path, *, seed: str | None, platforms: list[str], people: int | None, slug: str | None, wait_seconds: int,
+        client: Client | None = None, caps: dict | None = None, ledger: Path | None = None, now: dt.datetime | None = None,
+        poll_seconds: float = 5.0, log=print) -> dict:
+    """Create, plan, start and wait for one scan under the caps; export it; record it. Returns {"export": path, "scan_id": ...}."""
+    caps = caps if caps is not None else limits()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    refusals, request = cap_check(caps, read_ledger(ledger), now=now, people=people, platforms=platforms)
+    if refusals:
+        raise RuntimeError("refused by the department caps: " + "; ".join(refusals))
+    c = client or Client()
+    adm = c.admission()
+    if adm.get("active_scan_id"):
+        raise RuntimeError(f"TLPP already has an active scan {adm['active_scan_id']}; wait for it or cancel it in the app")
+    log(f"caps ok: {request['people_target']} people, {request['posts_cap']} posts, ${request['cost_cap_usd']}, {request['time_cap_seconds']}s, platforms {', '.join(platforms)}")
+    scan = c.create(seed, platforms, request, seedless=seed is None)
+    scan_id = scan["id"]
+    slug = slug or slugify(seed, now)
+    append_ledger({"event": "created", "scan_id": scan_id, "slug": slug, "seed": seed, "platforms": platforms, "request": request,
+                   "created_at": now.isoformat(), "week": iso_week(now)}, ledger)
+    log(f"created scan {scan_id}; planning")
+    c.plan(scan_id)
+    c.start(scan_id)
+    append_ledger({"event": "started", "scan_id": scan_id, "slug": slug, "started_at": now.isoformat(), "week": iso_week(now)}, ledger)
+    log("started; waiting")
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        scan = c.get(scan_id)
+        if scan.get("status") in TERMINAL:
+            break
+        if time.monotonic() > deadline:
+            log(f"still {scan.get('status')}/{scan.get('phase')} after {wait_seconds}s; export it later with: scanner export . {scan_id}")
+            append_ledger({"event": "waiting", "scan_id": scan_id, "slug": slug, "status": scan.get("status"), "phase": scan.get("phase")}, ledger)
+            return {"scan_id": scan_id, "export": None, "status": scan.get("status")}
+        time.sleep(poll_seconds)
+    path = _export(root, c, scan, slug, caps, ledger, now)
+    log(f"{scan.get('status')}: exported {path.relative_to(root)}")
+    return {"scan_id": scan_id, "export": path, "status": scan.get("status")}
+
+
+def _export(root: Path, c: Client, scan: dict, slug: str, caps: dict, ledger: Path | None, now: dt.datetime) -> Path:
+    report = c.report(scan["id"])
+    proposals = c.proposals(scan["id"])
+    export = build_export(scan, report, proposals, caps, exported_at=now.isoformat())
+    path = write_export(root, slug, export)
+    append_ledger({"event": "exported", "scan_id": scan["id"], "slug": slug, "status": scan.get("status"), "people": export["counts"]["people"],
+                   "personas": export["counts"]["personas"], "needs": export["counts"]["needs"], "cost_usd": scan.get("cost_usd"),
+                   "api_calls": scan.get("api_calls"), "exported_at": now.isoformat(), "path": str(path.relative_to(root))}, ledger)
+    return path
+
+
+def export_existing(root: Path, scan_id: str, slug: str | None = None, *, client: Client | None = None, caps: dict | None = None,
+                    ledger: Path | None = None, now: dt.datetime | None = None) -> Path:
+    c = client or Client()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    scan = c.get(scan_id)
+    if scan.get("status") not in TERMINAL:
+        raise RuntimeError(f"scan {scan_id} is {scan.get('status')}/{scan.get('phase')}, not finished")
+    return _export(root, c, scan, slug or slugify(scan.get("seed"), now), caps if caps is not None else limits(), ledger, now)
+
+
+def status(root: Path, *, client: Client | None = None, caps: dict | None = None, ledger: Path | None = None, now: dt.datetime | None = None) -> dict:
+    caps = caps if caps is not None else limits()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    rows = read_ledger(ledger)
+    refusals, request = cap_check(caps, rows, now=now, people=None, platforms=list(caps.get("platforms") or []))
+    out = {"caps": caps, "week": iso_week(now), "scans_this_week": sum(1 for r in rows if r.get("event") == "started" and r.get("week") == iso_week(now)),
+           "scans_this_month": sum(1 for r in rows if r.get("event") == "started" and str(r.get("started_at", ""))[:7] == now.strftime("%Y-%m")),
+           "next_request": request, "refusals": refusals}
+    try:
+        out["admission"] = (client or Client()).admission()
+    except RuntimeError as e:
+        out["admission"] = {"error": str(e)}
+    return out
+
+
+def main(argv: list[str]) -> int:
+    flags = {f.split("=", 1)[0]: (f.split("=", 1)[1] if "=" in f else "") for f in argv[1:] if f.startswith("--")}
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    mode = args[0] if args and args[0] in ("status", "run", "export", "ledger") else "status"
+    if args and args[0] == mode:
+        args = args[1:]
+    root = Path(args[0]).resolve() if args and Path(args[0]).is_dir() else Path(".").resolve()
+    rest = args[1:] if args and Path(args[0]).is_dir() else args
+    base = flags.get("--base") or DEFAULT_BASE
+    try:
+        if mode == "status":
+            print(json.dumps(status(root, client=Client(base)), indent=1, ensure_ascii=False)); return 0
+        if mode == "ledger":
+            for r in read_ledger():
+                print(json.dumps(r, ensure_ascii=False))
+            return 0
+        if mode == "run":
+            seed = flags.get("--seed") or None
+            platforms = [p for p in (flags.get("--platforms") or ",".join(limits().get("platforms") or [])).split(",") if p]
+            people = int(flags["--people"]) if flags.get("--people") else None
+            out = run(root, seed=seed, platforms=platforms, people=people, slug=flags.get("--slug"), wait_seconds=int(flags.get("--wait-seconds") or 2400), client=Client(base))
+            return 0 if out["export"] else 3
+        if mode == "export":
+            if not rest:
+                print("usage: scanner export [root] <scan-id> [--slug=...]"); return 2
+            path = export_existing(root, rest[0], flags.get("--slug"), client=Client(base))
+            print(f"exported {path.relative_to(root)}"); return 0
+    except RuntimeError as e:
+        print(f"error: {e}"); return 1
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
