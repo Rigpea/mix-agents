@@ -321,6 +321,8 @@ def test_scanner_resumes_a_quarantined_cluster_and_stops_on_a_judge_quarantine(t
     # a quarantine for malformed gateway output is the owner's: the tool stops at once instead of waiting out the deadline
     # (a rejected judge batch resumes since TLPP objective 37)
     assert scanner.resumable({"status": "QUARANTINED", "failure_code": "judge_rejected"})
+    assert scanner.resumable({"status": "QUARANTINED", "failure_code": "invalid_gateway_output", "phase": "cluster"})
+    assert not scanner.resumable({"status": "QUARANTINED", "failure_code": "invalid_gateway_output", "phase": "judge"})
     sc2 = c.create("flaky again", ["hackernews"], req)
     stub.scans[sc2["id"]].update(status="QUARANTINED", phase="judge", failure_code="invalid_gateway_output")
     ledger2 = tmp_path / "ledger2.jsonl"   # its own week's ledger: the weekly cap is not under test here

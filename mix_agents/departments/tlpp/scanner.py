@@ -57,6 +57,9 @@ def resumable(scan: dict) -> bool:
             return scan.get("phase") in ("cluster", "needs") and not (scan.get("limits") or {}).get("time_allowance_extended")
         return code not in NOT_RESUMABLE_PARTIAL
     if status == "QUARANTINED":
+        if code == "invalid_gateway_output":
+            # TLPP objective 39 (2026-10-17): a malformed merge or synthesis answer resumes; stored attempts replay
+            return scan.get("phase") in ("cluster", "needs")
         return code in RESUMABLE_QUARANTINE
     return False
 
