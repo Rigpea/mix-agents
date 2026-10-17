@@ -478,6 +478,11 @@ def main(argv: list[str]) -> int:
                 print(json.dumps(r, ensure_ascii=False))
             return 0
         if mode == "run":
+            if rest:
+                # 2026-10-17: "--scan-id <id>" (a space, not "=") once left the id as a stray argument and the tool started a
+                # new seedless scan instead of resuming; every option takes "=" and run accepts no positional argument.
+                print(f"error: unexpected argument {rest[0]!r}; options take the form --scan-id=<id> (and --seed=..., --people=...)")
+                return 2
             seed = flags.get("--seed") or None
             platforms = [p for p in (flags.get("--platforms") or ",".join(limits().get("platforms") or [])).split(",") if p]
             people = int(flags["--people"]) if flags.get("--people") else None
