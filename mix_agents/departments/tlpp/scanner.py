@@ -103,7 +103,7 @@ class Client:
         self._csrf: str | None = None
         self._cookie: str | None = None
 
-    def _request(self, method: str, path: str, body: dict | None = None, *, mutate: bool = False, if_match: int | None = None) -> dict:
+    def _request(self, method: str, path: str, body: dict | None = None, *, mutate: bool = False, if_match: int | None = None, timeout: float = 60) -> dict:
         headers = {"Accept": "application/json"}
         if if_match is not None:
             headers["If-Match"] = str(if_match)      # commands on a versioned resource carry its current integer revision
@@ -119,7 +119,7 @@ class Client:
             headers["Cookie"] = self._cookie
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 cookie = r.headers.get("Set-Cookie")
                 if cookie:
                     self._cookie = cookie.split(";", 1)[0]
@@ -129,6 +129,8 @@ class Client:
             raise RuntimeError(f"{method} {path} -> {e.code}: {detail}") from None
         except urllib.error.URLError as e:
             raise RuntimeError(f"{method} {path}: TLPP is not reachable at {self.base} ({e.reason}); start it with the owner's .env") from None
+        except (TimeoutError, OSError) as e:
+            raise RuntimeError(f"{method} {path}: no answer within {timeout}s ({e}); the command may still be running in the application, continue with --scan-id") from None
 
     def session(self) -> dict:
         d = self._request("GET", "/api/v1/session")
@@ -145,14 +147,15 @@ class Client:
     def _revision(self, scan_id: str) -> int:
         return int(self.get(scan_id).get("revision") or 1)
 
+    # planning and admission run the reasoning model inside the request (the application allows up to 900 s): wait for them
     def plan(self, scan_id: str) -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/plans", {}, mutate=True, if_match=self._revision(scan_id))
+        return self._request("POST", f"/api/v1/scans/{scan_id}/plans", {}, mutate=True, if_match=self._revision(scan_id), timeout=960)
 
     def start(self, scan_id: str) -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True, if_match=self._revision(scan_id))
+        return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True, if_match=self._revision(scan_id), timeout=300)
 
-    def cancel(self, scan_id: str, reason: str = "cancelled by the fleet's scanner tool") -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {"reason": reason}, mutate=True, if_match=self._revision(scan_id))
+    def cancel(self, scan_id: str) -> dict:
+        return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {"confirmed": True}, mutate=True, if_match=self._revision(scan_id))
 
     def get(self, scan_id: str) -> dict:
         return self._request("GET", f"/api/v1/scans/{scan_id}")
