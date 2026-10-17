@@ -1,11 +1,13 @@
 """Architecture project-breakdown checks and graph renderer (department.yaml tool).
 
 A breakdown lives at docs/architecture/plan-<slug>.md (sections per rubrics/checklists/breakdown.md): a Chunks table
-`id | chunk | layer | depends on | contracts | size | acceptance` (optional `owner` column), a Contracts table `id | kind | provider | consumers | shape`
+`id | chunk | layer | depends on | contracts | size | acceptance` (optional `owner` and `status` columns; statuses follow the
+studio board: inbox, validate, ready, in progress, review, done, parked, optionally `blocked`), a Contracts table `id | kind | provider | consumers | shape`
 and a Milestones table `id | milestone | chunks | proves`. The checks parse those tables: known layers, S/M/L sizes, testable
 acceptance, acyclic dependencies that name existing chunks, contracts whose consumers depend on their provider, a contract when
-both frontend and backend chunks exist, milestones naming existing chunks, a thin first slice (minor), no placeholders, and a
-generated graph beside the plan that matches the plan's current content. Exit 1 = MATERIAL.
+both frontend and backend chunks exist, milestones naming existing chunks, known statuses, a thin first slice (minor), done chunks
+whose dependencies are not done (minor), more than one chunk in progress per owner (minor), no placeholders, and a generated graph
+beside the plan that matches the plan's current content. Exit 1 = MATERIAL.
 
     python -m mix_agents.departments.architecture.checks [root]          # check every plan under docs/architecture/
     python -m mix_agents.departments.architecture.checks render [root]   # (re)generate docs/architecture/plan-<slug>.graph.html
@@ -24,6 +26,15 @@ from pathlib import Path
 
 LAYERS = ["frontend", "shared", "backend", "data", "infra", "qa", "docs"]
 SIZES = {"S": 1, "M": 3, "L": 5}
+# The studio board (studio-ops/docs/github-workflow.md, 2026-10-16): Inbox -> Validate -> Ready -> In progress -> Review -> Done,
+# plus Parked; blockers carry the `blocked` label. A chunk's status cell takes one of these (aliases below) and optionally `blocked`.
+STATUSES = ["inbox", "validate", "ready", "in_progress", "review", "done", "parked"]
+STATUS_ALIASES = {"not_done": "inbox", "todo": "inbox", "to_do": "inbox", "backlog": "inbox", "not_started": "inbox", "new": "inbox",
+                  "triage": "validate", "validating": "validate", "planned": "ready", "wip": "in_progress", "doing": "in_progress",
+                  "inprogress": "in_progress", "started": "in_progress", "in_review": "review", "reviewing": "review", "pr": "review",
+                  "complete": "done", "completed": "done", "closed": "done", "merged": "done", "finished": "done",
+                  "on_hold": "parked", "paused": "parked", "hold": "parked", "deferred": "parked", "later": "parked"}
+WIP_LIMIT = 1                      # one active build issue per person (studio workflow rule 7)
 CONTRACT_KINDS = {"endpoint", "event", "schema", "component", "file", "job"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|lorem ipsum|someone|\?\?\?)\b", re.I)
 WEAK_ACCEPTANCE = {"works", "done", "ok", "passes", "tested", "complete", "implemented"}
@@ -62,6 +73,18 @@ def _col(header: list[str], *names: str) -> int | None:
 
 def _ids(cell: str) -> list[str]:
     return [d.strip().strip("`") for d in re.split(r"[,;\s]+", cell or "") if d.strip() and d.strip().strip("`") not in ("-", "none", "—", "")]
+
+
+def _status(cell: str) -> tuple[str | None, bool]:
+    """(status or None when unknown, blocked flag) from a cell such as 'in progress', 'ready, blocked', 'Done'."""
+    tokens = [t for t in re.split(r"[,;/+]+|\s+and\s+", cell.strip().lower()) if t.strip()]
+    blocked = any(t.strip() in ("blocked", "blocker") for t in tokens)
+    rest = [t.strip() for t in tokens if t.strip() not in ("blocked", "blocker")]
+    if not rest:
+        return ("inbox" if not blocked else "ready"), blocked
+    key = re.sub(r"[\s-]+", "_", rest[0])
+    key = STATUS_ALIASES.get(key, key)
+    return (key if key in STATUSES else None), blocked
 
 
 def _section(src: str, name: str) -> str:
@@ -146,7 +169,7 @@ def parse_plan(path: Path, root: Path) -> tuple[dict, list[dict]]:
     for m in PLACEHOLDER.finditer(src):
         f(src.count("\n", 0, m.start()) + 1, "ARCH-PLAN-PLACEHOLDER", f"placeholder {m.group(0)!r}")
     title = (re.search(r"^#\s+(.+)$", src, flags=re.M) or [None, path.stem])[1].strip()
-    model = {"title": title, "slug": path.stem, "goal": _section(src, "Goal")[:600], "layers": LAYERS, "weights": SIZES,
+    model = {"title": title, "slug": path.stem, "goal": _section(src, "Goal")[:600], "layers": LAYERS, "weights": SIZES, "statuses": STATUSES,
              "chunks": [], "contracts": [], "milestones": [], "critical_path": []}
     chunk_table = contract_table = milestone_table = None
     for heading, hdr, rows in _tables(src):
@@ -161,8 +184,9 @@ def parse_plan(path: Path, root: Path) -> tuple[dict, list[dict]]:
         return model, out
 
     hdr, rows = chunk_table
-    ci, ct, cl, cd, cc, cs, ca, co = (_col(hdr, "id"), _col(hdr, "chunk", "title"), _col(hdr, "layer"), _col(hdr, "depends", "deps"),
-                                      _col(hdr, "contract"), _col(hdr, "size"), _col(hdr, "acceptance"), _col(hdr, "owner"))
+    ci, ct, cl, cd, cc, cs, ca, co, cst = (_col(hdr, "id"), _col(hdr, "chunk", "title"), _col(hdr, "layer"), _col(hdr, "depends", "deps"),
+                                           _col(hdr, "contract"), _col(hdr, "size"), _col(hdr, "acceptance"), _col(hdr, "owner"),
+                                           _col(hdr, "status", "state"))
     chunks: list[dict] = []
     for line, r in rows:
         get = lambda c: (r[c].strip() if c is not None and c < len(r) else "")
@@ -179,8 +203,13 @@ def parse_plan(path: Path, root: Path) -> tuple[dict, list[dict]]:
         if ca is None or len(acc.split()) < 3 or acc.strip(".!").lower() in WEAK_ACCEPTANCE or PLACEHOLDER.search(acc):
             f(line, "ARCH-PLAN-ACCEPTANCE", f"chunk {cid}: acceptance is not a testable sentence: {acc!r}")
         owner = get(co).strip("-— ") if co is not None else ""      # optional: who takes the chunk when two people split the work
+        status, blocked = _status(get(cst)) if cst is not None else ("inbox", False)   # optional: the studio board status
+        if status is None:
+            f(line, "ARCH-PLAN-STATUS", f"chunk {cid}: status {get(cst)!r} is not one of {', '.join(STATUSES)} (optionally with 'blocked')")
+            status = "inbox"
         chunks.append({"id": cid, "title": get(ct) or cid, "layer": layer, "deps": _ids(get(cd)), "contracts": _ids(get(cc)),
-                       "size": size if size in SIZES else "M", "acceptance": acc, "owner": owner, "line": line, "milestones": []})
+                       "size": size if size in SIZES else "M", "acceptance": acc, "owner": owner, "status": status, "blocked": blocked,
+                       "line": line, "milestones": []})
     ids = {c["id"] for c in chunks}
     dups = {c["id"] for c in chunks if sum(1 for x in chunks if x["id"] == c["id"]) > 1}
     for d in sorted(dups):
@@ -195,6 +224,19 @@ def parse_plan(path: Path, root: Path) -> tuple[dict, list[dict]]:
         f(1, "ARCH-PLAN-CYCLE", "dependency cycle: " + " -> ".join(cyc))
     if len(chunks) > MAX_CHUNKS:
         f(1, "ARCH-PLAN-TOO-BIG", f"{len(chunks)} chunks (over {MAX_CHUNKS}): split into sub-plans per slice", material=False)
+    by_id = {c["id"]: c for c in chunks}
+    for c in chunks:
+        if c["status"] == "done":
+            undone = [d for d in c["deps"] if d in by_id and by_id[d]["status"] != "done"]
+            if undone:
+                f(c["line"], "ARCH-PLAN-DONE-BEFORE-DEPS", f"chunk {c['id']} is done but depends on {', '.join(undone)}, not done", material=False)
+    wip: dict[str, int] = {}
+    for c in chunks:
+        if c["status"] == "in_progress" and c["owner"]:
+            wip[c["owner"]] = wip.get(c["owner"], 0) + 1
+    for owner, n in sorted(wip.items()):
+        if n > WIP_LIMIT:
+            f(1, "ARCH-PLAN-WIP", f"{owner} has {n} chunks in progress; the studio board allows one active build issue per person", material=False)
 
     contracts: list[dict] = []
     if contract_table is not None:
@@ -324,7 +366,8 @@ def main(argv: list[str]) -> int:
         model, _ = parse_plan(plan, root)
         if model["critical_path"]:
             weight = sum(SIZES.get(c["size"], 3) for c in model["chunks"] if c["id"] in set(model["critical_path"]))
-            print(f"{plan.relative_to(root)}: {len(model['chunks'])} chunks, critical path {' -> '.join(model['critical_path'])} (weight {weight})")
+            done = sum(1 for c in model["chunks"] if c["status"] == "done")
+            print(f"{plan.relative_to(root)}: {len(model['chunks'])} chunks, {done} done, critical path {' -> '.join(model['critical_path'])} (weight {weight})")
     print(f"architecture plan checks: {sum(x['material'] for x in findings)} material, {sum(not x['material'] for x in findings)} minor")
     return 1 if any(x["material"] for x in findings) else 0
 

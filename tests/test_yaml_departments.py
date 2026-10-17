@@ -306,3 +306,28 @@ def test_architecture_plan_checks_are_silent_without_a_plan(tmp_path):
     from mix_agents.departments.architecture.checks import main, scan
     (tmp_path / "docs" / "adr").mkdir(parents=True)
     assert scan(tmp_path) == [] and main(["checks", str(tmp_path)]) == 0
+
+
+def test_architecture_plan_checks_follow_the_studio_board_statuses(tmp_path):
+    from mix_agents.departments.architecture.checks import parse_plan, scan
+    d = tmp_path / "docs" / "architecture"; d.mkdir(parents=True)
+    plan = d / "plan-x.md"
+    head = ("# Project plan: x\n\n## Goal\nOne outcome.\n\n## Shape\nMonolith.\n\n## Chunks\n\n"
+            "| id | chunk | layer | depends on | contracts | size | acceptance | owner | status |\n|---|---|---|---|---|---|---|---|---|\n")
+    plan.write_text(head +
+        "| D1 | table | data | - | - | S | alembic upgrade head creates the table | ann | Done |\n"
+        "| B1 | endpoint | backend | D1 | - | M | the contract test gets 201 | ann | in progress |\n"
+        "| B2 | job | backend | B1 | - | M | the job sends one email per run | ann | wip |\n"
+        "| F1 | page | frontend | B2 | - | M | the page shows the saved badge | bo | done |\n"
+        "| F2 | settings | frontend | F1 | - | S | the settings page lists searches | bo | ready, blocked |\n"
+        "| Q1 | e2e | qa | F2 | - | L | the end-to-end test passes | bo | flying |\n"
+        "\n## Contracts\n\n| id | kind | provider | consumers | shape |\n|---|---|---|---|---|\n| K1 | endpoint | B1 | F1 | GET /x returns 200 [{id}] |\n"
+        "\n## Milestones\n\n| id | milestone | chunks | proves |\n|---|---|---|---|\n| M1 | all | D1, B1, B2, F1, F2, Q1 | everything |\n\n## Open questions\n- none\n")
+    found = scan(tmp_path)
+    rules = sorted({f["rule"] for f in found})
+    assert rules == ["ARCH-PLAN-DONE-BEFORE-DEPS", "ARCH-PLAN-GRAPH-MISSING", "ARCH-PLAN-STATUS", "ARCH-PLAN-WIP"]
+    assert [f["message"] for f in found if f["rule"] == "ARCH-PLAN-DONE-BEFORE-DEPS"] == ["chunk F1 is done but depends on B2, not done"]
+    assert all(not f["material"] for f in found if f["rule"] in ("ARCH-PLAN-DONE-BEFORE-DEPS", "ARCH-PLAN-WIP"))
+    model, _ = parse_plan(plan, tmp_path)
+    assert [(c["status"], c["blocked"]) for c in model["chunks"]] == [("done", False), ("in_progress", False), ("in_progress", False), ("done", False), ("ready", True), ("inbox", False)]
+    assert model["statuses"] == ["inbox", "validate", "ready", "in_progress", "review", "done", "parked"]

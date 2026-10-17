@@ -21,8 +21,8 @@ plan_rules: >-
   chunk a project or feature, codex_builder writes a project breakdown docs/architecture/plan-<slug>.md (Goal, Shape, Chunks
   table with layer frontend|backend|data|shared|infra|qa|docs, dependencies, contracts, S/M/L size and a testable acceptance
   per chunk, Contracts table with the exact interface between layers, Milestones with a thin end-to-end first slice, Risks,
-  Open questions) and generates its graph with 'python -m mix_agents.departments.architecture.checks render .'; no owners,
-  states or dates (the delivery department adds those). Do NOT create review tasks: the harness checks the required sections,
+  Open questions) and generates its graph with 'python -m mix_agents.departments.architecture.checks render .'; optional
+  owner and studio-board status per chunk, no dates or evidence (the delivery department adds those). Do NOT create review tasks: the harness checks the required sections,
   runs the plan checks (layers, sizes, acceptance, cycles, contracts, fresh graph) and the auditor applies the review rubric.
 
 worker_preface: >-
@@ -51,7 +51,8 @@ roles:
       with one testable acceptance sentence, put foundational chunks first and a thin end-to-end slice in the first milestone,
       state the critical path, and generate the interactive graph beside the plan with the department's render command. The
       graph reads top-down: a chunk sits below everything it depends on, and each layer is a column so two people can split
-      the columns between them; an optional owner column in the Chunks table names who takes a chunk.
+      the columns between them; optional owner and status columns in the Chunks table name who takes a chunk and where it is
+      on the studio board (inbox, validate, ready, in progress, review, done, parked, optionally blocked).
     rubrics: [checklists/c4.md, checklists/adr.md, checklists/nfr.md, checklists/tradeoffs.md, checklists/review.md, checklists/breakdown.md]
   architecture.auditor:
     prompt: >-

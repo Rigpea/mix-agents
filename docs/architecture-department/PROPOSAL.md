@@ -100,8 +100,11 @@ division of work is visible when two people split it.
 ### What the department does now
 
 A project breakdown is a third artefact beside C4 views and ADRs: `docs/architecture/plan-<slug>.md` with Goal, Shape, a Chunks
-table (`id | chunk | layer | depends on | contracts | size | acceptance`, optional `owner`), a Contracts table (`id | kind |
-provider | consumers | shape`), Milestones, Risks and rabbit holes, Open questions. Layers are frontend, backend, data, shared,
+table (`id | chunk | layer | depends on | contracts | size | acceptance`, optional `owner` and `status`), a Contracts table (`id |
+kind | provider | consumers | shape`), Milestones, Risks and rabbit holes, Open questions. The status column follows the studio
+board in `studio-ops/docs/github-workflow.md` (Inbox → Validate → Ready → In progress → Review → Done, plus Parked; `blocked` as
+the label is): `inbox`, `validate`, `ready`, `in progress`, `review`, `done`, `parked`, optionally followed by `blocked`; common
+aliases (todo, not done, wip, in review, completed, on hold) are accepted, and a missing column means every chunk is in the inbox. Layers are frontend, backend, data, shared,
 infra, qa, docs. Rules in `checklists/breakdown.md`; the auditor's material list in `audit.md` gained a breakdown block.
 
 The mechanical checks (`python -m mix_agents.departments.architecture.checks .`, the pack's one tool) parse those tables:
@@ -117,14 +120,20 @@ The mechanical checks (`python -m mix_agents.departments.architecture.checks .`,
 | ARCH-PLAN-MILESTONE-UNKNOWN | a milestone naming a chunk that does not exist | material |
 | ARCH-PLAN-GRAPH-MISSING / -STALE | no `plan-<slug>.graph.html` beside the plan, or one generated from an older version (sha256 of the parsed plan in a meta tag) | material |
 | ARCH-PLAN-PLACEHOLDER | TODO, TBD, FIXME, "someone", "???" | material |
+| ARCH-PLAN-STATUS | a status outside the studio board's set | material |
+| ARCH-PLAN-DONE-BEFORE-DEPS / -WIP | a chunk done while a dependency is not done; an owner with more than one chunk in progress (the board's one active build issue per person) | minor |
 | ARCH-PLAN-NO-SLICE / -ORPHAN / -TOO-BIG | first milestone not spanning frontend and backend; a chunk in no milestone; more than 40 chunks | minor |
 
 The checks also print the critical path (longest chain weighted S=1, M=3, L=5). `... checks render .` writes the graph: one
 self-contained HTML file per plan (`graph_template.html`, no network, no library), with one column per layer so two people can each
 take a column, rows by dependency level from the top (level 0 needs nothing; every chunk sits below everything it depends on),
-edges pointing down, the critical path thick, hover highlighting of what a chunk needs (orange) and what it unblocks (blue), a
-details panel per chunk (acceptance, contracts provided and consumed, milestones, owner), layer toggles, milestone and owner
-filters, search, pan and zoom. A worked example: `docs/architecture-department/example/plan-saved-searches.md` and its graph.
+edges pointing down, the critical path thick, hover highlighting of what a chunk needs (orange) and what it unblocks (blue).
+Every node carries its board status as a pill (done nodes tinted, parked nodes dashed, blocked nodes with a red bar) and the
+owner's initials; the header shows a status progress bar with counts; each column header counts its done chunks. The side panel
+opens on an overview (in progress, can start now, blocked, per-owner progress, the critical path, milestone progress) and shows,
+per chunk, its acceptance, what it needs first and whether that is done, what it unblocks, its contracts and milestones. Filters:
+layer toggles, status, milestone, owner, search; pan and zoom. A worked example: `docs/architecture-department/example/plan-saved-searches.md`
+and its graph.
 
 Required headings for `docs/architecture/plan-*.md` are Goal, Shape, Chunks, Contracts, Milestones, Open questions; the shared
 artefact collector now applies only the most specific heading pattern to a file, so the C4 rule (`docs/architecture/*.md`:
@@ -139,7 +148,7 @@ Not yet run live.
 
 ### Status
 
-2026-10-16: built, tests added (`tests/test_yaml_departments.py`: rule coverage, render and staleness, silence without a plan;
+2026-10-16: built, tests added (`tests/test_yaml_departments.py`: rule coverage, render and staleness, silence without a plan, studio-board statuses;
 `tests/test_common_departments.py`: most-specific heading pattern), suite green. Deliberately not done: no owners, states or dates in
 the breakdown (delivery's plan carries them), no GitHub issue creation (the vendored skills do that; the fleet's tasks live in its
 own state), no Gantt (sizes are weights, not days).

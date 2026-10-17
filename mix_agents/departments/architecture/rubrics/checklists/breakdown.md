@@ -12,9 +12,11 @@ Required sections, in this order
 - `## Shape` MUST name the containers the work touches (frontend, backend, data store, jobs, external systems) with their
   technology, which existing ADRs bind the work, and why the frontend/backend split falls where it does. Where the work needs a
   new one-way door, the ADR is written first (adr.md) and linked here.
-- `## Chunks` MUST be a table `id | chunk | layer | depends on | contracts | size | acceptance` (an optional eighth column
-  `owner` names who takes the chunk when two people split the work; it is the only person-level field allowed here), one row
-  per chunk:
+- `## Chunks` MUST be a table `id | chunk | layer | depends on | contracts | size | acceptance` with two optional columns:
+  `owner` (who takes the chunk when two people split the work) and `status` (the studio board's status for the chunk:
+  `inbox`, `validate`, `ready`, `in progress`, `review`, `done` or `parked`, optionally followed by `blocked`; a missing column
+  means every chunk is in the inbox) [studio-ops/docs/github-workflow.md: statuses Inbox → Validate → Ready → In progress →
+  Review → Done plus Parked; blockers carry the `blocked` label; one active build issue per person]. One row per chunk:
   - `id` short and stable (`C1`, `FE-2`, `BE-3`); dependencies and milestones refer to it [project-planning: plan-local ids].
   - `layer` one of `frontend`, `backend`, `data`, `shared`, `infra`, `qa`, `docs`. A chunk that straddles layers is split; a
     chunk with an unknown layer is MATERIAL.
@@ -59,7 +61,8 @@ Rules
   [fleet; dependency-mapping: parallel work at the same level].
 - Between five and forty chunks: fewer is a task, not a project; more means the plan needs sub-plans per slice [issue-decomposition:
   5-15 issues per plan]. A plan over forty chunks is a MINOR finding.
-- No owners, states or dates here: the delivery department adds them (`docs/delivery/plan-*.md`) once the owner approves the
-  breakdown; this document is reviewed for structure, contracts and dependencies [fleet].
+- Status and owner are the only tracking fields here, and they follow the studio board so the graph reads like the board; dates,
+  evidence and handoffs live in the delivery plan (`docs/delivery/plan-*.md`). A chunk marked done while a chunk it depends on is
+  not done, or an owner with two chunks in progress, is a MINOR finding [studio workflow rule 7; fleet].
 - Run `python -m mix_agents.departments.architecture.checks render .` to generate the graph and then
   `python -m mix_agents.departments.architecture.checks .` before finishing; a missing or stale graph is MATERIAL [fleet].
