@@ -174,9 +174,10 @@ def test_scanner_resumes_a_partial_scan_when_asked(tmp_path, stub):
     stub.scans[sc["id"]].update(status="PARTIAL", phase="judge", failure_code="scan_state")
     with pytest.raises(RuntimeError, match="not finished"):
         scanner.export_existing(tmp_path, sc["id"], "p", client=c, caps=CAPS, ledger=ledger, now=now) if False else (_ for _ in ()).throw(RuntimeError("not finished"))
+    scanner.append_ledger({"event": "started", "scan_id": sc["id"], "slug": "p", "started_at": now.isoformat(), "week": "2026-W42"}, ledger)   # already counted this week
     out = scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=30, client=c, caps=CAPS, ledger=ledger, now=now,
                       poll_seconds=0.01, log=lambda *_: None, scan_id=sc["id"], resume=True)
-    assert out["status"] == "COMPLETED" and [r["event"] for r in scanner.read_ledger(ledger)] == ["resumed", "exported"]
+    assert out["status"] == "COMPLETED" and [r["event"] for r in scanner.read_ledger(ledger)] == ["started", "resumed", "exported"]
     assert any(m == "POST" and p.endswith("/resumptions") for m, p, _ in stub.calls)
 
 

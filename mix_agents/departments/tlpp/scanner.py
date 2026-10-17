@@ -318,7 +318,11 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
     waited for) instead of creating a new one; the caps are checked the same way."""
     caps = caps if caps is not None else limits()
     now = now or dt.datetime.now(dt.timezone.utc)
-    refusals, request = cap_check(caps, read_ledger(ledger), now=now, people=people, platforms=platforms)
+    rows = read_ledger(ledger)
+    if scan_id and any(r.get("event") == "started" and r.get("scan_id") == scan_id for r in rows):
+        # continuing a scan this tool already started is not a new start: the weekly and monthly caps do not apply again
+        rows = [r for r in rows if r.get("scan_id") != scan_id]
+    refusals, request = cap_check(caps, rows, now=now, people=people, platforms=platforms)
     if refusals:
         raise RuntimeError("refused by the department caps: " + "; ".join(refusals))
     c = client or Client()
