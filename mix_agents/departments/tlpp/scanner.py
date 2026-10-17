@@ -7,7 +7,8 @@ harness runs this tool; the builder then writes docs/tlpp/scan-<slug>.md from th
 
     python -m mix_agents.departments.tlpp.scanner status [root]                      # caps, ledger, admission window
     python -m mix_agents.departments.tlpp.scanner run [root] --seed="..." [--platforms=hackernews,stackexchange]
-                                                     [--people=N] [--slug=...] [--wait-seconds=N] [--scan-id=<id to continue>]
+                                                     [--people=N] [--slug=...] [--wait-seconds=N] [--scan-id=<id to continue>] [--resume]
+                                                     # --resume: a PARTIAL job (interrupted attempt, state check) is resumed, up to three times
     python -m mix_agents.departments.tlpp.scanner export [root] <scan-id> [--slug=...]   # an existing finished scan
     python -m mix_agents.departments.tlpp.scanner ledger [root]                      # the scans this fleet has run
     python -m mix_agents.departments.tlpp.scanner render [root] [<slug>]            # rebuild the split files and market view from export.json
@@ -153,6 +154,9 @@ class Client:
 
     def start(self, scan_id: str) -> dict:
         return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True, if_match=self._revision(scan_id), timeout=300)
+
+    def resume(self, scan_id: str) -> dict:
+        return self._request("POST", f"/api/v1/scans/{scan_id}/resumptions", {}, mutate=True, if_match=self._revision(scan_id), timeout=300)
 
     def cancel(self, scan_id: str) -> dict:
         return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {}, mutate=True, if_match=self._revision(scan_id))   # EmptyCommand
@@ -308,7 +312,7 @@ def slugify(seed: str | None, when: dt.datetime, scan: dict | None = None) -> st
 
 def run(root: Path, *, seed: str | None, platforms: list[str], people: int | None, slug: str | None, wait_seconds: int,
         client: Client | None = None, caps: dict | None = None, ledger: Path | None = None, now: dt.datetime | None = None,
-        poll_seconds: float = 5.0, log=print, scan_id: str | None = None) -> dict:
+        poll_seconds: float = 5.0, log=print, scan_id: str | None = None, resume: bool = False) -> dict:
     """Create, plan, start and wait for one scan under the caps; export it; record it. Returns {"export": path, "scan_id": ...}.
     With scan_id, continue a scan this tool already created (a DRAFT is planned and started, a PLANNED one started, a running one
     waited for) instead of creating a new one; the caps are checked the same way."""
@@ -344,13 +348,30 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
         c.start(scan_id)
         append_ledger({"event": "started", "scan_id": scan_id, "slug": slug, "started_at": now.isoformat(), "week": iso_week(now)}, ledger)
         log("started; waiting")
+    elif scan.get("status") == "PARTIAL" and scan_id and resume:
+        # a PARTIAL job keeps its checkpointed work; the application's resume continues it (completed attempts replay from cache)
+        log(f"PARTIAL at {scan.get('phase')} ({scan.get('failure_code')}); resuming")
+        c.resume(scan_id)
+        append_ledger({"event": "resumed", "scan_id": scan_id, "slug": slug, "phase": scan.get("phase"), "failure_code": scan.get("failure_code"), "at": now.isoformat()}, ledger)
     elif scan.get("status") in TERMINAL:
         log(f"already {scan.get('status')}; exporting")
     else:
         log(f"already {scan.get('status')}/{scan.get('phase')}; waiting")
     deadline = time.monotonic() + wait_seconds
+    resumed = 0
     while True:
         scan = c.get(scan_id)
+        if scan.get("status") == "PARTIAL" and resume and resumed < 3 and scan.get("failure_code") not in ("scan_time_cap", "scan_fetch_cap"):
+            # an interrupted or state-checked attempt leaves the job PARTIAL and resumable; try up to three times per run
+            resumed += 1
+            log(f"PARTIAL at {scan.get('phase')} ({scan.get('failure_code')}); resuming ({resumed}/3)")
+            try:
+                c.resume(scan_id)
+                append_ledger({"event": "resumed", "scan_id": scan_id, "slug": slug, "phase": scan.get("phase"), "failure_code": scan.get("failure_code"), "n": resumed}, ledger)
+            except RuntimeError as e:
+                log(f"resume refused: {e}"); break
+            time.sleep(poll_seconds)
+            continue
         if scan.get("status") in TERMINAL:
             break
         if time.monotonic() > deadline:
@@ -420,7 +441,7 @@ def main(argv: list[str]) -> int:
             platforms = [p for p in (flags.get("--platforms") or ",".join(limits().get("platforms") or [])).split(",") if p]
             people = int(flags["--people"]) if flags.get("--people") else None
             out = run(root, seed=seed, platforms=platforms, people=people, slug=flags.get("--slug"), wait_seconds=int(flags.get("--wait-seconds") or 2400), client=Client(base),
-                      scan_id=flags.get("--scan-id") or None)
+                      scan_id=flags.get("--scan-id") or None, resume="--resume" in flags)
             return 0 if out["export"] else 3
         if mode == "render":
             for d in render(root, rest[0] if rest else None):

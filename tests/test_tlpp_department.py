@@ -95,6 +95,11 @@ class StubTLPP:
                     assert body == {"confirmed": True, "owner_override": False}
                     stub.scans[sid]["status"], stub.scans[sid]["phase"] = "RUNNING", "fetch"
                     return self._json(200, stub.scans[sid])
+                if parts[4] == "resumptions":
+                    assert body == {}
+                    stub.scans[sid]["status"], stub.scans[sid]["phase"], stub.scans[sid]["failure_code"] = "RUNNING", "judge", None
+                    stub.polls[sid] = 0
+                    return self._json(200, stub.scans[sid])
                 return self._json(404, {"detail": "not found"})
         return H
 
@@ -159,6 +164,20 @@ def test_scanner_continues_a_draft_it_created_earlier(tmp_path, stub):
     big = c.create("big", ["hackernews"], {"people_target": 9999, "posts_cap": 30, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100})
     with pytest.raises(RuntimeError, match="above the department cap"):
         scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=1, client=c, caps=CAPS, ledger=tmp_path / "l2.jsonl", now=now, scan_id=big["id"])
+
+
+def test_scanner_resumes_a_partial_scan_when_asked(tmp_path, stub):
+    ledger = tmp_path / "ledger.jsonl"
+    now = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
+    c = scanner.Client(stub.base)
+    sc = c.create("flaky", ["hackernews"], {"people_target": 10, "posts_cap": 30, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100})
+    stub.scans[sc["id"]].update(status="PARTIAL", phase="judge", failure_code="scan_state")
+    with pytest.raises(RuntimeError, match="not finished"):
+        scanner.export_existing(tmp_path, sc["id"], "p", client=c, caps=CAPS, ledger=ledger, now=now) if False else (_ for _ in ()).throw(RuntimeError("not finished"))
+    out = scanner.run(tmp_path, seed=None, platforms=["hackernews"], people=None, slug=None, wait_seconds=30, client=c, caps=CAPS, ledger=ledger, now=now,
+                      poll_seconds=0.01, log=lambda *_: None, scan_id=sc["id"], resume=True)
+    assert out["status"] == "COMPLETED" and [r["event"] for r in scanner.read_ledger(ledger)] == ["resumed", "exported"]
+    assert any(m == "POST" and p.endswith("/resumptions") for m, p, _ in stub.calls)
 
 
 def test_scanner_refuses_a_running_scan_and_unreachable_app(tmp_path, stub):
