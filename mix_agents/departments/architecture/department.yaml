@@ -52,7 +52,9 @@ roles:
       state the critical path, and generate the interactive graph beside the plan with the department's render command. The
       graph reads top-down: a chunk sits below everything it depends on, and each layer is a column so two people can split
       the columns between them; optional owner and status columns in the Chunks table name who takes a chunk and where it is
-      on the studio board (inbox, validate, ready, in progress, review, done, parked, optionally blocked).
+      on the studio board (inbox, validate, ready, in progress, review, done, parked, optionally blocked). To change a status
+      later you use the checks module's set command (or the owner edits it on the served graph); the plan file stays the single
+      source and the graph is re-rendered from it.
     rubrics: [checklists/c4.md, checklists/adr.md, checklists/nfr.md, checklists/tradeoffs.md, checklists/review.md, checklists/breakdown.md]
   architecture.auditor:
     prompt: >-

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="plan-hash" content="e9d612b37871bf1ff0cd0c6399504c5708084829c248a31c3a0f609d9d8a5f6a">
+<meta name="plan-hash" content="18409f724c7ca62c6a99adf89c3636e5cc8d35a3dd9c87c2ab34280c3a2f2422">
 <meta name="generator" content="mix_agents.departments.architecture.checks render">
 <title>Project plan graph</title>
 <style>
@@ -11,7 +11,6 @@
     --ink: #1b1d1f; --muted: #6b7075; --faint: #a3a8ad; --line: #e3e5e8; --paper: #f6f7f8; --panel: #ffffff; --dim: 0.16;
     --frontend: #3b6fd1; --shared: #8a63c9; --backend: #2f9a68; --data: #d08a2c; --infra: #6f7a86; --qa: #d0485a; --docs: #3f98ad;
     --st-inbox: #9aa0a6; --st-validate: #b28a2e; --st-ready: #5b7fd6; --st-in_progress: #2d7fe0; --st-review: #9b59b6; --st-done: #2f9a68; --st-parked: #b8bcc0; --blocked: #d93a3a;
-    --shadow: 0 1px 2px rgba(20, 24, 28, .06), 0 4px 14px rgba(20, 24, 28, .05);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink);
@@ -32,9 +31,14 @@
   .bar .group > .lbl { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
   .bar input[type=checkbox] { accent-color: var(--ink); }
-  .bar input[type=search], .bar select { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
-  .bar button { font: inherit; font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
-  .bar button:hover { border-color: var(--ink); }
+  .bar input[type=search], .bar select, aside select, aside input[type=text] { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .bar button, aside button, .banner button { font: inherit; font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; color: var(--ink); }
+  .bar button:hover, aside button:hover, .banner button:hover { border-color: var(--ink); }
+  .mode { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .mode b { color: var(--ink); font-weight: 600; }
+  .banner { display: none; gap: 10px; align-items: center; padding: 8px 20px; background: #fff7e0; border-bottom: 1px solid #f0dca0; font-size: 13px; }
+  .banner.on { display: flex; flex-wrap: wrap; }
+  .banner .msg { flex: 1 1 320px; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
   main { display: grid; grid-template-columns: 1fr 340px; flex: 1; min-height: 0; }
   #canvas { overflow: hidden; cursor: grab; position: relative; }
@@ -61,7 +65,6 @@
   .node .pill-text { font-size: 10px; font-weight: 600; fill: #fff; letter-spacing: .02em; }
   .node .pill { rx: 9; }
   .node .avatar-text { font-size: 10px; font-weight: 650; fill: #fff; }
-  .node .crit-mark { fill: var(--ink); }
   .edge { fill: none; stroke: #b9bec4; stroke-width: 1.3; }
   .edge.crit { stroke: #3a3f45; stroke-width: 2.2; }
   .edge.up { stroke: #e08a2b; stroke-width: 2.2; }
@@ -83,11 +86,15 @@
   aside .pill.blocked { background: var(--blocked); margin-left: 4px; }
   aside .contract { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--paper); }
   aside .contract b { font-weight: 650; }
-  aside .next li { margin-bottom: 4px; }
   aside ul { padding-left: 18px; margin: 0; }
   aside .owner-row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0; }
   aside .acc { background: var(--paper); border-left: 3px solid var(--line); padding: 6px 10px; border-radius: 0 6px 6px 0; }
-  @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 260px; } aside { border-left: 0; border-top: 1px solid var(--line); } header { grid-template-columns: 1fr; } }
+  aside form.edit { display: grid; grid-template-columns: 86px 1fr; gap: 8px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  aside form.edit label { color: var(--muted); }
+  aside form.edit .row { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+  aside form.edit button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  aside .saved { color: var(--st-done); font-size: 12px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 280px; } aside { border-left: 0; border-top: 1px solid var(--line); } header { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -103,6 +110,13 @@
   <input id="search" type="search" placeholder="find a chunk" aria-label="find a chunk">
   <label><input type="checkbox" id="crit" checked> critical path</label>
   <button id="fit" type="button">Fit</button>
+  <span class="mode" id="mode"></span>
+</div>
+<div class="banner" id="banner">
+  <span class="msg" id="banner-msg"></span>
+  <button type="button" id="dl">Download updated plan</button>
+  <button type="button" id="copy">Copy as commands</button>
+  <button type="button" id="discard">Discard</button>
 </div>
 <main>
   <div id="canvas"><svg xmlns="http://www.w3.org/2000/svg" aria-label="dependency graph of the plan"><defs>
@@ -115,65 +129,158 @@
   <aside id="panel"></aside>
 </main>
 <script>
-const PLAN = {"title": "Project plan: saved searches with email alerts", "slug": "plan-saved-searches", "goal": "A signed-in user saves a search, names it, picks a daily or weekly alert, manages saved searches on a settings page and receives an email when new results appear. Proof: the end-to-end test `tests/e2e/test_saved_search_alert.py` passes against a seeded database.", "layers": ["frontend", "shared", "backend", "data", "infra", "qa", "docs"], "weights": {"S": 1, "M": 3, "L": 5}, "statuses": ["inbox", "validate", "ready", "in_progress", "review", "done", "parked"], "chunks": [{"id": "D1", "title": "saved_search table and migration", "layer": "data", "deps": [], "contracts": ["K2"], "size": "S", "acceptance": "alembic upgrade head creates saved_search with the columns of K2 and downgrade removes it", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "D2", "title": "alert_run table", "layer": "data", "deps": ["D1"], "contracts": [], "size": "S", "acceptance": "one row per alert run with sent_at and result_count, indexed by saved_search_id", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M2"]}, {"id": "B1", "title": "SavedSearch model and repository", "layer": "backend", "deps": ["D1"], "contracts": ["K2"], "size": "S", "acceptance": "unit tests cover create, list by user, delete and the unique name per user rule", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "B2", "title": "POST /api/v1/saved-searches", "layer": "backend", "deps": ["B1"], "contracts": ["K1"], "size": "M", "acceptance": "contract test posts a search and gets 201 with the body of K1; a duplicate name gets 409", "owner": "ann", "status": "review", "blocked": false, "milestones": ["M1"]}, {"id": "B3", "title": "GET and DELETE /api/v1/saved-searches", "layer": "backend", "deps": ["B1"], "contracts": ["K3"], "size": "S", "acceptance": "listing returns only the caller's searches; delete of another user's search is 404", "owner": "ann", "status": "in_progress", "blocked": false, "milestones": ["M2"]}, {"id": "B4", "title": "alert job: diff results and send email", "layer": "backend", "deps": ["B2", "D2"], "contracts": ["K4"], "size": "L", "acceptance": "a saved search with new results since the last run produces exactly one email and one alert_run row", "owner": "bo", "status": "ready", "blocked": true, "milestones": ["M2"]}, {"id": "S1", "title": "search query serialiser", "layer": "shared", "deps": [], "contracts": [], "size": "S", "acceptance": "a results-page query round-trips through serialise and parse without loss", "owner": "bo", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "F1", "title": "Save-this-search island on the results page", "layer": "frontend", "deps": ["S1", "B2"], "contracts": ["K1"], "size": "M", "acceptance": "clicking Save opens a name and cadence form and a successful post shows the saved badge without a full reload", "owner": "bo", "status": "in_progress", "blocked": false, "milestones": ["M1"]}, {"id": "F2", "title": "saved searches on the settings page", "layer": "frontend", "deps": ["B3"], "contracts": ["K3"], "size": "M", "acceptance": "the settings page lists saved searches with cadence and a delete control that removes the row via HTMX", "owner": "bo", "status": "ready", "blocked": false, "milestones": ["M2"]}, {"id": "F3", "title": "alert email template", "layer": "frontend", "deps": ["B4"], "contracts": ["K4"], "size": "S", "acceptance": "the email renders the new results with links and an unsubscribe link that opens the settings page", "owner": "bo", "status": "inbox", "blocked": false, "milestones": ["M2"]}, {"id": "Q1", "title": "contract tests for the three endpoints", "layer": "qa", "deps": ["B2", "B3"], "contracts": ["K1", "K3"], "size": "S", "acceptance": "the OpenAPI examples and the contract tests agree on every status code", "owner": "ann", "status": "validate", "blocked": false, "milestones": ["M3"]}, {"id": "Q2", "title": "end-to-end alert test", "layer": "qa", "deps": ["F1", "F2", "F3"], "contracts": [], "size": "M", "acceptance": "seeded user saves a search, a new result appears, the job runs, one email is captured by the fake SMTP sink", "owner": "bo", "status": "parked", "blocked": false, "milestones": ["M3"]}], "contracts": [{"id": "K1", "kind": "endpoint", "provider": "B2", "consumers": ["F1", "Q1"], "shape": "POST /api/v1/saved-searches {name, query, cadence: daily or weekly} returns 201 {id, name, query, cadence, created_at}"}, {"id": "K2", "kind": "schema", "provider": "D1", "consumers": ["B1"], "shape": "saved_search(id uuid pk, user_id fk, name text, query jsonb, cadence text, created_at timestamptz, unique(user_id, name))"}, {"id": "K3", "kind": "endpoint", "provider": "B3", "consumers": ["F2", "Q1"], "shape": "GET /api/v1/saved-searches returns 200 [{id, name, cadence, last_run_at}]; DELETE /api/v1/saved-searches/{id} returns 204"}, {"id": "K4", "kind": "job", "provider": "B4", "consumers": ["F3"], "shape": "run_alerts(now) selects due searches, renders alert_email.html with {search, new_results, unsubscribe_url} and sends via the SMTP sender"}], "milestones": [{"id": "M1", "title": "save a search end to end", "chunks": ["D1", "B1", "B2", "S1", "F1"], "proves": "a user saves a search from the results page and sees it persisted after reload"}, {"id": "M2", "title": "manage and alert", "chunks": ["D2", "B3", "B4", "F2", "F3"], "proves": "saved searches are listed and deleted; the job sends one email per search with new results"}, {"id": "M3", "title": "verified", "chunks": ["Q1", "Q2"], "proves": "contract and end-to-end tests pass in CI"}], "critical_path": ["D1", "B1", "B2", "B4", "F3", "Q2"]};
+let PLAN = {"title": "Project plan: saved searches with email alerts", "slug": "plan-saved-searches", "goal": "A signed-in user saves a search, names it, picks a daily or weekly alert, manages saved searches on a settings page and receives an email when new results appear. Proof: the end-to-end test `tests/e2e/test_saved_search_alert.py` passes against a seeded database.", "layers": ["frontend", "shared", "backend", "data", "infra", "qa", "docs"], "weights": {"S": 1, "M": 3, "L": 5}, "statuses": ["inbox", "validate", "ready", "in_progress", "review", "done", "parked"], "chunks": [{"id": "D1", "title": "saved_search table and migration", "layer": "data", "deps": [], "contracts": ["K2"], "size": "S", "acceptance": "alembic upgrade head creates saved_search with the columns of K2 and downgrade removes it", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "D2", "title": "alert_run table", "layer": "data", "deps": ["D1"], "contracts": [], "size": "S", "acceptance": "one row per alert run with sent_at and result_count, indexed by saved_search_id", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M2"]}, {"id": "B1", "title": "SavedSearch model and repository", "layer": "backend", "deps": ["D1"], "contracts": ["K2"], "size": "S", "acceptance": "unit tests cover create, list by user, delete and the unique name per user rule", "owner": "ann", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "B2", "title": "POST /api/v1/saved-searches", "layer": "backend", "deps": ["B1"], "contracts": ["K1"], "size": "M", "acceptance": "contract test posts a search and gets 201 with the body of K1; a duplicate name gets 409", "owner": "ann", "status": "review", "blocked": false, "milestones": ["M1"]}, {"id": "B3", "title": "GET and DELETE /api/v1/saved-searches", "layer": "backend", "deps": ["B1"], "contracts": ["K3"], "size": "S", "acceptance": "listing returns only the caller's searches; delete of another user's search is 404", "owner": "ann", "status": "in_progress", "blocked": false, "milestones": ["M2"]}, {"id": "B4", "title": "alert job: diff results and send email", "layer": "backend", "deps": ["B2", "D2"], "contracts": ["K4"], "size": "L", "acceptance": "a saved search with new results since the last run produces exactly one email and one alert_run row", "owner": "bo", "status": "ready", "blocked": true, "milestones": ["M2"]}, {"id": "S1", "title": "search query serialiser", "layer": "shared", "deps": [], "contracts": [], "size": "S", "acceptance": "a results-page query round-trips through serialise and parse without loss", "owner": "bo", "status": "done", "blocked": false, "milestones": ["M1"]}, {"id": "F1", "title": "Save-this-search island on the results page", "layer": "frontend", "deps": ["S1", "B2"], "contracts": ["K1"], "size": "M", "acceptance": "clicking Save opens a name and cadence form and a successful post shows the saved badge without a full reload", "owner": "bo", "status": "in_progress", "blocked": false, "milestones": ["M1"]}, {"id": "F2", "title": "saved searches on the settings page", "layer": "frontend", "deps": ["B3"], "contracts": ["K3"], "size": "M", "acceptance": "the settings page lists saved searches with cadence and a delete control that removes the row via HTMX", "owner": "bo", "status": "ready", "blocked": false, "milestones": ["M2"]}, {"id": "F3", "title": "alert email template", "layer": "frontend", "deps": ["B4"], "contracts": ["K4"], "size": "S", "acceptance": "the email renders the new results with links and an unsubscribe link that opens the settings page", "owner": "bo", "status": "inbox", "blocked": false, "milestones": ["M2"]}, {"id": "Q1", "title": "contract tests for the three endpoints", "layer": "qa", "deps": ["B2", "B3"], "contracts": ["K1", "K3"], "size": "S", "acceptance": "the OpenAPI examples and the contract tests agree on every status code", "owner": "ann", "status": "validate", "blocked": false, "milestones": ["M3"]}, {"id": "Q2", "title": "end-to-end alert test", "layer": "qa", "deps": ["F1", "F2", "F3"], "contracts": [], "size": "M", "acceptance": "seeded user saves a search, a new result appears, the job runs, one email is captured by the fake SMTP sink", "owner": "bo", "status": "parked", "blocked": false, "milestones": ["M3"]}], "contracts": [{"id": "K1", "kind": "endpoint", "provider": "B2", "consumers": ["F1", "Q1"], "shape": "POST /api/v1/saved-searches {name, query, cadence: daily or weekly} returns 201 {id, name, query, cadence, created_at}"}, {"id": "K2", "kind": "schema", "provider": "D1", "consumers": ["B1"], "shape": "saved_search(id uuid pk, user_id fk, name text, query jsonb, cadence text, created_at timestamptz, unique(user_id, name))"}, {"id": "K3", "kind": "endpoint", "provider": "B3", "consumers": ["F2", "Q1"], "shape": "GET /api/v1/saved-searches returns 200 [{id, name, cadence, last_run_at}]; DELETE /api/v1/saved-searches/{id} returns 204"}, {"id": "K4", "kind": "job", "provider": "B4", "consumers": ["F3"], "shape": "run_alerts(now) selects due searches, renders alert_email.html with {search, new_results, unsubscribe_url} and sends via the SMTP sender"}], "milestones": [{"id": "M1", "title": "save a search end to end", "chunks": ["D1", "B1", "B2", "S1", "F1"], "proves": "a user saves a search from the results page and sees it persisted after reload"}, {"id": "M2", "title": "manage and alert", "chunks": ["D2", "B3", "B4", "F2", "F3"], "proves": "saved searches are listed and deleted; the job sends one email per search with new results"}, {"id": "M3", "title": "verified", "chunks": ["Q1", "Q2"], "proves": "contract and end-to-end tests pass in CI"}], "critical_path": ["D1", "B1", "B2", "B4", "F3", "Q2"], "source": "# Project plan: saved searches with email alerts\n\n## Goal\nA signed-in user saves a search, names it, picks a daily or weekly alert, manages saved searches on a settings page and receives an email when new results appear. Proof: the end-to-end test `tests/e2e/test_saved_search_alert.py` passes against a seeded database.\n\n## Shape\nContainers touched: the FastAPI monolith (Python 3.12, HTMX pages), PostgreSQL, the in-process job runner (ADR 0014), the SMTP sender (ADR 0009). The split falls at the HTTP boundary: the frontend chunks are server-rendered templates with small HTMX islands; the backend chunks are routers, services and the alert job. Critical path: D1 -> B1 -> B2 -> F2 -> Q2.\n\n## Chunks\n| id | chunk | layer | depends on | contracts | size | acceptance | owner | status |\n|---|---|---|---|---|---|---|---|---|\n| D1 | saved_search table and migration | data | - | K2 | S | alembic upgrade head creates saved_search with the columns of K2 and downgrade removes it | ann | done |\n| D2 | alert_run table | data | D1 | - | S | one row per alert run with sent_at and result_count, indexed by saved_search_id | ann | done |\n| B1 | SavedSearch model and repository | backend | D1 | K2 | S | unit tests cover create, list by user, delete and the unique name per user rule | ann | done |\n| B2 | POST /api/v1/saved-searches | backend | B1 | K1 | M | contract test posts a search and gets 201 with the body of K1; a duplicate name gets 409 | ann | review |\n| B3 | GET and DELETE /api/v1/saved-searches | backend | B1 | K3 | S | listing returns only the caller's searches; delete of another user's search is 404 | ann | in progress |\n| B4 | alert job: diff results and send email | backend | B2, D2 | K4 | L | a saved search with new results since the last run produces exactly one email and one alert_run row | bo | ready, blocked |\n| S1 | search query serialiser | shared | - | - | S | a results-page query round-trips through serialise and parse without loss | bo | done |\n| F1 | Save-this-search island on the results page | frontend | S1, B2 | K1 | M | clicking Save opens a name and cadence form and a successful post shows the saved badge without a full reload | bo | in progress |\n| F2 | saved searches on the settings page | frontend | B3 | K3 | M | the settings page lists saved searches with cadence and a delete control that removes the row via HTMX | bo | ready |\n| F3 | alert email template | frontend | B4 | K4 | S | the email renders the new results with links and an unsubscribe link that opens the settings page | bo | inbox |\n| Q1 | contract tests for the three endpoints | qa | B2, B3 | K1, K3 | S | the OpenAPI examples and the contract tests agree on every status code | ann | validate |\n| Q2 | end-to-end alert test | qa | F1, F2, F3 | - | M | seeded user saves a search, a new result appears, the job runs, one email is captured by the fake SMTP sink | bo | parked |\n\n## Contracts\n| id | kind | provider | consumers | shape |\n|---|---|---|---|---|\n| K1 | endpoint | B2 | F1, Q1 | POST /api/v1/saved-searches {name, query, cadence: daily or weekly} returns 201 {id, name, query, cadence, created_at} |\n| K2 | schema | D1 | B1 | saved_search(id uuid pk, user_id fk, name text, query jsonb, cadence text, created_at timestamptz, unique(user_id, name)) |\n| K3 | endpoint | B3 | F2, Q1 | GET /api/v1/saved-searches returns 200 [{id, name, cadence, last_run_at}]; DELETE /api/v1/saved-searches/{id} returns 204 |\n| K4 | job | B4 | F3 | run_alerts(now) selects due searches, renders alert_email.html with {search, new_results, unsubscribe_url} and sends via the SMTP sender |\n\n## Milestones\n| id | milestone | chunks | proves |\n|---|---|---|---|\n| M1 | save a search end to end | D1, B1, B2, S1, F1 | a user saves a search from the results page and sees it persisted after reload |\n| M2 | manage and alert | D2, B3, B4, F2, F3 | saved searches are listed and deleted; the job sends one email per search with new results |\n| M3 | verified | Q1, Q2 | contract and end-to-end tests pass in CI |\n\n## Risks and rabbit holes\n- Diffing results between runs needs a stable result identity; if the search index lacks one, B4 grows into an L+ chunk.\n- B4 is blocked until the result identity question is settled (see Open questions).\n- No-gos: no push notifications, no shared saved searches between users.\n\n## Open questions\n- Cadence time of day (owner): fixed 07:00 server time, or per user?\n"};
 (function () {
   if (!PLAN) { document.getElementById('title').textContent = 'No plan data'; return; }
   const SVG = 'http://www.w3.org/2000/svg';
   const NODE_W = 200, NODE_H = 64, COL_PAD = 24, NODE_GAP = 14, LEVEL_GAP = 60, HEADER_H = 56, LEVEL_LABEL_W = 64, BOTTOM_PAD = 28;
   const STATUS_LABEL = { inbox: 'Inbox', validate: 'Validate', ready: 'Ready', in_progress: 'In progress', review: 'Review', done: 'Done', parked: 'Parked' };
+  const STATUS_WORD = { in_progress: 'in progress' };
   const STATUSES = PLAN.statuses || Object.keys(STATUS_LABEL);
-  const byId = Object.fromEntries(PLAN.chunks.map(c => [c.id, c]));
-  const critical = new Set(PLAN.critical_path || []);
-  const critEdges = new Set();
-  (PLAN.critical_path || []).forEach((id, i, arr) => { if (i > 0) critEdges.add(arr[i - 1] + '>' + id); });
-  const state = { hidden: new Set(), milestone: '', owner: '', status: '', query: '', selected: null, crit: true, k: 1, tx: 0, ty: 0 };
-  const owners = [...new Set(PLAN.chunks.map(c => c.owner).filter(Boolean))].sort();
+  const PLAN_HASH = document.querySelector('meta[name="plan-hash"]').getAttribute('content');
+  const EDITS_KEY = `plan-edits:${PLAN.slug}:${PLAN_HASH}`;
+  const state = { hidden: new Set(), milestone: '', owner: '', status: '', query: '', selected: null, crit: true, k: 1, tx: 0, ty: 0, served: false, pending: {} };
+  let byId = {}, critical = new Set(), critEdges = new Set(), owners = [], layersPresent = [];
 
-  document.getElementById('title').textContent = PLAN.title || 'Project plan';
-  document.getElementById('goal').textContent = PLAN.goal || '';
-  document.title = (PLAN.title || 'Project plan') + ' · graph';
+  function load(model) {
+    PLAN = model;
+    byId = Object.fromEntries(PLAN.chunks.map(c => [c.id, c]));
+    critical = new Set(PLAN.critical_path || []);
+    critEdges = new Set();
+    (PLAN.critical_path || []).forEach((id, i, arr) => { if (i > 0) critEdges.add(arr[i - 1] + '>' + id); });
+    owners = [...new Set(PLAN.chunks.map(c => c.owner).filter(Boolean))].sort();
+    layersPresent = PLAN.layers.filter(l => PLAN.chunks.some(c => c.layer === l));
+    document.getElementById('title').textContent = PLAN.title || 'Project plan';
+    document.getElementById('goal').textContent = PLAN.goal || '';
+    document.title = (PLAN.title || 'Project plan') + ' · graph';
+    ownerOptions();
+  }
 
-  // ---- header progress -------------------------------------------------------------------------------------------
+  // ---- offline edits: kept in this browser until the plan file is updated and re-rendered -----------------------------
+  function readPending() { try { return JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); } catch (e) { return {}; } }
+  function writePending() { try { if (Object.keys(state.pending).length) localStorage.setItem(EDITS_KEY, JSON.stringify(state.pending)); else localStorage.removeItem(EDITS_KEY); } catch (e) {} }
+  function applyPending() {
+    Object.entries(state.pending).forEach(([id, e]) => { const c = byId[id]; if (!c) return; if (e.status) c.status = e.status; if (e.blocked !== undefined) c.blocked = e.blocked; if (e.owner !== undefined) c.owner = e.owner; });
+  }
+  function banner() {
+    const n = Object.keys(state.pending).length;
+    const b = document.getElementById('banner');
+    b.classList.toggle('on', n > 0 && !state.served);
+    document.getElementById('banner-msg').innerHTML = `<b>${n} status change${n === 1 ? '' : 's'}</b> kept in this browser only. Download the updated plan over <code>docs/architecture/${esc(PLAN.slug)}.md</code> and run <code>python -m mix_agents.departments.architecture.checks render .</code>, or copy the commands and run them; or open the graph through <code>... checks serve .</code> to save straight from here.`;
+  }
+  function rewriteSource(src, id, e) {
+    // same cell rewriting as checks.rewrite_chunk_cells: change one row's status/owner, add the columns when absent
+    const lines = src.split(/(?<=\n)/);
+    let i = 0;
+    for (; i < lines.length - 1; i++) {
+      if (lines[i].trim().startsWith('|') && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+        const h = lines[i].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim().toLowerCase());
+        if (h.some(c => c === 'id') && h.some(c => c.startsWith('layer'))) break;
+      }
+    }
+    if (i >= lines.length - 1) return src;
+    const header = lines[i].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+    const lower = header.map(c => c.toLowerCase());
+    const col = (...names) => { for (const n of names) { const k = lower.findIndex(h => h === n || h.startsWith(n)); if (k >= 0) return k; } return -1; };
+    const added = [];
+    if (e.owner !== undefined && col('owner') < 0) { header.push('owner'); lower.push('owner'); added.push(''); }
+    if ((e.status || e.blocked !== undefined) && col('status', 'state') < 0) { header.push('status'); lower.push('status'); added.push('inbox'); }
+    const ci = col('id'), co = col('owner'), cs = col('status', 'state');
+    if (added.length) { lines[i] = '| ' + header.join(' | ') + ' |\n'; lines[i + 1] = '|' + '---|'.repeat(header.length) + '\n'; }
+    for (let j = i + 2; j < lines.length && lines[j].trim().startsWith('|'); j++) {
+      const cells = lines[j].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      while (cells.length < header.length) cells.push('');
+      if (added.length) added.forEach((d, k) => { cells[header.length - added.length + k] = d; });
+      const match = cells[ci].replace(/`/g, '') === id;
+      if (match) {
+        if (e.owner !== undefined) cells[co] = e.owner || '-';
+        if (e.status || e.blocked !== undefined) {
+          const cur = byId[id] || {};
+          const st = e.status || cur.status || 'inbox', bl = e.blocked !== undefined ? e.blocked : !!cur.blocked;
+          cells[cs] = (STATUS_WORD[st] || st) + (bl ? ', blocked' : '');
+        }
+      }
+      if (added.length || match) lines[j] = '| ' + cells.join(' | ') + ' |\n';
+    }
+    return lines.join('');
+  }
+  function updatedSource() { let src = PLAN.source || ''; Object.entries(state.pending).forEach(([id, e]) => { src = rewriteSource(src, id, e); }); return src; }
+  function commands() {
+    return Object.entries(state.pending).map(([id, e]) => {
+      const st = e.status || (byId[id] || {}).status || 'inbox';
+      return `python -m mix_agents.departments.architecture.checks set . ${PLAN.slug} ${id} "${STATUS_WORD[st] || st}"${e.blocked === true ? ' --blocked' : e.blocked === false ? ' --unblocked' : ''}${e.owner !== undefined ? ` --owner=${JSON.stringify(e.owner)}` : ''}`;
+    }).join('\n');
+  }
+  document.getElementById('dl').addEventListener('click', () => {
+    const blob = new Blob([updatedSource()], { type: 'text/markdown' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${PLAN.slug}.md`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(commands()); document.getElementById('copy').textContent = 'Copied'; setTimeout(() => document.getElementById('copy').textContent = 'Copy as commands', 1500); } catch (e) { prompt('Copy these commands', commands()); } });
+  document.getElementById('discard').addEventListener('click', () => { state.pending = {}; writePending(); location.reload(); });
+
+  // ---- saving: through the local server when there is one, otherwise into the pending list -------------------------------
+  async function detectServer() {
+    if (location.protocol === 'file:') return false;
+    try { const r = await fetch(`/api/plans/${encodeURIComponent(PLAN.slug)}`, { cache: 'no-store' }); return r.ok; } catch (e) { return false; }
+  }
+  async function save(id, edit) {
+    if (state.served) {
+      const r = await fetch(`/api/plans/${encodeURIComponent(PLAN.slug)}/chunks/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit) });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || 'save failed');
+      load(body); progress(); draw(); select(id, true);
+      return 'saved to the plan file and re-rendered';
+    }
+    state.pending[id] = Object.assign(state.pending[id] || {}, edit);
+    writePending(); applyPending(); banner(); progress(); draw(); select(id, true);
+    return 'kept in this browser; see the bar above to write it into the plan';
+  }
+
+  // ---- header progress -------------------------------------------------------------------------------------------------
   function progress() {
     const n = PLAN.chunks.length;
     const counts = Object.fromEntries(STATUSES.map(s => [s, PLAN.chunks.filter(c => c.status === s).length]));
     const blocked = PLAN.chunks.filter(c => c.blocked).length;
     const done = counts.done || 0;
     const w = (PLAN.critical_path || []).reduce((a, id) => a + (PLAN.weights[byId[id].size] || 3), 0);
-    const el = document.getElementById('progress');
-    el.innerHTML = `<div class="headline"><b>${done} of ${n}</b> chunks done${blocked ? ` · <span style="color:var(--blocked)">${blocked} blocked</span>` : ''} · critical path weight ${w}</div>
+    document.getElementById('progress').innerHTML = `<div class="headline"><b>${done} of ${n}</b> chunks done${blocked ? ` · <span style="color:var(--blocked)">${blocked} blocked</span>` : ''} · critical path weight ${w}</div>
       <div class="track">${STATUSES.map(s => counts[s] ? `<span style="width:${100 * counts[s] / n}%;background:var(--st-${s})" title="${STATUS_LABEL[s]} ${counts[s]}"></span>` : '').join('')}</div>
       <div class="legend">${STATUSES.map(s => `<span><span class="dot" style="background:var(--st-${s})"></span>${STATUS_LABEL[s]} <b>${counts[s] || 0}</b></span>`).join('')}</div>`;
   }
 
-  // ---- toolbar -----------------------------------------------------------------------------------------------------
-  const layersPresent = PLAN.layers.filter(l => PLAN.chunks.some(c => c.layer === l));
-  const toggles = document.getElementById('layer-toggles');
-  layersPresent.forEach(l => {
-    const lab = document.createElement('label');
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
-    cb.addEventListener('change', () => { cb.checked ? state.hidden.delete(l) : state.hidden.add(l); draw(); fit(); });
-    const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = `var(--${l})`;
-    lab.append(cb, sw, document.createTextNode(l));
-    toggles.append(lab);
-  });
-  const ssel = document.getElementById('status');
-  STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = STATUS_LABEL[s]; ssel.append(o); });
-  const ob = document.createElement('option'); ob.value = 'blocked'; ob.textContent = 'Blocked'; ssel.append(ob);
-  ssel.addEventListener('change', () => { state.status = ssel.value; applyEmphasis(); });
-  const msel = document.getElementById('milestone');
-  (PLAN.milestones || []).forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.id} · ${m.title}`; msel.append(o); });
-  msel.addEventListener('change', () => { state.milestone = msel.value; applyEmphasis(); });
-  if (owners.length) {
-    const osel = document.getElementById('owner'); document.getElementById('owner-wrap').hidden = false;
-    owners.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; osel.append(opt); });
-    osel.addEventListener('change', () => { state.owner = osel.value; applyEmphasis(); });
+  // ---- toolbar ---------------------------------------------------------------------------------------------------------
+  function toolbar() {
+    const toggles = document.getElementById('layer-toggles');
+    layersPresent.forEach(l => {
+      const lab = document.createElement('label');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { cb.checked ? state.hidden.delete(l) : state.hidden.add(l); draw(); fit(); });
+      const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = `var(--${l})`;
+      lab.append(cb, sw, document.createTextNode(l));
+      toggles.append(lab);
+    });
+    const ssel = document.getElementById('status');
+    STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = STATUS_LABEL[s]; ssel.append(o); });
+    const ob = document.createElement('option'); ob.value = 'blocked'; ob.textContent = 'Blocked'; ssel.append(ob);
+    ssel.addEventListener('change', () => { state.status = ssel.value; applyEmphasis(); });
+    const msel = document.getElementById('milestone');
+    (PLAN.milestones || []).forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.id} · ${m.title}`; msel.append(o); });
+    msel.addEventListener('change', () => { state.milestone = msel.value; applyEmphasis(); });
+    document.getElementById('owner').addEventListener('change', e => { state.owner = e.target.value; applyEmphasis(); });
+    document.getElementById('search').addEventListener('input', e => { state.query = e.target.value.trim().toLowerCase(); applyEmphasis(); });
+    document.getElementById('crit').addEventListener('change', e => { state.crit = e.target.checked; document.getElementById('canvas').classList.toggle('hide-crit', !state.crit); });
+    document.getElementById('fit').addEventListener('click', fit);
   }
-  document.getElementById('search').addEventListener('input', e => { state.query = e.target.value.trim().toLowerCase(); applyEmphasis(); });
-  document.getElementById('crit').addEventListener('change', e => { state.crit = e.target.checked; document.getElementById('canvas').classList.toggle('hide-crit', !state.crit); });
-  document.getElementById('fit').addEventListener('click', fit);
+  function ownerOptions() {
+    const osel = document.getElementById('owner');
+    const current = osel.value;
+    osel.innerHTML = '<option value="">all</option>';
+    owners.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; osel.append(opt); });
+    osel.value = owners.includes(current) ? current : '';
+    document.getElementById('owner-wrap').hidden = owners.length === 0;
+  }
 
-  // ---- layout: columns per layer, levels from the top ---------------------------------------------------------------
+  // ---- layout: columns per layer, levels from the top -------------------------------------------------------------------
   const view = document.getElementById('view');
   const svg = view.ownerSVGElement;
   let layout = { nodes: {}, width: 0, height: 0, columns: [], levels: 0 };
@@ -222,16 +329,16 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     if (parent) parent.append(e);
     return e;
   }
-
   function edgePath(a, b) {
     const x1 = a.x + NODE_W / 2, y1 = a.y + NODE_H, x2 = b.x + NODE_W / 2, y2 = b.y;
     const dy = Math.max(24, (y2 - y1) / 2);
     return `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`;
   }
-
   function initials(name) { return String(name).split(/[\s._-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
   function clip(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function textWidth(s) { return 6.1 * String(s).length; }
+  const OWNER_COLORS = ['#3b6fd1', '#d0485a', '#2f9a68', '#8a63c9', '#d08a2c', '#3f98ad', '#6f7a86'];
+  function ownerColor(name) { return OWNER_COLORS[Math.max(0, owners.indexOf(name)) % OWNER_COLORS.length]; }
 
   function draw() {
     computeLayout();
@@ -270,7 +377,6 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
       const sz = el('tspan', { class: 'meta', dx: 6 }, t1); sz.textContent = c.size;
       if (critical.has(c.id)) { const cm = el('tspan', { class: 'meta', dx: 6 }, t1); cm.textContent = '● critical'; }
       const t2 = el('text', { class: 'title', x: 16, y: 36 }, g); t2.textContent = clip(c.title, 29);
-      // status pill (bottom-left) and owner avatar (bottom-right)
       const label = (STATUS_LABEL[c.status] || c.status) + (c.blocked ? ' · blocked' : '');
       const pw = textWidth(label) + 14;
       el('rect', { class: 'pill', x: 16, y: NODE_H - 22, width: pw, height: 16, fill: c.blocked ? 'var(--blocked)' : `var(--st-${c.status})` }, g);
@@ -278,8 +384,8 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
       if (c.owner) {
         el('circle', { cx: NODE_W - 20, cy: NODE_H - 14, r: 10, fill: ownerColor(c.owner) }, g);
         const at = el('text', { class: 'avatar-text', x: NODE_W - 20, y: NODE_H - 10.5, 'text-anchor': 'middle' }, g); at.textContent = initials(c.owner);
-        const ot = el('title', {}, g); ot.textContent = `${c.id} ${c.title}\nowner: ${c.owner}\n${c.acceptance || ''}`;
-      } else { const ot = el('title', {}, g); ot.textContent = `${c.id} ${c.title}\n${c.acceptance || ''}`; }
+      }
+      const ot = el('title', {}, g); ot.textContent = `${c.id} ${c.title}${c.owner ? '\nowner: ' + c.owner : ''}\n${c.acceptance || ''}`;
       g.addEventListener('mouseenter', () => highlight(c.id));
       g.addEventListener('mouseleave', () => highlight(null));
       g.addEventListener('click', e => { e.stopPropagation(); select(c.id); });
@@ -289,10 +395,7 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     applyTransform();
   }
 
-  const OWNER_COLORS = ['#3b6fd1', '#d0485a', '#2f9a68', '#8a63c9', '#d08a2c', '#3f98ad', '#6f7a86'];
-  function ownerColor(name) { return OWNER_COLORS[owners.indexOf(name) % OWNER_COLORS.length]; }
-
-  // ---- interaction ---------------------------------------------------------------------------------------------------
+  // ---- interaction ------------------------------------------------------------------------------------------------------
   function related(id, dir) {
     const out = new Set(); const todo = [id];
     while (todo.length) {
@@ -304,7 +407,6 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     }
     return out;
   }
-
   function highlight(id) {
     const needs = id ? related(id, 'up') : new Set(), unblocks = id ? related(id, 'down') : new Set();
     view.querySelectorAll('.edge').forEach(e => {
@@ -316,7 +418,6 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     });
     applyEmphasis(id ? new Set([id, ...needs, ...unblocks]) : null);
   }
-
   function matches(c) {
     const q = state.query, ms = state.milestone, ow = state.owner, st = state.status;
     if (ms) { const m = (PLAN.milestones || []).find(m => m.id === ms); if (!m || !(m.chunks || []).includes(c.id)) return false; }
@@ -325,30 +426,23 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     if (q && !(`${c.id} ${c.title} ${c.acceptance} ${c.owner || ''} ${c.status} ${(c.contracts || []).join(' ')}`.toLowerCase().includes(q))) return false;
     return true;
   }
-
   function applyEmphasis(focus) {
-    view.querySelectorAll('.node').forEach(g => {
-      const c = byId[g.dataset.id];
-      g.classList.toggle('dim', !(matches(c) && (!focus || focus.has(c.id))));
-    });
+    view.querySelectorAll('.node').forEach(g => { const c = byId[g.dataset.id]; g.classList.toggle('dim', !(matches(c) && (!focus || focus.has(c.id)))); });
     view.querySelectorAll('.edge').forEach(e => {
       const a = view.querySelector(`.node[data-id="${CSS.escape(e.dataset.from)}"]`), b = view.querySelector(`.node[data-id="${CSS.escape(e.dataset.to)}"]`);
       e.classList.toggle('dim', !!(a && b && (a.classList.contains('dim') || b.classList.contains('dim'))));
     });
   }
 
-  // ---- side panel ----------------------------------------------------------------------------------------------------
+  // ---- side panel -------------------------------------------------------------------------------------------------------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
   function chip(id) { const c = byId[id]; return c ? `<span class="chip" data-go="${esc(id)}"><span class="dot" style="background:var(--st-${esc(c.status)})"></span>${esc(id)}</span>` : `<span class="chip">${esc(id)}</span>`; }
   function chips(ids) { return ids.length ? ids.map(chip).join('') : '<span class="caption">none</span>'; }
   function pill(c) { return `<span class="pill" style="background:var(--st-${esc(c.status)})">${esc(STATUS_LABEL[c.status] || c.status)}</span>${c.blocked ? '<span class="pill blocked">blocked</span>' : ''}`; }
   function wire(panel) { panel.querySelectorAll('[data-go]').forEach(ch => ch.addEventListener('click', () => { select(ch.dataset.go); highlight(ch.dataset.go); })); }
-
   function nextUp() {
-    // chunks that can start now: not yet started (inbox, validate, ready), not blocked, every dependency done
     return PLAN.chunks.filter(c => ['inbox', 'validate', 'ready'].includes(c.status) && !c.blocked && (c.deps || []).every(d => !byId[d] || byId[d].status === 'done'));
   }
-
   function overview() {
     const panel = document.getElementById('panel');
     const next = nextUp();
@@ -359,7 +453,7 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
       return `<div class="owner-row"><span><span class="dot" style="background:${ownerColor(o)}"></span>${esc(o)}</span><span class="caption">${mine.filter(c => c.status === 'done').length} of ${mine.length} done · ${mine.filter(c => c.status === 'in_progress').length} in progress</span></div>`;
     }).join('');
     panel.innerHTML = `<h2>${esc(PLAN.title || 'Project plan')}</h2>
-      <div class="sub caption">Columns are layers, so two people can each take a column. A chunk sits below everything it depends on: what is above is done first. Hover a chunk to see what it needs (orange) and what it unblocks (blue); click it for details.</div>
+      <div class="sub caption">Columns are layers, so two people can each take a column. A chunk sits below everything it depends on: what is above is done first. Hover a chunk to see what it needs (orange) and what it unblocks (blue); click it to read it or change its status.</div>
       <h3>In progress</h3>${inProgress.length ? chips(inProgress.map(c => c.id)) : '<span class="caption">nothing in progress</span>'}
       <h3>Can start now</h3>${next.length ? chips(next.map(c => c.id)) : '<span class="caption">nothing is unblocked</span>'}
       ${blocked.length ? `<h3>Blocked</h3>${chips(blocked.map(c => c.id))}` : ''}
@@ -368,8 +462,7 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
       <h3>Milestones</h3>${(PLAN.milestones || []).length ? '<ul>' + PLAN.milestones.map(m => { const ids = m.chunks || []; const d = ids.filter(i => byId[i] && byId[i].status === 'done').length; return `<li><b>${esc(m.id)}</b> ${esc(m.title)} <span class="caption">· ${d} of ${ids.length} done</span></li>`; }).join('') + '</ul>' : '<span class="caption">none</span>'}`;
     wire(panel);
   }
-
-  function select(id) {
+  function select(id, keepNote) {
     state.selected = id;
     view.querySelectorAll('.node').forEach(g => g.classList.toggle('selected', g.dataset.id === id));
     const c = byId[id]; if (!c) { overview(); return; }
@@ -380,7 +473,12 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
     const waiting = (c.deps || []).filter(d => byId[d] && byId[d].status !== 'done');
     panel.innerHTML = `<h2>${esc(c.id)} · ${esc(c.title)}</h2>
       <div class="sub">${pill(c)} <span class="caption">· <span class="swatch" style="background:var(--${esc(c.layer)})"></span> ${esc(c.layer)}${lvl === null ? '' : ' · step ' + lvl} · size ${esc(c.size)}${critical.has(c.id) ? ' · on the critical path' : ''}</span></div>
-      ${c.owner ? `<dl><dt>Owner</dt><dd><span class="dot" style="background:${ownerColor(c.owner)}"></span>${esc(c.owner)}</dd></dl>` : ''}
+      <h3>Update</h3>
+      <form class="edit" id="edit">
+        <label for="e-status">Status</label><select id="e-status">${STATUSES.map(s => `<option value="${s}"${s === c.status ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
+        <label for="e-owner">Owner</label><input id="e-owner" type="text" value="${esc(c.owner || '')}" placeholder="who takes it" list="owner-list"><datalist id="owner-list">${owners.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+        <div class="row"><label><input type="checkbox" id="e-blocked"${c.blocked ? ' checked' : ''}> blocked</label><span style="flex:1"></span><button type="submit" class="primary">Save</button><span class="saved" id="e-note">${keepNote === true ? 'saved' : ''}</span></div>
+      </form>
       <h3>Acceptance</h3><div class="acc">${esc(c.acceptance || '')}</div>
       <h3>Needs first</h3>${chips(c.deps || [])}${waiting.length ? `<div class="caption">waiting on ${waiting.map(esc).join(', ')}</div>` : (c.deps || []).length ? '<div class="caption">all done: this chunk can start</div>' : ''}
       <h3>Unblocks</h3>${chips(dependants)}
@@ -389,9 +487,16 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
       <p class="caption" style="margin-top:16px"><span class="chip" data-back="1">← overview</span></p>`;
     wire(panel);
     panel.querySelector('[data-back]').addEventListener('click', () => { state.selected = null; view.querySelectorAll('.node.selected').forEach(g => g.classList.remove('selected')); overview(); });
+    panel.querySelector('#edit').addEventListener('submit', async e => {
+      e.preventDefault();
+      const note = panel.querySelector('#e-note');
+      const edit = { status: panel.querySelector('#e-status').value, blocked: panel.querySelector('#e-blocked').checked, owner: panel.querySelector('#e-owner').value.trim() };
+      note.textContent = 'saving…';
+      try { note.textContent = await save(id, edit); } catch (err) { note.textContent = 'not saved: ' + err.message; note.style.color = 'var(--blocked)'; }
+    });
   }
 
-  // ---- pan and zoom ----------------------------------------------------------------------------------------------------
+  // ---- pan and zoom -----------------------------------------------------------------------------------------------------
   function applyTransform() { view.setAttribute('transform', `translate(${state.tx},${state.ty}) scale(${state.k})`); }
   function fit() {
     const box = svg.getBoundingClientRect();
@@ -412,7 +517,15 @@ const PLAN = {"title": "Project plan: saved searches with email alerts", "slug":
   canvas.addEventListener('click', e => { if (!e.target.closest('.node')) { state.selected = null; view.querySelectorAll('.node.selected').forEach(g => g.classList.remove('selected')); overview(); } });
   window.addEventListener('resize', fit);
 
-  progress(); draw(); fit(); overview();
+  // ---- start --------------------------------------------------------------------------------------------------------------
+  load(PLAN);
+  toolbar();
+  detectServer().then(served => {
+    state.served = served;
+    document.getElementById('mode').innerHTML = served ? '<b>live</b> · changes are written to the plan file' : '<b>file</b> · changes stay in this browser until you download the plan or run the commands';
+    if (!served) { state.pending = readPending(); applyPending(); }
+    banner(); progress(); draw(); fit(); overview();
+  });
 })();
 </script>
 </body>

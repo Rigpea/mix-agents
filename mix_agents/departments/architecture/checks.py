@@ -11,6 +11,11 @@ beside the plan that matches the plan's current content. Exit 1 = MATERIAL.
 
     python -m mix_agents.departments.architecture.checks [root]          # check every plan under docs/architecture/
     python -m mix_agents.departments.architecture.checks render [root]   # (re)generate docs/architecture/plan-<slug>.graph.html
+    python -m mix_agents.departments.architecture.checks set [root] <plan-slug> <chunk-id> <status> [--owner NAME] [--blocked|--unblocked]
+                                                                          # write a status (and owner) into the plan's Chunks table, re-render
+    python -m mix_agents.departments.architecture.checks serve [root] [--port 8765]
+                                                                          # local viewer on 127.0.0.1: status edits made on the graph are written
+                                                                          # back into the plan file and the graph is re-rendered
 
 The graph is a self-contained HTML file (no network, no dependencies): one column per layer (so two people can each take a
 column), rows by dependency depth from the top down (everything above a chunk is finished before it), critical path by size
@@ -170,7 +175,7 @@ def parse_plan(path: Path, root: Path) -> tuple[dict, list[dict]]:
         f(src.count("\n", 0, m.start()) + 1, "ARCH-PLAN-PLACEHOLDER", f"placeholder {m.group(0)!r}")
     title = (re.search(r"^#\s+(.+)$", src, flags=re.M) or [None, path.stem])[1].strip()
     model = {"title": title, "slug": path.stem, "goal": _section(src, "Goal")[:600], "layers": LAYERS, "weights": SIZES, "statuses": STATUSES,
-             "chunks": [], "contracts": [], "milestones": [], "critical_path": []}
+             "chunks": [], "contracts": [], "milestones": [], "critical_path": [], "source": src}
     chunk_table = contract_table = milestone_table = None
     for heading, hdr, rows in _tables(src):
         if _col(hdr, "layer") is not None and _col(hdr, "id") is not None and chunk_table is None:
@@ -349,15 +354,172 @@ def scan(root: Path) -> list[dict]:
     return out
 
 
+STATUS_WORDS = {"in_progress": "in progress"}
+
+
+def rewrite_chunk_cells(src: str, chunk_id: str, *, status: str | None = None, blocked: bool | None = None, owner: str | None = None) -> str:
+    """The plan text with one chunk's status/owner cells changed in the Chunks table; the columns are added when absent.
+    Everything else is kept byte for byte. Raises KeyError when the chunk id is not in the table."""
+    lines = src.splitlines(keepends=True)
+    i = 0
+    while i < len(lines) - 1:
+        line = lines[i]
+        if line.strip().startswith("|") and re.match(r"^\s*\|?\s*:?-{2,}", lines[i + 1]):
+            header = [c.strip().lower() for c in line.strip().strip("|").split("|")]
+            if _col(header, "id") is not None and _col(header, "layer") is not None:
+                break
+        i += 1
+    else:
+        raise KeyError("no Chunks table")
+    header_cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+    lower = [c.lower() for c in header_cells]
+    added = []
+    if owner is not None and _col(lower, "owner") is None:
+        header_cells.append("owner"); lower.append("owner"); added.append("")
+    if (status is not None or blocked is not None) and _col(lower, "status", "state") is None:
+        header_cells.append("status"); lower.append("status"); added.append("inbox")
+    ci, co, cst = _col(lower, "id"), _col(lower, "owner"), _col(lower, "status", "state")
+    if added:
+        lines[i] = "| " + " | ".join(header_cells) + " |\n"
+        lines[i + 1] = "|" + "---|" * len(header_cells) + "\n"
+    j, found = i + 2, False
+    while j < len(lines) and lines[j].strip().startswith("|"):
+        cells = [c.strip() for c in lines[j].strip().strip("|").split("|")]
+        cells += [""] * (len(header_cells) - len(cells))
+        if added:
+            for k, default in enumerate(added):
+                cells[len(header_cells) - len(added) + k] = default
+        if cells[ci].strip("`") == chunk_id:
+            found = True
+            if owner is not None:
+                cells[co] = owner.strip() or "-"
+            if status is not None or blocked is not None:
+                cur_status, cur_blocked = _status(cells[cst]) if cells[cst] else ("inbox", False)
+                new_status = status if status is not None else (cur_status or "inbox")
+                key = re.sub(r"[\s-]+", "_", new_status.strip().lower())
+                key = STATUS_ALIASES.get(key, key)
+                if key not in STATUSES:
+                    raise ValueError(f"status {status!r} is not one of {', '.join(STATUSES)}")
+                new_blocked = blocked if blocked is not None else cur_blocked
+                cells[cst] = STATUS_WORDS.get(key, key) + (", blocked" if new_blocked else "")
+        if added or cells[ci].strip("`") == chunk_id:
+            lines[j] = "| " + " | ".join(cells) + " |\n"
+        j += 1
+    if not found:
+        raise KeyError(f"chunk {chunk_id} is not in the Chunks table")
+    return "".join(lines)
+
+
+def _plan_file(root: Path, slug: str) -> Path:
+    name = slug if slug.startswith("plan-") else f"plan-{slug}"
+    name = name[:-3] if name.endswith(".md") else name
+    if not re.fullmatch(r"plan-[A-Za-z0-9_.-]+", name):
+        raise KeyError(f"bad plan name {slug!r}")
+    p = root / "docs" / "architecture" / f"{name}.md"
+    if not p.is_file():
+        raise KeyError(f"no plan {p.relative_to(root)}")
+    return p
+
+
+def set_status(root: Path, slug: str, chunk_id: str, status: str | None = None, *, blocked: bool | None = None, owner: str | None = None) -> dict:
+    """Write one chunk's status/owner into its plan and re-render the graph; returns the new model."""
+    plan = _plan_file(root, slug)
+    plan.write_text(rewrite_chunk_cells(plan.read_text(encoding="utf-8"), chunk_id, status=status, blocked=blocked, owner=owner), encoding="utf-8")
+    model, _ = parse_plan(plan, root)
+    graph_path(plan).write_text(render_html(model), encoding="utf-8")
+    return model
+
+
+def serve(root: Path, port: int = 8765, *, started=None) -> None:
+    """A local viewer (127.0.0.1 only): GET /, /<plan>.graph.html, /api/plans, /api/plans/<slug>; POST /api/plans/<slug>/chunks/<id>
+    with {status?, blocked?, owner?} writes the plan file and re-renders. No authentication: it binds to the loopback interface only
+    and edits files the caller already owns."""
+    import json as _json
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
+            self.send_response(code); self.send_header("Content-Type", ctype + "; charset=utf-8"); self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
+
+        def _json(self, code: int, obj) -> None:
+            self._send(code, _json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+        def log_message(self, fmt, *args):  # quiet
+            pass
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            try:
+                if path == "/":
+                    items = "".join(f'<li><a href="/{p.stem}.graph.html">{p.stem}</a></li>' for p in _plans(root))
+                    self._send(200, f"<!doctype html><meta charset=utf-8><title>Plans</title><h1>Plans</h1><ul>{items or '<li>no plans under docs/architecture/</li>'}</ul>".encode(), "text/html")
+                elif path == "/api/plans":
+                    self._json(200, [{"slug": p.stem, "title": parse_plan(p, root)[0]["title"]} for p in _plans(root)])
+                elif path.startswith("/api/plans/"):
+                    self._json(200, parse_plan(_plan_file(root, path[len("/api/plans/"):]), root)[0])
+                elif path.endswith(".graph.html"):
+                    plan = _plan_file(root, path.strip("/")[: -len(".graph.html")])
+                    model, _ = parse_plan(plan, root)
+                    html = render_html(model)
+                    graph_path(plan).write_text(html, encoding="utf-8")
+                    self._send(200, html.encode("utf-8"), "text/html")
+                else:
+                    self._json(404, {"error": "not found"})
+            except KeyError as e:
+                self._json(404, {"error": str(e)})
+
+        def do_POST(self):
+            m = re.fullmatch(r"/api/plans/([^/]+)/chunks/([^/]+)", self.path.split("?")[0])
+            if not m:
+                return self._json(404, {"error": "not found"})
+            try:
+                body = _json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                model = set_status(root, m.group(1), m.group(2), body.get("status"), blocked=body.get("blocked"), owner=body.get("owner"))
+                self._json(200, model)
+            except (KeyError, ValueError) as e:
+                self._json(400, {"error": str(e)})
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    if started is not None:
+        started(httpd)
+    print(f"plan viewer on http://127.0.0.1:{httpd.server_address[1]}/  (Ctrl-C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
 def main(argv: list[str]) -> int:
-    args = [a for a in argv[1:] if not a.startswith("-")]
-    mode = "render" if args and args[0] == "render" else "check"
-    if mode == "render":
+    flags = [a for a in argv[1:] if a.startswith("--")]
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    mode = args[0] if args and args[0] in ("render", "set", "serve", "checks", "check") else "check"
+    if args and args[0] == mode:
         args = args[1:]
     root = (Path(args[0]) if args else Path(".")).resolve()
     if mode == "render":
         for p in render(root):
             print(f"wrote {p.relative_to(root)}")
+        return 0
+    if mode == "set":
+        if len(args) < 4:
+            print("usage: checks set <root> <plan-slug> <chunk-id> <status> [--owner NAME] [--blocked|--unblocked]"); return 2
+        owner = next((f.split("=", 1)[1] for f in flags if f.startswith("--owner=")), None)
+        if owner is None and "--owner" in flags:
+            print("write the owner as --owner=NAME"); return 2
+        blocked = True if "--blocked" in flags else (False if "--unblocked" in flags else None)
+        try:
+            model = set_status(root, args[1], args[2], args[3], blocked=blocked, owner=owner)
+        except (KeyError, ValueError) as e:
+            print(f"error: {e}"); return 1
+        c = next(c for c in model["chunks"] if c["id"] == args[2])
+        print(f"{model['slug']}: {c['id']} -> {c['status']}{' (blocked)' if c['blocked'] else ''}{' owner ' + c['owner'] if c['owner'] else ''}; graph re-rendered")
+        return 0
+    if mode == "serve":
+        port = int(next((f.split("=", 1)[1] for f in flags if f.startswith("--port=")), 8765))
+        serve(root, port)
         return 0
     findings = scan(root)
     for x in findings:

@@ -66,3 +66,10 @@ Rules
   not done, or an owner with two chunks in progress, is a MINOR finding [studio workflow rule 7; fleet].
 - Run `python -m mix_agents.departments.architecture.checks render .` to generate the graph and then
   `python -m mix_agents.departments.architecture.checks .` before finishing; a missing or stale graph is MATERIAL [fleet].
+- Updating statuses later, three equivalent ways, all of which keep the plan file as the single source and re-render the graph:
+  edit the status cell in the Chunks table and run the render command; run
+  `python -m mix_agents.departments.architecture.checks set . plan-<slug> <chunk-id> "<status>" [--owner=NAME] [--blocked|--unblocked]`;
+  or open the graph through `python -m mix_agents.departments.architecture.checks serve .` (127.0.0.1 only) and change the
+  status, owner or blocked flag in the chunk's Update form, which writes the plan and re-renders. A graph opened as a plain file
+  keeps such edits in the browser and offers the updated plan file for download or the equivalent `set` commands; the plan is
+  not changed until one of those is applied [fleet].

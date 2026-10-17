@@ -228,7 +228,8 @@ a sample-ratio mismatch at p < 0.001 blocks SHIP / DO NOT SHIP; charter sections
 (task table: owner, known department, evidence kind, state, done rows cite evidence, acyclic dependencies), `...compliance.checks`
 (axe-core on static pages, licence inventory, applicability sheet), `...architecture.checks` (project breakdowns: layers, sizes,
 acceptance, acyclic dependencies, contracts between layers, a fresh graph; `...architecture.checks render .` writes the
-interactive top-down graph beside the plan). Evidence reports land in `state/local/<name>_evidence/`;
+interactive top-down graph beside the plan; `...architecture.checks set . plan-<slug> <chunk> "<status>"` and
+`...architecture.checks serve .` update chunk statuses from the terminal or from the graph itself). Evidence reports land in `state/local/<name>_evidence/`;
 the bench score for artefact departments is the same required-files check plus the auditor.
 
 Knowledge, licences and what each department still lacks: `docs/<name>-department/PROPOSAL.md`, the checklists under

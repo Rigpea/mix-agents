@@ -331,3 +331,64 @@ def test_architecture_plan_checks_follow_the_studio_board_statuses(tmp_path):
     model, _ = parse_plan(plan, tmp_path)
     assert [(c["status"], c["blocked"]) for c in model["chunks"]] == [("done", False), ("in_progress", False), ("in_progress", False), ("done", False), ("ready", True), ("inbox", False)]
     assert model["statuses"] == ["inbox", "validate", "ready", "in_progress", "review", "done", "parked"]
+
+
+def test_architecture_plan_set_writes_status_and_owner_into_the_table_and_rerenders(tmp_path):
+    from mix_agents.departments.architecture.checks import main, parse_plan, rewrite_chunk_cells, scan, set_status
+    d = tmp_path / "docs" / "architecture"; d.mkdir(parents=True)
+    plan = d / "plan-x.md"
+    src = _breakdown(
+        "| D1 | table | data | - | - | S | alembic upgrade head creates the table |\n"
+        "| B1 | endpoint | backend | D1 | - | M | the contract test gets 201 |\n", "", "| M1 | all | D1, B1 | everything |\n")
+    plan.write_text(src)
+    # columns are added on first use, the rest of the file is untouched
+    model = set_status(tmp_path, "x", "B1", "in progress", owner="ann")
+    text = plan.read_text()
+    assert "| id | chunk | layer | depends on | contracts | size | acceptance | owner | status |" in text
+    assert "| B1 | endpoint | backend | D1 | - | M | the contract test gets 201 | ann | in progress |" in text
+    assert "| D1 | table | data | - | - | S | alembic upgrade head creates the table | - | inbox |" in text or "| D1 | table | data | - | - | S | alembic upgrade head creates the table |  | inbox |" in text
+    assert text.endswith("## Open questions\n- none\n") and "## Milestones" in text
+    assert [(c["id"], c["status"], c["owner"]) for c in model["chunks"]] == [("D1", "inbox", ""), ("B1", "in_progress", "ann")]
+    assert (d / "plan-x.graph.html").exists() and scan(tmp_path) == []
+    # a second update changes only the cell; blocked is a flag on the status cell; aliases are normalised
+    set_status(tmp_path, "plan-x", "B1", "wip", blocked=True)
+    assert "| ann | in progress, blocked |" in plan.read_text()
+    set_status(tmp_path, "plan-x", "D1", "Done")
+    assert parse_plan(plan, tmp_path)[0]["chunks"][0]["status"] == "done"
+    assert main(["checks", "set", str(tmp_path), "plan-x", "B1", "review", "--unblocked", "--owner=bo"]) == 0
+    assert "| bo | review |" in plan.read_text() and scan(tmp_path) == []
+    with pytest.raises(KeyError):
+        set_status(tmp_path, "plan-x", "Z9", "done")
+    with pytest.raises(ValueError):
+        rewrite_chunk_cells(plan.read_text(), "B1", status="flying")
+    assert main(["checks", "set", str(tmp_path), "plan-x", "B1", "flying"]) == 1
+
+
+def test_architecture_plan_serve_accepts_status_updates_from_the_graph(tmp_path):
+    import http.client
+    import json
+    import threading
+    from mix_agents.departments.architecture.checks import serve
+    d = tmp_path / "docs" / "architecture"; d.mkdir(parents=True)
+    (d / "plan-x.md").write_text(_breakdown(
+        "| D1 | table | data | - | - | S | alembic upgrade head creates the table |\n"
+        "| B1 | endpoint | backend | D1 | - | M | the contract test gets 201 |\n"))
+    holder: dict = {}
+    ready = threading.Event()
+    t = threading.Thread(target=serve, args=(tmp_path, 0), kwargs={"started": lambda s: (holder.update(server=s), ready.set())}, daemon=True)
+    t.start(); assert ready.wait(5)
+    port = holder["server"].server_address[1]
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/api/plans"); r = conn.getresponse(); assert r.status == 200 and json.loads(r.read())[0]["slug"] == "plan-x"
+        conn.request("GET", "/plan-x.graph.html"); r = conn.getresponse(); body = r.read().decode()
+        assert r.status == 200 and "plan-hash" in body and (d / "plan-x.graph.html").exists()
+        conn.request("POST", "/api/plans/plan-x/chunks/B1", body=json.dumps({"status": "in progress", "owner": "ann", "blocked": False}), headers={"Content-Type": "application/json"})
+        r = conn.getresponse(); model = json.loads(r.read())
+        assert r.status == 200 and [c["status"] for c in model["chunks"]] == ["inbox", "in_progress"] and model["chunks"][1]["owner"] == "ann"
+        assert "| ann | in progress |" in (d / "plan-x.md").read_text()
+        conn.request("POST", "/api/plans/plan-x/chunks/Z9", body=json.dumps({"status": "done"}), headers={"Content-Type": "application/json"})
+        r = conn.getresponse(); assert r.status == 400 and "Z9" in json.loads(r.read())["error"]
+        conn.request("GET", "/api/plans/../etc"); r = conn.getresponse(); assert r.status == 404; r.read()
+    finally:
+        holder["server"].shutdown()

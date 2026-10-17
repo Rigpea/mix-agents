@@ -139,6 +139,23 @@ Required headings for `docs/architecture/plan-*.md` are Goal, Shape, Chunks, Con
 artefact collector now applies only the most specific heading pattern to a file, so the C4 rule (`docs/architecture/*.md`:
 Context, Containers) no longer fires on breakdowns.
 
+### Updating statuses on the graph
+
+The plan file is the single source; the graph is always rendered from it. Three ways to change a chunk's status, owner or blocked
+flag, all ending in the same file and a fresh graph:
+
+| Way | How | When |
+|---|---|---|
+| Edit the table | change the status cell in `docs/architecture/plan-<slug>.md`, run `... checks render .` | the builder or a reviewer in the repository |
+| `set` command | `python -m mix_agents.departments.architecture.checks set . plan-<slug> <chunk> "<status>" [--owner=NAME] [--blocked\|--unblocked]` (aliases such as todo, wip, in review, completed, on hold are normalised) | scripts, the fleet, a quick terminal update |
+| On the graph | `python -m mix_agents.departments.architecture.checks serve .` (binds 127.0.0.1:8765, no authentication, edits only files under the given root), open `http://127.0.0.1:8765/plan-<slug>.graph.html`, use the Update form in a chunk's panel; the server rewrites the plan's cells and re-renders | the owner and a partner working from the graph |
+
+A graph opened as a plain file (`file://`) cannot write to disk: its Update form keeps the changes in that browser, shows them on the
+graph, and offers "Download updated plan" (the plan text with the changed cells, to save over the plan file) or "Copy as commands"
+(the equivalent `set` commands). Those edits are keyed to the graph's plan hash, so they vanish once a newer graph is rendered. The
+cell rewriting is the same in Python (`rewrite_chunk_cells`) and in the viewer: only the status and owner cells of the named row
+change, the two columns are appended when the table lacks them, everything else is kept byte for byte.
+
 ### Measurement
 
 Second benchmark task `config/bench_tasks/arch_plan_saved_searches.yaml` (category `architecture`, scoring `artifact`, 12 rounds /
@@ -148,7 +165,12 @@ Not yet run live.
 
 ### Status
 
-2026-10-16: built, tests added (`tests/test_yaml_departments.py`: rule coverage, render and staleness, silence without a plan, studio-board statuses;
+2026-10-16: built, tests added (`tests/test_yaml_departments.py`: rule coverage, render and staleness, silence without a plan, studio-board statuses, the set command and the serve endpoint;
 `tests/test_common_departments.py`: most-specific heading pattern), suite green. Deliberately not done: no owners, states or dates in
-the breakdown (delivery's plan carries them), no GitHub issue creation (the vendored skills do that; the fleet's tasks live in its
-own state), no Gantt (sizes are weights, not days).
+the breakdown beyond owner and status (delivery's plan carries dates and evidence), no GitHub issue creation (the vendored skills do
+that; the fleet's tasks live in its own state), no Gantt (sizes are weights, not days), no sync with the GitHub Project board (the
+status vocabulary matches it so a later sync is a mapping, not a redesign).
+
+Working rule (owner, 2026-10-16): every change to this extension is recorded in the department itself (this proposal, the
+`breakdown.md` checklist, the role prompts in `department.yaml`, the tests) in the same commit, so a future task can reproduce the
+behaviour from the pack alone.
