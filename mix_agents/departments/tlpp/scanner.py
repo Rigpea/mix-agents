@@ -155,7 +155,7 @@ class Client:
         return self._request("POST", f"/api/v1/scans/{scan_id}/starts", {"confirmed": True, "owner_override": False}, mutate=True, if_match=self._revision(scan_id), timeout=300)
 
     def cancel(self, scan_id: str) -> dict:
-        return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {"confirmed": True}, mutate=True, if_match=self._revision(scan_id))
+        return self._request("POST", f"/api/v1/scans/{scan_id}/cancellations", {}, mutate=True, if_match=self._revision(scan_id))   # EmptyCommand
 
     def get(self, scan_id: str) -> dict:
         return self._request("GET", f"/api/v1/scans/{scan_id}")
