@@ -110,10 +110,10 @@ def test_scanner_runs_one_scan_under_the_caps_and_exports_it(tmp_path, stub):
     log: list[str] = []
     out = scanner.run(tmp_path, seed="flaky tests in CI", platforms=["hackernews", "stackexchange"], people=5000, slug=None, wait_seconds=30,
                       client=scanner.Client(stub.base), caps=CAPS, ledger=ledger, now=now, poll_seconds=0.01, log=log.append)
-    assert out["status"] == "COMPLETED" and out["export"] == tmp_path / "docs" / "tlpp" / "scans" / "flaky-tests-in-ci-2026-10-16" / "export.json"
+    assert out["status"] == "COMPLETED" and out["export"] == tmp_path / "docs" / "tlpp" / "scans" / "20261016T000000Z-flaky-tests-in-ci" / "export.json"
     folder = out["export"].parent
     assert sorted(p.name for p in folder.iterdir()) == ["export.json", "market.html", "needs.csv", "needs.json", "people.csv", "people.json", "personas.csv", "personas.json"]
-    assert "flaky-tests-in-ci-2026-10-16" in (tmp_path / "docs" / "tlpp" / "scans" / "index.md").read_text() and (tmp_path / "docs" / "tlpp" / "README.md").exists()
+    assert "| 20261016T000000Z | [20261016T000000Z-flaky-tests-in-ci]" in (tmp_path / "docs" / "tlpp" / "scans" / "index.md").read_text() and (tmp_path / "docs" / "tlpp" / "README.md").exists()
     market = (folder / "market.html").read_text()
     assert "<script src=" not in market and "https://" not in market and '"handle": "hackernews:news.ycombinator.com:alice"' in market and "export-hash" in market
     assert (folder / "needs.csv").read_text().splitlines()[0] == "statement,kano,population,importance,satisfaction,kano_reason,rationale,person_ids"
@@ -121,7 +121,7 @@ def test_scanner_runs_one_scan_under_the_caps_and_exports_it(tmp_path, stub):
     create = next(b for m, p, b in stub.calls if m == "POST" and p == "/api/v1/scans")
     assert create["people_target"] == 50 and create["posts_cap"] == 150 and create["time_cap_seconds"] == 600 and create["api_call_cap"] == 100 and create["cost_cap_usd"] == "3"
     export = json.loads(out["export"].read_text())
-    assert export["counts"] == {"people": 2, "personas": 1, "needs": 1, "needs_by_kano": {"PERFORMANCE": 1}}
+    assert export["counts"] == {"people": 2, "personas": 1, "needs": 1, "needs_by_kano": {"PERFORMANCE": 1}} and export["key"] == "20261016T000000Z"
     assert export["scan"]["limits"]["people_target"] == 50 and export["caps"] == CAPS and export["report"]["judge"] == {"batches": 1, "accepted": 1}
     assert [r["event"] for r in scanner.read_ledger(ledger)] == ["created", "started", "exported"]
     # the weekly cap now refuses a second run before anything is created
@@ -260,5 +260,6 @@ def test_department_pack_loads_with_caps_and_the_checks_tool():
     d = load_department("tlpp")
     spec = load_spec(Path(scanner.HERE))
     assert d.evidence == "artifact:tlpp" and spec["limits"]["max_scans_per_week"] == 1 and spec["limits"]["platforms"] == ["hackernews", "stackexchange"]
+    assert spec["limits"]["max_time_seconds_per_scan"] <= 7200 and spec["limits"]["max_people_per_scan"] >= spec["limits"]["max_posts_per_scan"] // 3
     assert spec["tools"][0]["argv"][-2].endswith("tlpp.checks") and "pyramid" in d.prompt("codex_builder").lower()
     assert scanner.limits() == spec["limits"]
