@@ -333,3 +333,7 @@ def test_scanner_resumes_a_quarantined_cluster_and_stops_on_a_judge_quarantine(t
     assert not any(m == "POST" and p.endswith("/resumptions") for m, p, _ in stub.calls[before:])
     assert any("owner reviews" in line for line in log) and scanner.read_ledger(ledger2)[-1]["event"] == "quarantined"
     assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap"}) and scanner.resumable({"status": "PARTIAL", "failure_code": "scan_state"})
+    # a time-capped job at cluster or needs resumes once (TLPP objective 38), never twice and never at an earlier phase
+    assert scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "cluster", "limits": {}})
+    assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "needs", "limits": {"time_allowance_extended": True}})
+    assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "judge", "limits": {}})

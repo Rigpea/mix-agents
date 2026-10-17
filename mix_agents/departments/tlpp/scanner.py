@@ -52,6 +52,9 @@ RESUMABLE_QUARANTINE = ("invalid_cluster", "invalid_synthesis", "judge_rejected"
 def resumable(scan: dict) -> bool:
     status, code = scan.get("status"), scan.get("failure_code")
     if status == "PARTIAL":
+        if code == "scan_time_cap":
+            # TLPP objective 38 (2026-10-17): an explicit resume at cluster or needs extends the time allowance once
+            return scan.get("phase") in ("cluster", "needs") and not (scan.get("limits") or {}).get("time_allowance_extended")
         return code not in NOT_RESUMABLE_PARTIAL
     if status == "QUARANTINED":
         return code in RESUMABLE_QUARANTINE
