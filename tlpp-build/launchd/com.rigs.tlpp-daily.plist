@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Daily TLPP scan at 03:00 local time (owner, 2026-10-17). Install once:
+         cp tlpp-build/launchd/com.rigs.tlpp-daily.plist ~/Library/LaunchAgents/
+         launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rigs.tlpp-daily.plist
+       Run it now:   launchctl kickstart gui/$(id -u)/com.rigs.tlpp-daily
+       Remove:       launchctl bootout gui/$(id -u)/com.rigs.tlpp-daily
+       A run missed while the Mac sleeps fires on the next wake; to wake the Mac for it:
+         sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00 -->
+  <key>Label</key><string>com.rigs.tlpp-daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>/Users/rigs/Desktop/mix-agents/scripts/tlpp_daily.sh</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/rigs/Desktop/mix-agents</string>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>StandardOutPath</key><string>/Users/rigs/Desktop/mix-agents/state/local/tlpp_daily.launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/rigs/Desktop/mix-agents/state/local/tlpp_daily.launchd.log</string>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>
