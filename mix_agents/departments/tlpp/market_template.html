@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="export-hash" content="__EXPORT_HASH__">
+<meta name="generator" content="mix_agents.departments.tlpp.scanner render">
+<title>Market view</title>
+<style>
+  :root { --ink: #1b1d1f; --muted: #6b7075; --faint: #a3a8ad; --line: #e3e5e8; --paper: #f6f7f8; --panel: #fff; --accent: #2f6fb3;
+          --must: #d0485a; --perf: #2f9a68; --delight: #8a63c9; --unset: #9aa0a6; --hn: #e07b2b; --se: #3b6fd1; --reddit: #c9442e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { padding: 16px 24px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 4px; font-size: 18px; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 10px; font-size: 13px; }
+  .stats b { font-size: 18px; font-weight: 650; display: block; }
+  .stats span { color: var(--muted); }
+  nav { display: flex; gap: 2px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  nav button { font: inherit; font-size: 13px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; color: var(--muted); }
+  nav button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+  main { padding: 18px 24px 40px; max-width: 1400px; }
+  section { display: none; }
+  section.on { display: block; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+  .bar input[type=search], .bar select { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .bar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .caption { color: var(--muted); font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; background: #fafafa; }
+  th.sorted::after { content: " ↓"; }
+  tr:last-child td { border-bottom: 0; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: #f6f8fb; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 600; }
+  .bar-cell { position: relative; min-width: 120px; }
+  .bar-cell i { position: absolute; left: 0; top: 6px; bottom: 6px; background: #dbe6f5; border-radius: 3px; z-index: 0; }
+  .bar-cell span { position: relative; z-index: 1; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .card .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  .quote { border-left: 3px solid var(--line); padding: 4px 10px; margin: 6px 0; color: #333; }
+  .quote .who { color: var(--muted); font-size: 12px; }
+  .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+  .chart svg { width: 100%; height: 360px; display: block; }
+  .chart .axis { font-size: 11px; fill: var(--muted); }
+  .chart .quad { font-size: 11px; fill: var(--faint); }
+  .chart circle { cursor: pointer; opacity: .85; }
+  .chart circle:hover { opacity: 1; stroke: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  details { margin: 8px 0; }
+  summary { cursor: pointer; }
+  .omit li { margin-bottom: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Market view</h1>
+  <div class="sub" id="sub"></div>
+  <div class="stats" id="stats"></div>
+</header>
+<nav id="nav">
+  <button data-tab="market" class="on">Market map</button>
+  <button data-tab="needs">Needs</button>
+  <button data-tab="personas">Personas</button>
+  <button data-tab="people">People</button>
+  <button data-tab="scan">Scan record</button>
+</nav>
+<main>
+  <section id="market" class="on">
+    <div class="caption" style="margin-bottom:8px">Importance and satisfaction are estimated from online text by the engine, only where the text supported a score; needs without a score are listed by population. No real ratings exist until interviews are done.</div>
+    <div class="chart" id="chart"></div>
+    <div class="two">
+      <div><h3 style="margin:0 0 6px">Largest needs</h3><div id="top-needs"></div></div>
+      <div><h3 style="margin:0 0 6px">Largest personas</h3><div id="top-personas"></div></div>
+    </div>
+  </section>
+  <section id="needs">
+    <div class="bar"><input id="needs-q" type="search" placeholder="find a need"> <label>Kano <select id="needs-kano"><option value="">all</option></select></label> <span class="caption" id="needs-count"></span></div>
+    <div id="needs-table"></div>
+  </section>
+  <section id="personas">
+    <div class="bar"><input id="personas-q" type="search" placeholder="find a persona or need"> <label><input type="checkbox" id="personas-multi"> only composites of two or more people</label> <span class="caption" id="personas-count"></span></div>
+    <div class="grid" id="personas-grid"></div>
+  </section>
+  <section id="people">
+    <div class="bar"><input id="people-q" type="search" placeholder="find a quote, handle or need"> <label>Platform <select id="people-platform"><option value="">all</option></select></label> <span class="caption" id="people-count"></span></div>
+    <div id="people-list"></div>
+  </section>
+  <section id="scan"><div id="scan-record"></div></section>
+</main>
+<script>
+const EXPORT = /*__EXPORT_JSON__*/null;
+(function () {
+  if (!EXPORT) { document.getElementById('title').textContent = 'No export data'; return; }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const sc = EXPORT.scan || {}, rep = EXPORT.report || {}, counts = EXPORT.counts || {};
+  const people = EXPORT.people || [], personas = EXPORT.personas || [], needs = EXPORT.needs || [];
+  const byPerson = Object.fromEntries(people.map(p => [p.id, p]));
+  const KANO = { MUST_HAVE: ['Must-have', 'var(--must)'], PERFORMANCE: ['Performance', 'var(--perf)'], DELIGHTER: ['Delighter', 'var(--delight)'] };
+  const kanoPill = k => { const [l, c] = KANO[k] || [k || 'unset', 'var(--unset)']; return `<span class="pill" style="background:${c}">${esc(l)}</span>`; };
+  const platColor = p => ({ hackernews: 'var(--hn)', stackexchange: 'var(--se)', reddit: 'var(--reddit)' })[p] || 'var(--unset)';
+  const pop = n => (n.person_ids || []).length;
+  const score = (n, key) => { const s = (n.signals || []).find(s => s[key] !== null && s[key] !== undefined); return s ? Number(s[key]) : null; };
+
+  document.getElementById('title').textContent = `Market view: ${sc.seed || 'seedless scan'}`;
+  document.title = `Market view · ${sc.seed || 'seedless'}`;
+  document.getElementById('sub').textContent = `${(sc.platforms || []).join(', ')} · ${String(sc.created_at || '').slice(0, 10)} · status ${sc.status || ''} · exported ${String(EXPORT.exported_at || '').slice(0, 10)}`;
+  const rated = needs.filter(n => score(n, 'importance') !== null && score(n, 'satisfaction') !== null);
+  document.getElementById('stats').innerHTML = [
+    [people.length, 'people found'], [rep.distinct_people ?? people.length, 'distinct people'], [personas.length, 'composite personas'],
+    [personas.filter(p => pop(p) >= 2).length, 'personas of 2+ people'], [needs.length, 'needs'], [rated.length, 'needs with scores'],
+    [Object.entries(rep.source_counts || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '–', 'posts by source'],
+  ].map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+
+  // ---- tabs -------------------------------------------------------------------------------------------------------------
+  document.getElementById('nav').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+  });
+  function go(tab, q) { document.querySelector(`nav button[data-tab="${tab}"]`).click(); if (q !== undefined) { const i = document.getElementById(`${tab}-q`); i.value = q; i.dispatchEvent(new Event('input')); } window.scrollTo(0, 0); }
+
+  // ---- market map: importance vs satisfaction for scored needs, dot size by population --------------------------------------
+  function chart() {
+    const el = document.getElementById('chart');
+    if (!rated.length) { el.innerHTML = '<div class="caption">No need carries both an importance and a satisfaction estimate yet; the chart appears once the text supports scores or interviews provide ratings.</div>'; return; }
+    const W = 900, H = 360, L = 50, R = 20, T = 20, B = 40;
+    const maxI = Math.max(10, ...rated.map(n => score(n, 'importance'))), maxS = Math.max(10, ...rated.map(n => score(n, 'satisfaction')));
+    const x = v => L + (v / maxS) * (W - L - R), y = v => T + (1 - v / maxI) * (H - T - B);
+    const maxPop = Math.max(1, ...rated.map(pop));
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<rect x="${L}" y="${T}" width="${(W - L - R) / 2}" height="${(H - T - B) / 2}" fill="#eef6f0"/>`;
+    svg += `<line x1="${L}" y1="${y(0)}" x2="${W - R}" y2="${y(0)}" stroke="#ccc"/><line x1="${x(0)}" y1="${T}" x2="${x(0)}" y2="${H - B}" stroke="#ccc"/>`;
+    svg += `<line x1="${x(maxS / 2)}" y1="${T}" x2="${x(maxS / 2)}" y2="${H - B}" stroke="#e3e5e8" stroke-dasharray="3 4"/><line x1="${L}" y1="${y(maxI / 2)}" x2="${W - R}" y2="${y(maxI / 2)}" stroke="#e3e5e8" stroke-dasharray="3 4"/>`;
+    svg += `<text class="axis" x="${W / 2}" y="${H - 8}" text-anchor="middle">satisfaction with today's solutions (estimated, 0–${maxS})</text>`;
+    svg += `<text class="axis" transform="translate(14,${H / 2}) rotate(-90)" text-anchor="middle">importance (estimated, 0–${maxI})</text>`;
+    svg += `<text class="quad" x="${L + 6}" y="${T + 14}">opportunity: important, poorly served</text><text class="quad" x="${W - R - 6}" y="${T + 14}" text-anchor="end">competitive: important, well served</text>`;
+    rated.forEach((n, i) => {
+      const r = 5 + 14 * Math.sqrt(pop(n) / maxPop);
+      const c = (KANO[n.kano] || [0, 'var(--unset)'])[1];
+      svg += `<circle cx="${x(score(n, 'satisfaction'))}" cy="${y(score(n, 'importance'))}" r="${r}" fill="${c}" data-i="${i}"><title>${esc(n.statement)} · ${pop(n)} people · importance ${score(n, 'importance')} · satisfaction ${score(n, 'satisfaction')}</title></circle>`;
+    });
+    svg += '</svg>';
+    el.innerHTML = `<div class="legend"><span><span class="dot" style="background:var(--must)"></span>must-have</span><span><span class="dot" style="background:var(--perf)"></span>performance</span><span><span class="dot" style="background:var(--delight)"></span>delighter</span><span>dot size = people behind the need</span></div>` + svg;
+    el.querySelectorAll('circle').forEach(c => c.addEventListener('click', () => go('needs', rated[Number(c.dataset.i)].statement.slice(0, 40))));
+  }
+  chart();
+  const topNeeds = [...needs].sort((a, b) => pop(b) - pop(a)).slice(0, 12);
+  document.getElementById('top-needs').innerHTML = table(['need', 'kano', 'people'], topNeeds.map(n => [esc(n.statement), kanoPill(n.kano), bar(pop(n), Math.max(1, pop(topNeeds[0])))]), i => go('needs', topNeeds[i].statement.slice(0, 40)));
+  const topPersonas = [...personas].sort((a, b) => pop(b) - pop(a)).slice(0, 12);
+  document.getElementById('top-personas').innerHTML = table(['persona', 'people', 'top need'], topPersonas.map(p => [esc(p.label), bar(pop(p), Math.max(1, pop(topPersonas[0]))), esc(((p.needs || [])[0] || {}).statement || '')]), i => go('personas', topPersonas[i].label.slice(0, 40)));
+
+  function bar(v, max) { return `<div class="bar-cell"><i style="width:${Math.round(100 * v / max)}%"></i><span>${v}</span></div>`; }
+  function table(cols, rows, onClick) {
+    const id = 't' + Math.random().toString(36).slice(2, 8);
+    setTimeout(() => { if (onClick) document.querySelectorAll(`#${id} tr.row`).forEach((tr, i) => tr.addEventListener('click', () => onClick(i))); });
+    return `<table id="${id}"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="row">${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="caption">nothing</td></tr>`}</tbody></table>`;
+  }
+
+  // ---- needs ------------------------------------------------------------------------------------------------------------
+  const kanoSel = document.getElementById('needs-kano');
+  Object.keys(counts.needs_by_kano || {}).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = `${(KANO[k] || [k])[0]} · ${counts.needs_by_kano[k]}`; kanoSel.append(o); });
+  let needsSort = 'people';
+  function renderNeeds() {
+    const q = document.getElementById('needs-q').value.trim().toLowerCase(), k = kanoSel.value;
+    let rows = needs.filter(n => (!k || n.kano === k) && (!q || `${n.statement} ${n.kano_reason || ''} ${n.rationale || ''}`.toLowerCase().includes(q)));
+    const key = { people: n => -pop(n), importance: n => -(score(n, 'importance') ?? -1), satisfaction: n => (score(n, 'satisfaction') ?? 99), need: n => n.statement.toLowerCase() }[needsSort];
+    rows = rows.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0));
+    document.getElementById('needs-count').textContent = `${rows.length} of ${needs.length}`;
+    const maxPop = Math.max(1, ...rows.map(pop));
+    document.getElementById('needs-table').innerHTML = `<table><thead><tr>${['need', 'kano', 'people', 'importance', 'satisfaction', 'why this class'].map(c => `<th data-sort="${c}" class="${needsSort === c ? 'sorted' : ''}">${c}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(n => `<tr class="row" data-need="${esc(n.statement)}"><td>${esc(n.statement)}</td><td>${kanoPill(n.kano)}</td><td>${bar(pop(n), maxPop)}</td><td>${score(n, 'importance') ?? '<span class="caption">no score</span>'}</td><td>${score(n, 'satisfaction') ?? '<span class="caption">no score</span>'}</td><td class="caption">${esc(n.kano_reason || n.rationale || '')}</td></tr>`).join('') + '</tbody></table>';
+    document.querySelectorAll('#needs-table th').forEach(th => th.addEventListener('click', () => { needsSort = th.dataset.sort === 'why this class' ? needsSort : th.dataset.sort; renderNeeds(); }));
+    document.querySelectorAll('#needs-table tr.row').forEach(tr => tr.addEventListener('click', () => go('people', tr.dataset.need.slice(0, 40))));
+  }
+  document.getElementById('needs-q').addEventListener('input', renderNeeds); kanoSel.addEventListener('change', renderNeeds); renderNeeds();
+
+  // ---- personas ---------------------------------------------------------------------------------------------------------
+  function renderPersonas() {
+    const q = document.getElementById('personas-q').value.trim().toLowerCase(), multi = document.getElementById('personas-multi').checked;
+    const rows = [...personas].sort((a, b) => pop(b) - pop(a)).filter(p => (!multi || pop(p) >= 2) && (!q || `${p.label} ${(p.needs || []).map(n => n.statement).join(' ')} ${(p.attributes || []).map(a => a.value).join(' ')}`.toLowerCase().includes(q)));
+    document.getElementById('personas-count').textContent = `${rows.length} of ${personas.length} · ${personas.filter(p => pop(p) === 1).length} single-person composites`;
+    document.getElementById('personas-grid').innerHTML = rows.map(p => `<div class="card"><h3>${esc(p.label)}</h3><div class="meta">${pop(p)} ${pop(p) === 1 ? 'person' : 'people'}${p.context ? ' · ' + esc(p.context) : ''}${p.role ? ' · ' + esc(p.role) : ''} · grounding not yet scored</div>
+      <ul>${(p.needs || []).slice(0, 6).map(n => `<li>${esc(n.statement)} <span class="caption">(${n.population ?? ''})</span></li>`).join('')}</ul>
+      ${(p.attributes || []).length ? `<details><summary class="caption">${(p.attributes || []).length} attributes</summary><ul>${(p.attributes || []).map(a => `<li><span class="caption">${esc(a.dimension)} · ${esc(a.key)}:</span> ${esc(a.value)}</li>`).join('')}</ul></details>` : ''}
+      <details><summary class="caption">people and reason</summary><div class="caption">${(p.person_ids || []).map(id => byPerson[id] ? esc(byPerson[id].handle) : esc(id)).join(', ')}</div><div class="caption" style="margin-top:4px">${esc(p.reason || '')}</div></details></div>`).join('') || '<div class="caption">nothing</div>';
+  }
+  document.getElementById('personas-q').addEventListener('input', renderPersonas); document.getElementById('personas-multi').addEventListener('change', renderPersonas); renderPersonas();
+
+  // ---- people -----------------------------------------------------------------------------------------------------------
+  const platSel = document.getElementById('people-platform');
+  [...new Set(people.map(p => p.platform))].sort().forEach(pl => { const o = document.createElement('option'); o.value = pl; o.textContent = `${pl} · ${people.filter(p => p.platform === pl).length}`; platSel.append(o); });
+  function renderPeople() {
+    const q = document.getElementById('people-q').value.trim().toLowerCase(), pl = platSel.value;
+    const rows = people.filter(p => (!pl || p.platform === pl) && (!q || `${p.handle} ${(p.quotes || []).join(' ')} ${(p.needs || []).map(n => typeof n === 'string' ? n : n.statement).join(' ')}`.toLowerCase().includes(q)));
+    document.getElementById('people-count').textContent = `${rows.length} of ${people.length}`;
+    document.getElementById('people-list').innerHTML = rows.slice(0, 300).map(p => `<div class="card" style="margin-bottom:10px"><h3><span class="dot" style="background:${platColor(p.platform)}"></span>${esc(p.handle)}</h3><div class="meta">${esc(p.platform)}${p.role ? ' · ' + esc(p.role) : ''}${(p.needs || []).length ? ' · needs: ' + (p.needs || []).map(n => esc(typeof n === 'string' ? n : n.statement)).join('; ') : ''}</div>
+      ${(p.quotes || []).map(qt => `<div class="quote">“${esc(qt)}”<div class="who">${esc(p.handle)} · ${esc(p.platform)}</div></div>`).join('')}
+      ${(p.attributes || []).length ? `<details><summary class="caption">${(p.attributes || []).length} attributes</summary><ul>${(p.attributes || []).map(a => `<li><span class="caption">${esc(a.dimension)} · ${esc(a.key)}:</span> ${esc(a.value)}</li>`).join('')}</ul></details>` : ''}</div>`).join('') + (rows.length > 300 ? `<div class="caption">showing 300 of ${rows.length}; narrow the search</div>` : '') || '<div class="caption">nothing</div>';
+  }
+  document.getElementById('people-q').addEventListener('input', renderPeople); platSel.addEventListener('change', renderPeople); renderPeople();
+
+  // ---- scan record ---------------------------------------------------------------------------------------------------------
+  const caps = EXPORT.caps || {}, lim = sc.limits || {};
+  const capRows = [['people', caps.max_people_per_scan, lim.people_target], ['posts', caps.max_posts_per_scan, lim.posts_cap], ['cost (USD)', caps.max_cost_usd_per_scan, lim.cost_cap_usd], ['time (s)', caps.max_time_seconds_per_scan, lim.time_cap_seconds], ['API calls', caps.max_api_calls_per_scan, lim.api_call_cap], ['platforms', (caps.platforms || []).join(', '), (sc.platforms || []).join(', ')]];
+  const queries = ((sc.plan || {}).queries || []);
+  document.getElementById('scan-record').innerHTML = `
+    <div class="two">
+      <div><h3 style="margin:0 0 6px">Caps</h3>${table(['cap', 'department', 'this scan'], capRows.map(r => r.map(esc)))}
+        <h3 style="margin:14px 0 6px">Run</h3>${table(['metric', 'value'], [['scan id', esc(sc.id)], ['status · phase', `${esc(sc.status)} · ${esc(sc.phase)}`], ['weekly window', esc(sc.weekly_window)], ['owner override', esc(sc.owner_override ? 'yes: ' + (sc.override_reason || '') : 'no')], ['elapsed', `${Math.round((sc.elapsed_ms || 0) / 60000)} min`], ['cost', `$${esc(sc.cost_usd)}`], ['API calls', esc(sc.api_calls)], ['judge batches accepted', `${(rep.judge || {}).accepted ?? ''} of ${(rep.judge || {}).batches ?? ''}`], ['reasoning route', esc(JSON.stringify((rep.routes || {}).reasoning || {}))], ['extraction route', esc(JSON.stringify((rep.routes || {}).extraction || {}))]])}</div>
+      <div><h3 style="margin:0 0 6px">Planned queries</h3>${table(['source', 'query', 'why'], queries.map(q => [`${esc(q.platform)}<br><span class="caption">${esc(q.community || '')}</span>`, `<code>${esc(q.query)}</code>`, `<span class="caption">${esc(q.reason || '')}</span>`]))}
+        <h3 style="margin:14px 0 6px">Omissions and stop reasons</h3><ul class="omit">${(rep.omissions || []).map(o => `<li class="caption">${esc(o)}</li>`).join('') || '<li class="caption">none</li>'}</ul></div>
+    </div>`;
+})();
+</script>
+</body>
+</html>

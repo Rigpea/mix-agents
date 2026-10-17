@@ -57,6 +57,27 @@ the export file, and the checks verify the report against it.
 First real export (2026-10-16): the applied scan of 2026-10-11 ("flaky tests in CI", Hacker News + Stack Overflow) exported to
 `~/Desktop/TLPP/docs/tlpp/scan-flaky-tests-in-ci-2026-10-11.json` (126 people, 87 personas, 108 needs) through the tool.
 
+## 3b. Where findings live, how they read, what may leave (owner, 2026-10-16: "make sure that the way it shows us the findings is organized well and gives us a clear understanding of the market, and if we want to export the data has proper guidelines to do so and has proper places to store personas, needs, etc.")
+
+One folder per scan, `docs/tlpp/scans/<slug>/`, written by the scanner tool: `export.json` (everything the engine returned),
+`people.json`, `personas.json`, `needs.json` (one place per kind) with CSV twins for spreadsheets, `market.html` (a self-contained
+interactive market view: an importance-versus-satisfaction map for the needs that carry scores with dot size by population, the
+largest needs and personas, a sortable needs table with Kano filter, persona cards, a people browser with every quote and its handle,
+and the scan record with caps, queries and omissions) and `report.md` (the written findings). `docs/tlpp/scans/index.md` lists every
+scan; `docs/tlpp/README.md` is generated from `checklists/data_export.md` and states the layout and the export guidelines. Candidate
+products live under `docs/tlpp/products/<slug>/` (steps 1 to 7). The application's pool stays the system of record across scans.
+
+The report reads market first: Summary (who, where, the largest need clusters, the opportunities, how much to trust it), Market map,
+Underserved needs (the shortlist and a pick recommendation ending `Decision: owner`), Personas, Evidence, then the Scan record
+(queries, Limits, Numbers, Omissions) and Open questions. `scan_report.md` carries the rules; the checks verify Numbers, Evidence and
+Underserved needs against the export and require a fresh `market.html` (its meta hash must match the export).
+
+Export guidelines (`checklists/data_export.md`, also the generated README): handles not names; quotes keep their handle, platform and,
+where known, URL, date and licence (Stack Exchange CC BY-SA attribution and share-alike; Hacker News attribution to handle and thread;
+Reddit out until its disposal rule is settled); quotes not corpora; estimates stay labelled; 180-day retention mirrored in the scan
+folders and erasures mirrored by re-rendering; what may go outside the two partners; JSON canonical, CSV twins, offline HTML; never
+credentials, raw pages, the database or anything from the book.
+
 ## 4. What proves a TLPP task done (evidence the harness collects)
 
 Artefact rules: at least one `docs/tlpp/*.md`; required headings per document (scan report: Seed and sources, Limits, Numbers,
@@ -67,7 +88,8 @@ The tool `python -m mix_agents.departments.tlpp.checks .`:
 
 | Rule | Fires when | Severity |
 |---|---|---|
-| TLPP-NO-EXPORT / -EXPORT-INVALID | a scan report has no export beside it, or the export is not JSON | material |
+| TLPP-NO-EXPORT / -EXPORT-INVALID | a scan report has no export.json in its folder, or the export is not JSON | material |
+| TLPP-MARKET-MISSING / -MARKET-STALE / -SPLIT-MISSING | market.html missing or generated from an older export; split files missing | material / material / minor |
 | TLPP-CAP-EXCEEDED | the exported scan ran above a department cap or on a platform outside the list | material |
 | TLPP-NUMBER-MISMATCH / -NUMBERS-MISSING | the Numbers table disagrees with the export, or lacks people / personas / needs | material |
 | TLPP-QUOTE-NOT-IN-EXPORT / -QUOTE-UNATTRIBUTED / -NO-EVIDENCE | a quoted sentence is not one the export holds, is not attributed to its handle, or there are no quotes | material |

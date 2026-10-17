@@ -4,14 +4,14 @@ The product-market fit pyramid has the market below (target customer, underserve
 feature set, user experience). Every layer is a hypothesis with evidence and a status; a later layer never runs before the earlier
 one has evidence; when a test breaks a layer, work goes back to that layer, not to the start. Problem space (steps 1-3, the
 customer's world) comes before solution space (steps 4-7, ours); a feature written where a need belongs is a MATERIAL finding.
-Documents live under `docs/tlpp/<product>/` with the file names below; each has the listed `##` sections in order [fleet].
+Documents live under `docs/tlpp/products/<product>/` with the file names below; each has the listed `##` sections in order [fleet].
 
 ### 1-target-customer.md
 - `## Hypothesis`: who the customer is, written fast as a best guess, with a status (guess, interviewing, supported, refuted,
   replaced) and a confidence; user versus buyer named when they differ.
 - `## Segments`: the four dimensions (demographic or firmographic; psychographic; behavioural; needs-based), the adoption segment
   (innovators, early adopters, early majority, late majority, laggards, in our own words) and which segment goes first and why.
-- `## Persona`: one composite from the pool (`docs/tlpp/scan-*.json` or the TLPP pool) with its grounding score and the real people
+- `## Persona`: one composite from the pool (`docs/tlpp/scans/<slug>/personas.json` or the TLPP pool) with its grounding score and the real people
   behind it; a persona under the grounding threshold (60) is labelled "not yet grounded" and cannot carry a later step alone.
 - `## Screener`: the questions that admit or exclude a candidate for interviews and tests, each tied to a segment dimension.
 - `## Evidence`: observed respondents versus expected segment; a mismatch spawns a new candidate rather than being ignored.

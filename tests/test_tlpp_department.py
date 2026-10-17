@@ -110,7 +110,14 @@ def test_scanner_runs_one_scan_under_the_caps_and_exports_it(tmp_path, stub):
     log: list[str] = []
     out = scanner.run(tmp_path, seed="flaky tests in CI", platforms=["hackernews", "stackexchange"], people=5000, slug=None, wait_seconds=30,
                       client=scanner.Client(stub.base), caps=CAPS, ledger=ledger, now=now, poll_seconds=0.01, log=log.append)
-    assert out["status"] == "COMPLETED" and out["export"] == tmp_path / "docs" / "tlpp" / "scan-flaky-tests-in-ci-2026-10-16.json"
+    assert out["status"] == "COMPLETED" and out["export"] == tmp_path / "docs" / "tlpp" / "scans" / "flaky-tests-in-ci-2026-10-16" / "export.json"
+    folder = out["export"].parent
+    assert sorted(p.name for p in folder.iterdir()) == ["export.json", "market.html", "needs.csv", "needs.json", "people.csv", "people.json", "personas.csv", "personas.json"]
+    assert "flaky-tests-in-ci-2026-10-16" in (tmp_path / "docs" / "tlpp" / "scans" / "index.md").read_text() and (tmp_path / "docs" / "tlpp" / "README.md").exists()
+    market = (folder / "market.html").read_text()
+    assert "<script src=" not in market and "https://" not in market and '"handle": "hackernews:news.ycombinator.com:alice"' in market and "export-hash" in market
+    assert (folder / "needs.csv").read_text().splitlines()[0] == "statement,kano,population,importance,satisfaction,kano_reason,rationale,person_ids"
+    assert len(json.loads((folder / "people.json").read_text())) == 2
     create = next(b for m, p, b in stub.calls if m == "POST" and p == "/api/v1/scans")
     assert create["people_target"] == 50 and create["posts_cap"] == 150 and create["time_cap_seconds"] == 600 and create["api_call_cap"] == 100 and create["cost_cap_usd"] == "3"
     export = json.loads(out["export"].read_text())
@@ -129,7 +136,8 @@ def test_scanner_runs_one_scan_under_the_caps_and_exports_it(tmp_path, stub):
     assert st["scans_this_week"] == 1 and st["scans_this_month"] == 1 and st["refusals"] and st["admission"]["weekly_window"] == "2026-W42"
     # export of an existing finished scan under a chosen slug
     path = scanner.export_existing(tmp_path, out["scan_id"], "again", client=scanner.Client(stub.base), caps=CAPS, ledger=ledger, now=now)
-    assert path.name == "scan-again.json" and json.loads(path.read_text())["counts"]["people"] == 2
+    assert path.parent.name == "again" and path.name == "export.json" and json.loads(path.read_text())["counts"]["people"] == 2
+    assert scanner.render(tmp_path) and (tmp_path / "docs" / "tlpp" / "scans" / "again" / "market.html").exists()
 
 
 def test_scanner_refuses_a_running_scan_and_unreachable_app(tmp_path, stub):
@@ -142,41 +150,28 @@ def test_scanner_refuses_a_running_scan_and_unreachable_app(tmp_path, stub):
                     caps=CAPS, ledger=tmp_path / "l.jsonl", now=now)
 
 
-def _export(tmp_path: Path, slug: str = "scan-x") -> Path:
-    d = tmp_path / "docs" / "tlpp"; d.mkdir(parents=True, exist_ok=True)
+def _export(tmp_path: Path, slug: str = "x") -> Path:
+    d = tmp_path / "docs" / "tlpp" / "scans" / slug; d.mkdir(parents=True, exist_ok=True)
     ex = {"scan": {"id": "s1", "seed": "flaky", "platforms": ["hackernews"], "limits": {"people_target": 50, "posts_cap": 150, "cost_cap_usd": "3", "time_cap_seconds": 600, "api_call_cap": 100}},
           "caps": CAPS, "report": {"distinct_people": 2, "omissions": ["none"]}, "counts": {"people": 2, "personas": 1, "needs": 1, "needs_by_kano": {"PERFORMANCE": 1}},
           "people": [{"handle": "hackernews:news.ycombinator.com:alice", "platform": "hackernews", "quotes": ["our CI reruns the same test three times before it passes"]},
                      {"handle": "stackexchange:stackoverflow:77", "platform": "stackexchange", "quotes": ["tests pass locally and fail on the build server every other day"]}],
           "personas": [{"label": "keep CI trustworthy", "person_ids": ["p1", "p2"], "needs": [{"statement": "trust a red build", "population": 2}]}],
           "needs": [{"statement": "see why a test failed without rerunning it", "kano": "PERFORMANCE", "person_ids": ["p1"]}]}
-    (d / f"{slug}.json").write_text(json.dumps(ex))
-    return d / f"{slug}.md"
+    (d / "export.json").write_text(json.dumps(ex))
+    scanner.render_scan_dir(d, ex)
+    return d / "report.md"
 
 
 GOOD_REPORT = """# Scan: flaky tests
 
-## Seed and sources
-Seed "flaky", hackernews.
+## Summary
+Two people on Hacker News and Stack Overflow describe CI they cannot trust.
 
-## Limits
-| cap | department | this scan |
-|---|---|---|
-| people | 50 | 50 |
-
-## Numbers
-| metric | value |
-|---|---|
-| people | 2 |
-| distinct people | 2 |
-| personas | 1 |
-| needs | 1 |
-
-## Personas
-keep CI trustworthy (2 people).
-
-## Needs
-see why a test failed without rerunning it (PERFORMANCE).
+## Market map
+| need | population | kano | importance | satisfaction |
+|---|---|---|---|---|
+| see why a test failed without rerunning it | 1 | PERFORMANCE | no score | no score |
 
 ## Underserved needs
 Importance and satisfaction are estimated from online text; no ratings exist yet.
@@ -185,10 +180,31 @@ Importance and satisfaction are estimated from online text; no ratings exist yet
 |---|---|---|---|---|
 | see why a test failed without rerunning it | 1 | high (estimated) | low (estimated) | people rerun blindly |
 
+Pick it first. Decision: owner
+
+## Personas
+keep CI trustworthy (2 people).
+
 ## Evidence
 - hackernews:news.ycombinator.com:alice (hackernews): "our CI reruns the same test three times before it passes"
 
-## Omissions
+## Scan record
+Seed "flaky", hackernews.
+
+### Limits
+| cap | department | this scan |
+|---|---|---|
+| people | 50 | 50 |
+
+### Numbers
+| metric | value |
+|---|---|
+| people | 2 |
+| distinct people | 2 |
+| personas | 1 |
+| needs | 1 |
+
+### Omissions
 - none
 
 ## Open questions
@@ -209,15 +225,19 @@ def test_checks_tie_a_scan_report_to_its_export(tmp_path, monkeypatch):
     rules = sorted({f["rule"] for f in checks.scan(tmp_path)})
     assert rules == ["TLPP-NEED-NOT-IN-EXPORT", "TLPP-NUMBER-MISMATCH", "TLPP-NUMBERS-MISSING", "TLPP-PLACEHOLDER", "TLPP-QUOTE-NOT-IN-EXPORT", "TLPP-UNLABELLED-ESTIMATE"]
     # the scan ran above a department cap
-    ex = json.loads((md.with_suffix(".json")).read_text()); ex["scan"]["limits"]["people_target"] = 5000; ex["scan"]["platforms"] = ["reddit"]
-    md.with_suffix(".json").write_text(json.dumps(ex)); md.write_text(GOOD_REPORT)
+    ex = json.loads((md.with_name("export.json")).read_text()); ex["scan"]["limits"]["people_target"] = 5000; ex["scan"]["platforms"] = ["reddit"]
+    md.with_name("export.json").write_text(json.dumps(ex)); md.write_text(GOOD_REPORT)
+    assert [f["rule"] for f in checks.scan(tmp_path)] == ["TLPP-MARKET-STALE", "TLPP-CAP-EXCEEDED", "TLPP-CAP-EXCEEDED"]
+    scanner.render_scan_dir(md.parent, ex)
     assert [f["rule"] for f in checks.scan(tmp_path)] == ["TLPP-CAP-EXCEEDED", "TLPP-CAP-EXCEEDED"]
-    md.with_suffix(".json").unlink()
+    md.with_name("market.html").unlink()
+    assert [f["rule"] for f in checks.scan(tmp_path)][0] == "TLPP-MARKET-MISSING"
+    md.with_name("export.json").unlink()
     assert [f["rule"] for f in checks.scan(tmp_path)] == ["TLPP-NO-EXPORT"]
 
 
 def test_checks_apply_the_method_guard_rails_to_step_documents(tmp_path):
-    d = tmp_path / "docs" / "tlpp" / "acme"; d.mkdir(parents=True)
+    d = tmp_path / "docs" / "tlpp" / "products" / "acme"; d.mkdir(parents=True)
     (d / "2-underserved-needs.md").write_text("# Needs\n\n## Needs\n\n| need | population | source |\n|---|---|---|\n| add a dashboard with a dropdown | 3 | scan |\n| trust a red build | 5 | scan |\n\n"
                                               "## Importance and satisfaction\nimportance 8, satisfaction 3.\n\n## Hierarchy\nx\n\n## Kano\n| need | class |\n|---|---|\n| trust a red build | must-have |\n\n## Rankings\n\n## Underserved needs\n\n## Open questions\n")
     (d / "4-feature-set.md").write_text("# F\n\n## Features\n\n| feature | need | benefit | size |\n|---|---|---|---|\n| rerun button | | fewer clicks | S |\n| failure diff | see why a test failed | no reruns | M |\n\n## Stories\n\n## Prioritisation\n\n## MVP scope\n\n## Out\n\n## Open questions\n")

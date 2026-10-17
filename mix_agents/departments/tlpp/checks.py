@@ -2,12 +2,13 @@
 
     python -m mix_agents.departments.tlpp.checks [root]
 
-Scan reports (docs/tlpp/scan-<slug>.md) are checked against their export (docs/tlpp/scan-<slug>.json, written by the scanner tool):
-the export exists; the report's Numbers table matches the export's counts; the scan ran inside the department caps; every quote
-in the Evidence section is a quote the export holds, attributed to its handle; every underserved need named in the report is a
-need statement the export holds; importance and satisfaction figures are labelled as estimates when no rating exists.
+Scan reports (docs/tlpp/scans/<slug>/report.md) are checked against their export (export.json in the same folder, written by the
+scanner tool): the export exists; the market view beside it is fresh; the report's Numbers table matches the export's counts; the
+scan ran inside the department caps; every quote in the Evidence section is a quote the export holds, attributed to its handle;
+every underserved need named in the report is a need statement the export holds; importance and satisfaction figures are labelled
+as estimates when no rating exists.
 
-Pyramid step documents (docs/tlpp/<product>/N-<step>.md) are checked for the method's guard rails: need statements written as
+Pyramid step documents (docs/tlpp/products/<product>/N-<step>.md) are checked for the method's guard rails: need statements written as
 features (problem space before solution space), Kano classes without a date, features that cite no need, metrics without a
 measurement method, a customer test outside the 5-8 people range, a step 6 or 7 decision that is not one of persevere, pivot,
 stop with 'Decision: owner', and placeholders anywhere.
@@ -75,9 +76,9 @@ def check_scan_report(root: Path, md: Path, caps: dict) -> list[dict]:
     def f(line, rule, msg, material=True):
         out.append({"file": rel, "line": line, "rule": rule, "message": msg, "material": material})
 
-    export_path = md.with_suffix(".json")
+    export_path = md.with_name("export.json")
     if not export_path.exists():
-        f(1, "TLPP-NO-EXPORT", f"no export beside the report ({export_path.name}); the scanner tool writes it")
+        f(1, "TLPP-NO-EXPORT", "no export.json in the scan folder; the scanner tool writes it (scanner export <scan-id>)")
         return out
     try:
         ex = json.loads(export_path.read_text(encoding="utf-8"))
@@ -86,6 +87,17 @@ def check_scan_report(root: Path, md: Path, caps: dict) -> list[dict]:
         return out
     counts, scan = ex.get("counts", {}), ex.get("scan", {})
     limits = scan.get("limits", {}) or {}
+    market = md.with_name("market.html")
+    if not market.exists():
+        f(1, "TLPP-MARKET-MISSING", "no market.html in the scan folder; run: python -m mix_agents.departments.tlpp.scanner render .")
+    else:
+        from mix_agents.departments.tlpp.scanner import export_hash
+        m = re.search(r'<meta name="export-hash" content="([0-9a-f]{64})">', market.read_text(encoding="utf-8", errors="replace"))
+        if not m or m.group(1) != export_hash(ex):
+            f(1, "TLPP-MARKET-STALE", "market.html was generated from an older export; run: python -m mix_agents.departments.tlpp.scanner render .")
+    for name in ("people.json", "personas.json", "needs.json"):
+        if not md.with_name(name).exists():
+            f(1, "TLPP-SPLIT-MISSING", f"{name} is missing from the scan folder; run the render command", material=False)
     # caps: the scan the export records must have run inside the department's caps
     for key, cap_key in (("people_target", "max_people_per_scan"), ("posts_cap", "max_posts_per_scan"), ("time_cap_seconds", "max_time_seconds_per_scan"),
                          ("api_call_cap", "max_api_calls_per_scan")):
@@ -211,10 +223,12 @@ def scan(root: Path) -> list[dict]:
         return out
     caps = _caps()
     for md in sorted(base.rglob("*.md")):
-        if md.name.startswith("scan-"):
+        if md.name == "report.md" and md.parent.parent == base / "scans":
             out.extend(check_scan_report(root, md, caps))
-        elif md.name in STEP_FILES:
+        elif md.name in STEP_FILES and md.parent.parent == base / "products":
             out.extend(check_step(root, md))
+        elif md.name in ("README.md", "index.md"):
+            continue
         else:
             for m in PLACEHOLDER.finditer(md.read_text(encoding="utf-8", errors="replace")):
                 out.append({"file": str(md.relative_to(root)), "line": 1, "rule": "TLPP-PLACEHOLDER", "message": f"placeholder {m.group(0)!r}", "material": True})
