@@ -29,13 +29,13 @@ The pack carries the department's **global caps** in a `limits` block, the only 
 
 | Cap | Default | Applies to |
 |---|---|---|
-| max_scans_per_week | 1 | scans this tool starts, counted in the ledger by ISO week (the application has its own weekly window too) |
-| max_scans_per_month | 4 | same, by calendar month |
-| max_people_per_scan | 300 | the request's `people_target` is clamped to this |
-| max_posts_per_scan / posts_multiplier | 900 / 3 | posts cap = min(cap, people × multiplier) |
+| max_scans_per_week | 7 | scans this tool starts, counted in the ledger by ISO week (the application has its own admission window too) |
+| max_scans_per_month | 31 | same, by calendar month |
+| max_people_per_scan | 3000 | the request's `people_target` is clamped to this |
+| max_posts_per_scan / posts_multiplier | 6000 / 3 | posts cap = min(cap, people × multiplier) |
 | max_cost_usd_per_scan | 3 | model cost cap passed to the engine |
-| max_time_seconds_per_scan | 1200 | time cap passed to the engine |
-| max_api_calls_per_scan | 240 | platform API call cap |
+| max_time_seconds_per_scan | 7200 | time cap passed to the engine |
+| max_api_calls_per_scan | 800 | platform API call cap |
 | platforms | hackernews, stackexchange | a request naming another platform is refused |
 
 ## 3. The scanner tool (reporting back)

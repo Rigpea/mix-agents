@@ -16,19 +16,19 @@ audit_extensions: [".md", ".json", ".yaml", ".yml"]
 # Global caps for the scanner tool (mix_agents/departments/tlpp/scanner.py). The owner changes numbers here, nowhere else.
 # Every scan this fleet starts is recorded in state/local/tlpp_scans.jsonl; a run that would cross a cap is refused before
 # anything is created, and the request's own caps are clamped to these. Reddit stays out until the owner settles its retention.
-# 2026-10-16 (owner asked for 10,000-people scans across many sources): the engine's extraction is sequential on the Codex
-# subscription (about 25 posts per 3 minutes) and its time cap tops out at 7200 s, so one scan finishes roughly 500-600 people today;
-# people and posts are sized to that, time to the ceiling. Concurrent extraction (TLPP backlog) is what raises these. Twitter/X,
-# Instagram, YouTube and news comments have no adapter yet; Reddit has one but waits for credentials and the retention decision.
+# 2026-10-17 (owner: "run a daily job to do 1000 everyday", "yes lift the limit!"): parallel extraction (TLPP objective 35) fits
+# about 3000 posts in the 7200 s ceiling, so the daily job (scripts/tlpp_daily.sh) asks for 1000 people a day; the caps below
+# leave headroom for a larger owner-run scan. Previous values (2026-10-16): 1 a week, 4 a month, 600 people, 750 posts, 240 API
+# calls. Twitter/X, Instagram, YouTube and news comments have no adapter yet; Reddit has one but waits for credentials and retention.
 limits:
-  max_scans_per_week: 1
-  max_scans_per_month: 4
-  max_people_per_scan: 600
+  max_scans_per_week: 7
+  max_scans_per_month: 31
+  max_people_per_scan: 3000
   posts_multiplier: 3
-  max_posts_per_scan: 750
+  max_posts_per_scan: 6000
   max_cost_usd_per_scan: "3"
   max_time_seconds_per_scan: 7200
-  max_api_calls_per_scan: 240
+  max_api_calls_per_scan: 800
   platforms: [hackernews, stackexchange]
 
 plan_rules: >-

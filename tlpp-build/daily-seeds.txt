@@ -1,0 +1,12 @@
+# Seeds for the daily scan (scripts/tlpp_daily.sh), one per line; the list cycles by calendar day. Narrow seeds give a market
+# with shape (the 2026-10-17 report's lesson: one theme per seed); broad ones give volume but scatter. Edit freely.
+manual deployment and update work for self-hosted services
+flaky and slow test suites that block merges
+dependency upgrades that break builds
+debugging production incidents without enough logs or traces
+local development environments that drift from production
+on-call alert noise and paging fatigue
+database migrations that are risky to run
+secrets and credential handling across environments
+code review backlog and slow turnaround
+documentation that is out of date or missing for internal systems

@@ -300,7 +300,7 @@ def test_department_pack_loads_with_caps_and_the_checks_tool():
     from mix_agents.departments.common import load_spec
     d = load_department("tlpp")
     spec = load_spec(Path(scanner.HERE))
-    assert d.evidence == "artifact:tlpp" and spec["limits"]["max_scans_per_week"] == 1 and spec["limits"]["platforms"] == ["hackernews", "stackexchange"]
+    assert d.evidence == "artifact:tlpp" and spec["limits"]["max_scans_per_week"] == 7 and spec["limits"]["platforms"] == ["hackernews", "stackexchange"]
     assert spec["limits"]["max_time_seconds_per_scan"] <= 7200 and spec["limits"]["max_people_per_scan"] >= spec["limits"]["max_posts_per_scan"] // 3
     assert spec["tools"][0]["argv"][-2].endswith("tlpp.checks") and "pyramid" in d.prompt("codex_builder").lower()
     assert scanner.limits() == spec["limits"]
