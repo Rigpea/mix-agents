@@ -126,7 +126,14 @@ placed in the workspace; the builder writes the scan report and step 2 from it; 
 
 ## 7. Status and decisions
 
-2026-10-16: built (pack with caps, scanner, checks, four checklists, tests, this proposal); first export taken from the applied scan.
+2026-10-16: built (pack with caps, scanner, checks, five checklists, tests, this proposal); first export taken from the applied scan.
+Validated the same night: the scanner's write path against the live application, two fleet runs of the department (the first succeeded
+on attempt 7; the second failed because its worktree predated the re-keyed folder, its report was salvaged by hand and passes the checks),
+and the first live scan driven by the tool (see `tlpp-build/STATUS.md`, 2026-10-16 23:50). Tool defects fixed during validation: If-Match
+revisions on commands, waiting for the reasoning model on plan/start, empty cancellation body, `--scan-id` to continue, `--resume` for a
+PARTIAL job, no double-counting of a continued scan against the weekly cap. Engine findings for the TLPP backlog: the planner allocates
+far below the posts cap (317 of 750 fetched) and date-narrows Stack Overflow queries until they run dry; 46 posts dropped for missing
+attribution; an attempt was marked interrupted without an application restart (cause open).
 Not done: no live scan started by the tool yet (the weekly window is open; the owner says when); no sync of applied proposals
 back from the application into the export (the owner applies in the app); the TLPP application's own UI stays as the pool's home.
 
