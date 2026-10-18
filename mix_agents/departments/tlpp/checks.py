@@ -98,11 +98,14 @@ def check_scan_report(root: Path, md: Path, caps: dict) -> list[dict]:
     for name in ("people.json", "personas.json", "needs.json"):
         if not md.with_name(name).exists():
             f(1, "TLPP-SPLIT-MISSING", f"{name} is missing from the scan folder; run the render command", material=False)
-    # caps: the scan the export records must have run inside the department's caps
+    # caps: the scan the export records must have been admitted inside the department's caps (a one-time time extension
+    # granted by an explicit resume is folded back out: admitted_limits)
+    from mix_agents.departments.tlpp.scanner import admitted_limits
+    admitted = admitted_limits(limits)
     for key, cap_key in (("people_target", "max_people_per_scan"), ("posts_cap", "max_posts_per_scan"), ("time_cap_seconds", "max_time_seconds_per_scan"),
                          ("api_call_cap", "max_api_calls_per_scan")):
-        if caps.get(cap_key) is not None and limits.get(key) is not None and float(limits[key]) > float(caps[cap_key]):
-            f(1, "TLPP-CAP-EXCEEDED", f"the scan's {key} {limits[key]} exceeds the department cap {cap_key}={caps[cap_key]}")
+        if caps.get(cap_key) is not None and admitted.get(key) is not None and float(admitted[key]) > float(caps[cap_key]):
+            f(1, "TLPP-CAP-EXCEEDED", f"the scan's {key} {admitted[key]} exceeds the department cap {cap_key}={caps[cap_key]}")
     if caps.get("max_cost_usd_per_scan") is not None and limits.get("cost_cap_usd") is not None and float(limits["cost_cap_usd"]) > float(caps["max_cost_usd_per_scan"]):
         f(1, "TLPP-CAP-EXCEEDED", f"the scan's cost cap {limits['cost_cap_usd']} exceeds the department cap {caps['max_cost_usd_per_scan']}")
     allowed = [p.lower() for p in caps.get("platforms") or []]

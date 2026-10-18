@@ -73,6 +73,16 @@ def limits() -> dict:
     return dict(spec.get("limits") or {})
 
 
+def admitted_limits(scan_limits: dict | None) -> dict:
+    """The limits a scan was admitted under. TLPP objective 38 (2026-10-17): an explicit resume of a time-capped job at
+    cluster or needs doubles time_cap_seconds once and sets time_allowance_extended; the department's cap applies to the
+    admitted allowance, so the extension is folded back out before any cap comparison."""
+    lim = dict(scan_limits or {})
+    if lim.get("time_allowance_extended") and lim.get("time_cap_seconds") is not None:
+        lim["time_cap_seconds"] = float(lim["time_cap_seconds"]) / 2
+    return lim
+
+
 def ledger_path() -> Path:
     try:
         from mix_agents import settings
@@ -370,9 +380,10 @@ def run(root: Path, *, seed: str | None, platforms: list[str], people: int | Non
         raise RuntimeError(f"TLPP already has an active scan {adm['active_scan_id']}; wait for it or cancel it in the app")
     if scan_id:
         scan = c.get(scan_id)
+        admitted = admitted_limits(scan.get("limits"))
         for key, cap_key in (("people_target", "max_people_per_scan"), ("posts_cap", "max_posts_per_scan"), ("time_cap_seconds", "max_time_seconds_per_scan"), ("api_call_cap", "max_api_calls_per_scan")):
-            if (scan.get("limits") or {}).get(key) is not None and float(scan["limits"][key]) > float(caps.get(cap_key, scan["limits"][key])):
-                raise RuntimeError(f"scan {scan_id} has {key}={scan['limits'][key]}, above the department cap {cap_key}={caps[cap_key]}")
+            if admitted.get(key) is not None and float(admitted[key]) > float(caps.get(cap_key, admitted[key])):
+                raise RuntimeError(f"scan {scan_id} has {key}={admitted[key]}, above the department cap {cap_key}={caps[cap_key]}")
         seed, platforms = scan.get("seed"), list(scan.get("platforms") or platforms)
         slug = slug or next((r.get("slug") for r in reversed(read_ledger(ledger)) if r.get("scan_id") == scan_id and r.get("slug")), None) or slugify(seed, now, scan)
         log(f"continuing scan {scan_id}: {scan.get('status')}/{scan.get('phase')}")

@@ -343,3 +343,8 @@ def test_scanner_resumes_a_quarantined_cluster_and_stops_on_a_judge_quarantine(t
     assert scanner.resumable({"status": "PAUSED", "failure_code": "scan_attempt_failed", "phase": "judge"})
     assert scanner.resumable({"status": "PAUSED", "failure_code": "explicit_resume_required", "phase": "extract"})
     assert not scanner.resumable({"status": "PAUSED", "failure_code": "scan_attempt_uncertain", "phase": "judge"})
+    # the department cap applies to the admitted allowance: a one-time extension by explicit resume is folded back out
+    assert scanner.admitted_limits({"time_cap_seconds": 14400, "time_allowance_extended": True, "posts_cap": 3000}) == {
+        "time_cap_seconds": 7200.0, "time_allowance_extended": True, "posts_cap": 3000}
+    assert scanner.admitted_limits({"time_cap_seconds": 7200})["time_cap_seconds"] == 7200
+    assert scanner.admitted_limits(None) == {}
