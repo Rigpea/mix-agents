@@ -61,6 +61,10 @@ def resumable(scan: dict) -> bool:
             # TLPP objective 39 (2026-10-17): a malformed merge or synthesis answer resumes; stored attempts replay
             return scan.get("phase") in ("cluster", "needs")
         return code in RESUMABLE_QUARANTINE
+    if status == "PAUSED":
+        # 2026-10-18 (daily scan 2ba6a56a): an application restart pauses the running job; its interrupted subscription
+        # attempts are already marked failed, so the job resumes in place. An uncertain (metered) attempt stays the owner's.
+        return code in ("scan_attempt_failed", "explicit_resume_required", None)
     return False
 
 

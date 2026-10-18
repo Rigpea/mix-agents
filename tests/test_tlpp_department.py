@@ -339,3 +339,7 @@ def test_scanner_resumes_a_quarantined_cluster_and_stops_on_a_judge_quarantine(t
     assert scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "cluster", "limits": {}})
     assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "needs", "limits": {"time_allowance_extended": True}})
     assert not scanner.resumable({"status": "PARTIAL", "failure_code": "scan_time_cap", "phase": "judge", "limits": {}})
+    # an application restart pauses the running job with its interrupted attempts already failed: it resumes in place
+    assert scanner.resumable({"status": "PAUSED", "failure_code": "scan_attempt_failed", "phase": "judge"})
+    assert scanner.resumable({"status": "PAUSED", "failure_code": "explicit_resume_required", "phase": "extract"})
+    assert not scanner.resumable({"status": "PAUSED", "failure_code": "scan_attempt_uncertain", "phase": "judge"})
