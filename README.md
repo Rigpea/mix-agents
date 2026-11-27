@@ -148,3 +148,8 @@ mix-agents/
   tests/           unit tests (fake transport) + opt-in live smoke
   state/local/     ledger + telemetry JSONL (git-ignored)
 ```
+
+## License
+
+Mix Agents is available under the [MIT License](LICENSE). Bundled third-party
+materials carry their own license notices in their respective directories.
